@@ -1,12 +1,14 @@
 ---
 name: service-android
-description: Maintain the android service. Use when changing its source, tests or delivery. Do not use for work unrelated to this service.
+description: Maintain the Statify Android interface, offline editions, local session, image exports and device tests.
 ---
 
-# android service
+# Android
 
-Native Android, minimum API 26. MainActivity owns one edition, Profile and Settings. Edition owns fixtures and the Beta estimate. Orbit and Glyph draw monochrome graphics. Respect disabled animators and 48 dp controls. Keep votes private in local preferences. Notification permission is optional. No network or cloud registration yet. Use JDK 17+, SDK 37.0, build tools 36.0.0 and a disposable emulator. Install locally with ./gradlew installDebug.
+Owner is theharithsa. Read the [experience contract](../../docs/statify.md) and [continuation](continuation.md). Use JDK 17+, SDK 37.0, build tools 36.0.0 and a disposable emulator. Minimum API is 26.
 
-Owner is theharithsa. See [contract](../../docs/statify.md) and [continuation](continuation.md). No telemetry integration or migration yet. Revert the source PR to roll back.
-
-Run `./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease` from the repository root.
+- MainActivity and Surface own the native stack and return positions. Splash, Mark and the adaptive launcher resources use C3. Keep SVGs and PNGs in output/brand aligned with Mark and butterfly.xml. Preserve Plus Jakarta Sans and its licence, 48 dp touch areas, system motion preferences and the two monochrome themes.
+- Local guest and Android device-lock profiles are separate. Sign-out clears session selection. No production sign-in, shared telemetry, backend access or location permission. Notification permission applies only to the optional local test.
+- EditionBook owns the date, topic, vote and archive keys. Keep existing topic indices stable, preserve legacy guest choices and check history opt-out. TopicCloud wraps at the available width. Article content comes only from labelled Edition fixtures.
+- Orbit draws one closed contour or a ribbon. Stop hidden animation. ThoughtShare exports only artwork, branding and the thought. Restrict FileProvider to the dedicated cache directory. Test all image ratios, Android chooser, denied permissions and the old file picker. Suppress share and feedback for sensitive entries.
+- Run `./gradlew assembleDebug bundleRelease lintRelease testDebugUnitTest connectedDebugAndroidTest` on an isolated emulator. Install using `./gradlew installDebug`. Check the splash, scrolling, theme and exports manually with motion enabled too. Update the design walkthrough when the visible journey changes. No store deployment. Revert the change for rollback, preserving preference data.

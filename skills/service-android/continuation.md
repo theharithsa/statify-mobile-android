@@ -1,3 +1,7 @@
-# Statify android
+# Android design review
 
-Issue #1. Prototype only. Native white and black editions, controls and animation. Check AppFlows and EditionTest before integration. Next connect staging registration and cache. See [delivery plan](../../docs/statify.md).
+Issue #1 and PR #3. Starting revision 7bdb2fe. Active work is the local Android design. The selected logo is C3, the butterfly and fuller ripple. Keep both light and dark versions. The user requested design review before any backend work.
+
+The 0.2 candidate adds a launch animation, device sign-in and guest profiles, onboarding, topic cloud, reader, history, image editor and settings. Locally verified debug build, unsigned release bundle, release lint, three JVM tests and eight Android 17 emulator flows. The emulator lacks a secure screen lock. The fallback and guest path were checked. MediaStore produced all three PNG sizes and the Android chooser opened. Real third-party posting, API 26–28 file picker, physical devices, production identity and cloud delivery remain unverified. No deployment or merge.
+
+Reviewed skills/project-design, project-implementation and project-testing. Updated service-android and skills/catalog.json. The server pilot is unchanged. Next collect visual feedback, recheck PR automation, then resolve staging choices in [the plan](../../docs/statify.md). GitHub onboarding follow-up remains in issue #2.

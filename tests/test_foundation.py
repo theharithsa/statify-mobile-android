@@ -22,8 +22,10 @@ class FoundationTests(unittest.TestCase):
 
     def fixture(self):
         root = self.base / 'repo'
-        for name in (*foundation.REQUIRED, 'project.json', 'functions/index.js',
-                     'app/src/main/java/com/statify/app/MainActivity.java'):
+        catalog = json.loads((ROOT / 'skills/catalog.json').read_text(encoding='utf-8'))
+        files = {path for service in catalog['services'] if service['status'] == 'active'
+                 for path in service['entrypoints'] + service['contracts'] if (ROOT / path).is_file()}
+        for name in (*foundation.REQUIRED, 'project.json', *files):
             output = root / name
             output.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, output)

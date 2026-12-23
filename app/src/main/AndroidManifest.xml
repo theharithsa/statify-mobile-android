@@ -1,11 +1,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
- <application android:icon="@drawable/statify" android:allowBackup="false" android:label="Statify" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+ <application android:icon="@mipmap/launcher" android:allowBackup="false" android:label="Statify" android:theme="@style/Statify">
   <activity android:name=".MainActivity" android:exported="true">
    <intent-filter>
     <action android:name="android.intent.action.MAIN"/>
     <category android:name="android.intent.category.LAUNCHER"/>
    </intent-filter>
   </activity>
+  <activity android:name=".ThoughtShare" android:exported="false"/>
+  <provider android:name=".ThoughtShare$Images" android:authorities="${applicationId}.thoughts"
+     android:exported="false" android:grantUriPermissions="true">
+   <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/thought_paths"/>
+  </provider>
  </application>
 </manifest>

@@ -1,0 +1,175 @@
+package com.statify.app;
+
+import android.animation.ValueAnimator;
+import android.content.SharedPreferences;
+import android.content.res.*;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.os.Bundle;
+import android.view.*;
+import android.view.animation.PathInterpolator;
+import android.widget.*;
+import androidx.core.view.*;
+
+/** Shared monochrome layout, typography, navigation transitions and insets. */
+abstract class Surface extends androidx.activity.ComponentActivity {
+    int PAPER,INK,MUTED,SOFT,GRAY;
+    boolean dark;
+    SharedPreferences prefs;
+    FrameLayout stage;
+    ScrollView scroll;
+    LinearLayout body;
+    Typeface display, regular;
+    static final String RIGHT="M9 5L16 12L9 19";
+    static final String DOWN="M4 8L12 16L20 8";
+    static final String CHECK="M4 12L10 18L21 6";
+    static final PathInterpolator EASE=new PathInterpolator(.2f,.78f,.18f,1f);
+    int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
+    int height(){return getResources().getConfiguration().screenHeightDp;}
+    boolean motion(){return ValueAnimator.areAnimatorsEnabled() && prefs.getBoolean("motion",true);}
+
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);
+        display=getResources().getFont(R.font.display);
+        regular=getResources().getFont(R.font.body);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(),false);
+        stage=new FrameLayout(this);
+        setContentView(stage);
+        ViewCompat.setOnApplyWindowInsetsListener(stage,(v,ins)->{
+            androidx.core.graphics.Insets b=ins.getInsets(WindowInsetsCompat.Type.systemBars()
+                    |WindowInsetsCompat.Type.displayCutout()|WindowInsetsCompat.Type.ime());
+            v.setPadding(b.left,b.top,b.right,b.bottom);
+            return ins;
+        });
+    }
+
+    void palette(){
+        boolean system=(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
+        dark=prefs.getBoolean("dark",system);
+        PAPER=dark?Color.BLACK:Color.WHITE;
+        INK=dark?Color.WHITE:Color.BLACK;
+        MUTED=dark?0xffaeaeae:0xff636363;
+        SOFT=dark?0xff3b3b3b:0xffdddddd;
+        GRAY=dark?0xff171717:0xfff3f3f4;
+        stage.setBackgroundColor(PAPER);
+        WindowInsetsControllerCompat controller=WindowCompat.getInsetsController(getWindow(),stage);
+        controller.setAppearanceLightStatusBars(!dark);
+        controller.setAppearanceLightNavigationBars(!dark);
+    }
+
+    void begin(){
+        palette();
+        scroll=new ScrollView(this);
+        scroll.setBackgroundColor(PAPER);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        body=column();
+        body.setPadding(0,0,0,dp(22));
+        scroll.addView(body);
+    }
+
+    void mount(int direction,int offset){
+        View previous=stage.getChildCount()==0?null:stage.getChildAt(stage.getChildCount()-1);
+        while(stage.getChildCount()>1)stage.removeViewAt(0);
+        if(previous!=null){
+            previous.animate().cancel();
+            previous.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        }
+        stage.addView(scroll);
+        ScrollView incoming=scroll;
+        if(offset>0)incoming.post(()->incoming.scrollTo(0,offset));
+        if(previous==null)return;
+        if(direction==0||!motion()){stage.removeView(previous);return;}
+        previous.animate().translationX(-direction*dp(36)).alpha(.15f).setInterpolator(EASE)
+                .setDuration(290).withEndAction(()->stage.removeView(previous));
+        incoming.setTranslationX(direction*dp(68));incoming.setAlpha(0);
+        incoming.animate().translationX(0).alpha(1).setInterpolator(EASE).setDuration(320);
+    }
+
+    LinearLayout column(){
+        LinearLayout l=new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
+    }
+    TextView type(String s,int size,int color,boolean bold){
+        TextView t=new TextView(this);
+        t.setText(s);t.setTextSize(size);t.setTextColor(color);
+        t.setTypeface(bold?display:regular);
+        t.setLetterSpacing(size>=27?-.033f:size>15?-.016f:0f);
+        t.setIncludeFontPadding(false);
+        t.setLineSpacing(0,size>=25?1.03f:1.12f);
+        return t;
+    }
+    TextView label(String s,int size,int color,int space){
+        TextView t=type(s,size,color,size>=20);
+        t.setPadding(dp(24),dp(space),dp(24),0);body.addView(t);return t;
+    }
+    TextView center(String s,int size,int color,int space){
+        TextView t=label(s,size,color,space);t.setGravity(Gravity.CENTER);return t;
+    }
+    LinearLayout row(int gap){
+        LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);
+        l.setPadding(dp(24),dp(gap),dp(24),0);body.addView(l);return l;
+    }
+    void flex(LinearLayout l,View v){l.addView(v,new LinearLayout.LayoutParams(0,-2,1));}
+    void space(){body.addView(new View(this),new LinearLayout.LayoutParams(-1,0,1));}
+    void click(View v,Runnable action){
+        v.setFocusable(true);
+        v.setOnClickListener(view->action.run());
+        v.setForeground(new RippleDrawable(ColorStateList.valueOf(0x28888888),null,new ColorDrawable(Color.WHITE)));
+    }
+    Glyph icon(LinearLayout l,String id,String path,Runnable action){
+        Glyph g=new Glyph(this,path,INK,24);g.setContentDescription(id);
+        click(g,action);l.addView(g,dp(48),dp(48));return g;
+    }
+    void divider(int gap){
+        View line=new View(this);line.setBackgroundColor(SOFT);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,1);
+        lp.setMargins(dp(24),dp(gap),dp(24),0);body.addView(line,lp);
+    }
+    void option(String text,String value,Runnable action){
+        LinearLayout l=row(0);l.setMinimumHeight(dp(60));click(l,action);
+        TextView title=type(text,16,INK,false);
+        title.setPadding(0,dp(10),dp(6),dp(10));flex(l,title);
+        if(!value.isEmpty()){
+            TextView tag=type(value,14,MUTED,false);tag.setMaxWidth(dp(115));
+            tag.setPadding(0,0,dp(10),0);l.addView(tag);
+        }
+        l.addView(new Glyph(this,RIGHT,MUTED,16),dp(17),dp(24));divider(0);
+    }
+    void choice(String text,boolean checked,Runnable action){
+        LinearLayout l=row(0);l.setMinimumHeight(dp(58));click(l,action);
+        flex(l,type(text,17,INK,checked));l.setSelected(checked);
+        if(checked)l.addView(new Glyph(this,CHECK,INK,22),dp(24),dp(26));
+        divider(0);
+    }
+    GradientDrawable capsule(int fill,int border){
+        GradientDrawable shape=new GradientDrawable();shape.setCornerRadius(dp(50));shape.setColor(fill);
+        if(border!=0)shape.setStroke(dp(1),border);
+        return shape;
+    }
+    TextView button(String text,boolean primary,int gap,Runnable action){
+        TextView t=type(text,16,primary?PAPER:INK,true);t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(14),dp(14),dp(14),dp(14));t.setMinHeight(dp(56));
+        t.setBackground(capsule(primary?INK:GRAY,0));t.setClipToOutline(true);click(t,action);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+        lp.setMargins(dp(24),dp(gap),dp(24),0);body.addView(t,lp);return t;
+    }
+    void rise(View v,int delay){
+        if(!motion())return;
+        v.setTranslationY(dp(16));v.setAlpha(0);
+        v.animate().alpha(1).translationY(0).setDuration(405).setInterpolator(EASE).setStartDelay(delay);
+    }
+    void mark(LinearLayout l,int size){
+        l.addView(new Mark(this,INK),dp(size),dp(size));
+        TextView word=type("Statify",size-4,INK,true);
+        word.setLetterSpacing(-.058f);word.setPadding(dp(6),0,0,dp(2));flex(l,word);
+    }
+    void artwork(int s,int size,boolean ribbon){
+        Orbit o=new Orbit(this,s,INK,ribbon);
+        if(!prefs.getBoolean("motion",true))o.setFrozen(true);
+        body.addView(o,-1,dp(size));
+    }
+    void toast(String msg){Toast.makeText(this,msg,Toast.LENGTH_SHORT).show();}
+}

@@ -1,10 +1,20 @@
-# Statify implementation plan
+# Statify experience and implementation plan
 
-## Reading experience
+## Android 0.2 design review
 
-One screen shows the local date, city and weather above an animated monochrome figure. The thought comes first, with one attributed story below in production. Never turn it into a feed. Four marks show the current slot. Tap the publisher to read the original in a browser. In the prototype the sample label replaces a publisher link. Home, Profile and Settings use system sans, 24 dp margins, 48 dp icon targets and a scroll fallback. The 12-second wave is a native Canvas animation, suspended offscreen. System motion settings disable it. No photos or colour accents.
+The app opens with the C3 butterfly above a ripple. Its silhouette is shared by the launcher, splash, header and exported PNGs. Plus Jakarta Sans in two locally bundled weights keeps headings and article paragraphs distinct. Native pages use 24 dp margins, a pure black or white reading surface and outline controls. The current edition occupies at least one viewport. Its moving contours morph over 8.8 seconds. Scroll down to a grey archive with an open ribbon that moves over 10.5 seconds. Both graphics pause when hidden or unfocused. Respect the Android animation setting and the in-app artwork switch.
 
-The current Android prototype reads bundled Bengaluru fixtures and the device clock. Settings overrides time for review and toggles a simulated sensitive event. Profile supports Nature and Culture, opt-out and reset. A heart or minus updates a per-topic Beta estimate with a uniform prior. The mean is (positive + 1) / (all votes + 2). One vote per device-local date and slot locks that selection. A tie alternates topics. A single explicit topic overrides ranking. Unrated stories and sensitive events supply no signal. This tiny model can over-favour early choices. Before rollout, bound history, expire date keys after 30 days, reserve exploration for opted-in topics and test relevance against a non-personalized baseline. Never infer emotional state. [ML Kit custom models](https://developers.google.com/ml-kit/custom-models) target image labelling and object detection. Use the transparent feedback model here. Consider on-device LiteRT only with sufficient consented examples and a measured gain.
+Use Android device credentials to enter a device profile or continue with a separate guest profile. The selected profile persists until sign-out. This is a design prototype with app-private preferences. It is not a secure vault or a remote account. The two onboarding steps collect interests and introduce the four local windows. The name is optional. The version 0.1 guest preferences retain existing topic counters and import a previous single-topic choice.
+
+Each of 14 interests has at least four offline stories. Sensitive scenarios have a dedicated set. All sample headlines, two-paragraph articles, weather and matching thoughts are for demonstration. Tap the current or archived headline to read the full native text. Only one current article is visible. Each day has midnight, 6 am, noon and 6 pm slots. History retains the latest 28 previous windows opened with history enabled. Three illustrative previous windows fill gaps until history is cleared. The archive stores slot and topic identifiers for fixed sample data. Production must retain versioned immutable edition IDs.
+
+A heart or minus updates a local, per-topic Beta estimate with a uniform prior. Its mean is (positive + 1) / (all votes + 2). One vote is allowed per local date and slot. The highest mean among selected topics wins, with ties rotated by date and slot. Changes apply to later windows. Skips and sensitive events do not supply a learning signal. Before rollout, bound feedback retention, add exploration within selected interests and compare against a non-personalized baseline. Never infer emotional state. [ML Kit custom models](https://developers.google.com/ml-kit/custom-models) target image labelling and object detection.
+
+The card editor offers aspect ratios 9:16, 4:5 and 1:1. It sends an image/png URI with temporary read permission to a user-selected Android share target. Each PNG contains the thought, artwork and Statify identity. No profile, location, news or weather is included. Save writes to Pictures/Statify through MediaStore on API 29+ or opens the Android file picker on API 26–28. Shared images older than a day are pruned from the app cache on subsequent shares. Social platforms decide how to import an image. Save and import manually where direct sharing is unsupported.
+
+## Proposed backend after design review
+
+The stages below are future work. No provider or backend changes are part of this Android revision.
 
 ## Phase 1 — private staging
 
