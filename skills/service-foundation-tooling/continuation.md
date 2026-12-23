@@ -7,3 +7,5 @@ Inherited template tooling is ready for a local foundation check. The new reposi
 - Change tooling through an issue-linked PR. If service registration stops midway, inspect the working tree and active processes before recovering a stale catalog lock.
 
 The v1.20.0 candidate adds the repository skill PR gate, Project sprint intake and Pipeline verification, plus the Android PR workflow example. Check the exact candidate with Foundation and exercise negative cases before applying the examples to downstream apps.
+
+Statify issue #2 tracks Project 10. Verified public link, views, fields and issues. Sprint automation, settings, required check rules and secret access remain pending. Android PR workflow now targets app with SDK 37.0. Reviewed skills/project-design, project-implementation and project-testing. See the two service continuations for implementation state.

@@ -100,6 +100,30 @@
         "app-launchpad",
         "ian-xiaohei-illustrations"
       ]
+    },
+    {
+      "id": "service-android",
+      "kind": "service",
+      "path": "skills/service-android/SKILL.md",
+      "description": "Maintain the android service. Use when changing its source, tests or delivery. Do not use for work unrelated to this service.",
+      "dependsOn": [
+        "project-implementation",
+        "project-testing",
+        "project-deployment",
+        "project-observability"
+      ]
+    },
+    {
+      "id": "service-functions",
+      "kind": "service",
+      "path": "skills/service-functions/SKILL.md",
+      "description": "Maintain the functions service. Use when changing its source, tests or delivery. Do not use for work unrelated to this service.",
+      "dependsOn": [
+        "project-implementation",
+        "project-testing",
+        "project-deployment",
+        "project-observability"
+      ]
     }
   ],
   "services": [
@@ -131,6 +155,48 @@
         "sh scripts/check.sh"
       ],
       "continuation": "skills/service-foundation-tooling/continuation.md",
+      "lastReviewedRevision": null
+    },
+    {
+      "id": "android",
+      "skillId": "service-android",
+      "sourcePaths": [
+        "app"
+      ],
+      "entrypoints": [
+        "app/src/main/java/com/statify/app/MainActivity.java"
+      ],
+      "owner": "theharithsa",
+      "status": "active",
+      "dependsOn": [],
+      "contracts": [
+        "docs/statify.md"
+      ],
+      "testCommands": [
+        "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
+      ],
+      "continuation": "skills/service-android/continuation.md",
+      "lastReviewedRevision": null
+    },
+    {
+      "id": "functions",
+      "skillId": "service-functions",
+      "sourcePaths": [
+        "functions"
+      ],
+      "entrypoints": [
+        "functions/index.js"
+      ],
+      "owner": "theharithsa",
+      "status": "active",
+      "dependsOn": [],
+      "contracts": [
+        "docs/statify.md"
+      ],
+      "testCommands": [
+        "npm --prefix functions test"
+      ],
+      "continuation": "skills/service-functions/continuation.md",
       "lastReviewedRevision": null
     }
   ]

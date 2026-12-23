@@ -22,7 +22,8 @@ class FoundationTests(unittest.TestCase):
 
     def fixture(self):
         root = self.base / 'repo'
-        for name in (*foundation.REQUIRED, 'project.json'):
+        for name in (*foundation.REQUIRED, 'project.json', 'functions/index.js',
+                     'app/src/main/java/com/statify/app/MainActivity.java'):
             output = root / name
             output.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, output)
