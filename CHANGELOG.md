@@ -9,3 +9,7 @@ C3 butterfly branding, animated splash, device sign-in, guest mode, 14-interest 
 ## Statify prototype
 
 Added native monochrome editions, motion, device-only feedback, Firebase scheduling pilot and delivery plan.
+
+## Bengaluru live pilot
+
+Added opt-in Firebase Authentication, App Check, synced interests and writing style, current news with attributed weather, expiry-aware history, anonymous account controls and private FCM reminders. Public checkouts retain the sample experience without any cloud configuration.

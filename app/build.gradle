@@ -1,15 +1,25 @@
-plugins { id 'com.android.application' version '9.1.1' }
+plugins {
+    id 'com.android.application' version '9.1.1'
+    id 'com.google.gms.google-services' version '4.6.0' apply false
+}
+
+// Public checkouts can always build the sample experience without cloud configuration.
+def hasFirebase = file('google-services.json').isFile()
+if (hasFirebase) apply plugin: 'com.google.gms.google-services'
+
 android {
     namespace 'com.statify.app'
     compileSdk { version = release(37) { minorApiLevel = 0 } }
     buildToolsVersion '36.0.0'
+    buildFeatures { buildConfig true }
     defaultConfig {
+        buildConfigField 'boolean', 'FIREBASE_CONFIGURED', hasFirebase.toString()
         applicationId 'com.statify.app'
         minSdk 26
         targetSdk 36
         versionCode 2
         versionName '0.2.0'
-        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        testInstrumentationRunner 'com.statify.app.OfflineRunner'
     }
     buildTypes { release {
         minifyEnabled true
@@ -18,7 +28,16 @@ android {
 }
 dependencies {
     implementation 'androidx.activity:activity:1.12.3'
+    // Play services transitively requests Fragment 1.1, incompatible with Activity Result APIs.
+    implementation 'androidx.fragment:fragment:1.9.2'
+    implementation platform('com.google.firebase:firebase-bom:35.3.0')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-functions'
+    implementation 'com.google.firebase:firebase-messaging'
+    debugImplementation 'com.google.firebase:firebase-appcheck-debug'
+    releaseImplementation 'com.google.firebase:firebase-appcheck-playintegrity'
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20250517'
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
     androidTestImplementation 'androidx.test:runner:1.7.0'
 }

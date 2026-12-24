@@ -16,7 +16,19 @@ final class EditionBook {
         final LocalDate date;
         final Story story;
         final boolean example;
+        final LiveEdition live;
+        Entry(LiveEdition live) {
+            this.live=live;
+            window=live.window;
+            slot=Math.floorMod(window,4);
+            date=LocalDate.ofEpochDay(Math.floorDiv(window,4));
+            story=live.story;
+            example=false;
+        }
+        boolean sensitive(){return live==null?story.topic<0:live.sensitive;}
+        String voteKey(){return (live==null?"":"pilot.")+"vote."+window;}
         Entry(long id,int topic,boolean example) {
+            this.live=null;
             this.window=id;
             this.slot=Math.floorMod(id,4);
             this.date=LocalDate.ofEpochDay(Math.floorDiv(id,4));
@@ -85,19 +97,29 @@ final class EditionBook {
     }
     void clearHistory(){
         SharedPreferences.Editor edit=data.edit().putBoolean("examples",false);
-        for(String key:data.getAll().keySet())if(key.startsWith("edition."))edit.remove(key);
+        for(String key:data.getAll().keySet())if(key.startsWith("edition.")||key.startsWith(LiveEdition.CACHE))edit.remove(key);
         edit.apply();
     }
-    boolean voted(Entry entry){return data.contains("vote."+entry.window);}
+    boolean voted(Entry entry){return data.contains(entry.voteKey());}
     void vote(Entry entry,boolean yes){
-        if(voted(entry)||entry.story.topic<0||!data.getBoolean("learn",true))return;
-        String key=(yes?"yes":"no")+entry.story.topic;
-        data.edit().putInt(key,data.getInt(key,0)+1).putBoolean("vote."+entry.window,yes).apply();
+        if(voted(entry)||entry.sensitive()||!data.getBoolean("learn",true))return;
+        String key=(entry.live==null?"":"pilot.")+(yes?"yes":"no")+entry.story.topic;
+        data.edit().putInt(key,data.getInt(key,0)+1).putBoolean(entry.voteKey(),yes).apply();
+    }
+    Map<String,Double> summary(){
+        Map<String,Double> weights=new LinkedHashMap<>();
+        Set<String> selected=interests();
+        for(int i=0;i<topics.length;i++)if(selected.contains(topics[i])){
+            double value=data.getBoolean("learn",true)?
+                    score(data.getInt("pilot.yes"+i,0),data.getInt("pilot.no"+i,0)):.5;
+            weights.put(topics[i].toLowerCase(Locale.ROOT),value);
+        }
+        return weights;
     }
     void forgetVotes(){
         SharedPreferences.Editor edit=data.edit();
         for(String k:data.getAll().keySet())
-            if(k.startsWith("yes")||k.startsWith("no")||k.startsWith("vote.")||k.matches("[0-9].*"))edit.remove(k);
+            if(k.startsWith("yes")||k.matches("no[0-9]+")||k.startsWith("pilot.vote.")||k.matches("pilot[.](yes|no)[0-9]+")||k.startsWith("vote.")||k.matches("[0-9].*"))edit.remove(k);
         edit.apply();
     }
 }

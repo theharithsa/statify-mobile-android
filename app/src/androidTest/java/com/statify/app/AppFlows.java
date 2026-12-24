@@ -91,4 +91,74 @@ public class AppFlows {
             assertTrue(a.book.earlier(id+1).isEmpty());
         });
     }
+
+    @Test public void preparingPilotChoicesNeverJoinsOrRequestsPermission(){
+        Context context=ApplicationProvider.getApplicationContext();
+        String permission=android.Manifest.permission.POST_NOTIFICATIONS;
+        int before=context.checkSelfPermission(permission);
+        assertTrue(com.google.firebase.FirebaseApp.getApps(context).isEmpty());
+        tap("Continue as guest");tap("Nature");tap("Continue");
+        if(BuildConfig.FIREBASE_CONFIGURED){
+            tap("Try live editions");
+            see("Connect to Bengaluru");
+            see("Read in the app without push notifications");
+            screen.onActivity(a->{
+                assertFalse(a.live.sync);assertFalse(a.live.reminders);
+                assertNull(find(a.body,"Thought style"));
+            });
+            tap("Sync interests");see("Thought style");
+            tap("Edition reminders");see("Send a notification token");
+            // Back abandons the draft. Never press Connect or invoke the permission flow.
+            tap("Back");tap("Settings");tap("Live editions");
+            screen.onActivity(a->{
+                assertFalse(a.live.sync);assertFalse(a.live.reminders);
+                assertFalse(a.live.client.active());
+                assertFalse(a.live.client.training());
+                assertNull(find(a.body,"Thought style"));
+            });
+        }else{
+            screen.onActivity(a->assertNull(find(a.body,"Try live editions")));
+            tap("See my edition");tap("Settings");
+            screen.onActivity(a->assertNull(find(a.body,"Live editions")));
+        }
+        assertEquals(before,context.checkSelfPermission(permission));
+        assertTrue(com.google.firebase.FirebaseApp.getApps(context).isEmpty());
+    }
+
+    @Test public void liveHistoryFeedbackAndSamplesStaySeparate() throws Exception {
+        begin();
+        Context context=ApplicationProvider.getApplicationContext();
+        android.content.SharedPreferences prefs=context.getSharedPreferences("local",0);
+        EditionBook book=new EditionBook(prefs);
+        long id=EditionBook.window(java.time.LocalDate.of(2026,12,24),1);
+        long now=System.currentTimeMillis();
+        org.json.JSONObject data=new org.json.JSONObject()
+                .put("editionId","2026-12-24-1").put("localDate","2026-12-24").put("slot",1)
+                .put("publishedMs",now-60000).put("expiresMs",now+3600000)
+                .put("publisher","Example").put("url","https://news.example/garden")
+                .put("headline","The garden opens").put("thought","Leave room for shade.")
+                .put("topic","nature").put("sensitive",false);
+        LiveEdition item=new LiveEdition(data,id);
+        item.cache(prefs);
+        assertNotNull(LiveEdition.cached(prefs,id));
+        assertNull(LiveEdition.cached(context.getSharedPreferences("device",0),id));
+        assertEquals(1,LiveEdition.earlier(prefs,id+1).size());
+
+        book.vote(new EditionBook.Entry(id,0,true),true);
+        assertEquals(.5,book.summary().get("nature"),.0001);
+        book.vote(new EditionBook.Entry(new LiveEdition(data.put("sensitive",true),id)),true);
+        assertEquals(.5,book.summary().get("nature"),.0001);
+        book.vote(new EditionBook.Entry(item),true);
+        book.vote(new EditionBook.Entry(item),false);
+        assertEquals(2.0/3,book.summary().get("nature"),.0001);
+        book.clearHistory();
+        assertNull(LiveEdition.cached(prefs,id));
+        assertEquals(2.0/3,book.summary().get("nature"),.0001);
+        book.forgetVotes();
+        assertEquals(.5,book.summary().get("nature"),.0001);
+        prefs.edit().putBoolean("remember",false).apply();
+        item.cache(prefs);
+        assertFalse(prefs.contains(LiveEdition.CACHE+id));
+        assertTrue(com.google.firebase.FirebaseApp.getApps(context).isEmpty());
+    }
 }

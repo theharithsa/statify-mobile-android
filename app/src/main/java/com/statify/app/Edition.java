@@ -15,6 +15,14 @@ final class Edition {
         final int topic;
         final String headline, thought, body;
 
+        // Live editions provide a licensed headline and a link, without article copy.
+        Story(int topic, String headline, String thought) {
+            this.topic = topic;
+            this.headline = headline;
+            this.thought = thought;
+            this.body = "";
+        }
+
         private Story(int topic, String headline, String thought, String lead, String detail) {
             this.topic = topic;
             this.headline = headline;

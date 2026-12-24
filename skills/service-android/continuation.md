@@ -7,3 +7,7 @@ The 0.2 candidate adds a launch animation, device sign-in and guest profiles, on
 Reviewed skills/project-design, project-implementation and project-testing. Updated service-android and skills/catalog.json. The server pilot is unchanged. Next collect visual feedback, recheck PR automation, then resolve staging choices in [the plan](../../docs/statify.md). GitHub onboarding follow-up remains in issue #2.
 
 The repository moved to theharithsa/statify-mobile-android with issue and PR history preserved. Public documentation lives in [statify](https://github.com/theharithsa/statify/issues/1). Use the new Android URL in all links. The split only changes documentation. Reviewed service-android and the unchanged catalog.
+
+## Live integration · issue #4
+
+Review the [Android pilot](../../docs/live-android.md). The same PR adds the configured opt-in path and keeps an unconfigured public build. Reviewed the implementation, testing and deployment workflows. Updated the Android service skill and catalog. The separate backend owns deployment, source licences, Gemini and scheduler configuration. The local Functions prototype is unchanged. Keep real Google services files, debug registrations and device evidence out of git. Physical Play Integrity and wall-clock cadence require separate evidence.

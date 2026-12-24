@@ -12,9 +12,13 @@ A heart or minus updates a local, per-topic Beta estimate with a uniform prior. 
 
 The card editor offers aspect ratios 9:16, 4:5 and 1:1. It sends an image/png URI with temporary read permission to a user-selected Android share target. Each PNG contains the thought, artwork and Statify identity. No profile, location, news or weather is included. Save writes to Pictures/Statify through MediaStore on API 29+ or opens the Android file picker on API 26–28. Shared images older than a day are pruned from the app cache on subsequent shares. Social platforms decide how to import an image. Save and import manually where direct sharing is unsupported.
 
-## Proposed backend after design review
+## Connected Android pilot
 
-The stages below are future work. No provider or backend changes are part of this Android revision.
+[Android integration](live-android.md) covers the optional live flow, current pilot limits and verification. No deployment runs from this repository. The public sample Functions below are historical design fixtures.
+
+## Original backend proposal
+
+The original plan below predates the separate backend. Refer to the connected Android pilot above for current behaviour.
 
 ## Phase 1 — private staging
 

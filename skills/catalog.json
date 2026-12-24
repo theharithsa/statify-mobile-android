@@ -105,7 +105,7 @@
       "id": "service-android",
       "kind": "service",
       "path": "skills/service-android/SKILL.md",
-      "description": "Maintain the Statify Android interface, offline editions, local session, image exports and device tests.",
+      "description": "Maintain the Statify Android interface, offline and live editions, Firebase client, reminders, image exports and device tests.",
       "dependsOn": [
         "project-implementation",
         "project-testing",
@@ -167,20 +167,24 @@
         "app/src/main/java/com/statify/app/MainActivity.java",
         "app/src/main/java/com/statify/app/ThoughtShare.java",
         "app/src/main/java/com/statify/app/EditionBook.java",
-        "app/src/main/java/com/statify/app/Orbit.java"
+        "app/src/main/java/com/statify/app/Orbit.java",
+        "app/src/main/java/com/statify/app/LiveClient.java",
+        "app/src/main/java/com/statify/app/LiveState.java",
+        "app/src/main/java/com/statify/app/EditionMessagingService.java"
       ],
       "owner": "theharithsa",
       "status": "active",
       "dependsOn": [],
       "contracts": [
         "docs/statify.md",
+        "docs/live-android.md",
         "app/src/main/AndroidManifest.xml"
       ],
       "testCommands": [
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "7bdb2fe43eea425b685860e1cb0c02dd3b2eba05"
+      "lastReviewedRevision": "771fb382e5c6756baad416447e759e4ed7f535f3"
     },
     {
       "id": "functions",
