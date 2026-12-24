@@ -127,7 +127,7 @@ public final class LiveState extends ViewModel {
             return;
         }
         begin();
-        client.signIn(activity).addOnCompleteListener(task -> {
+        client.usage.begin(Usage.Action.SIGN_IN).observe(client.signIn(activity)).addOnCompleteListener(task -> {
             if (!task.isSuccessful()) { failure(task.getException()); return; }
             loadProfile();
         });
@@ -268,7 +268,7 @@ public final class LiveState extends ViewModel {
         int request = ++bookmarkRequest;
         String user = client.uid();
         listFailed = false;
-        client.history("list").addOnCompleteListener(task -> {
+        client.usage.begin(Usage.Action.LOAD_BOOKMARKS).observe(client.history("list")).addOnCompleteListener(task -> {
             if (request != bookmarkRequest || !client.active() || !user.equals(client.uid())) return;
             listFailed = !task.isSuccessful();
             if (!listFailed) {
@@ -284,7 +284,7 @@ public final class LiveState extends ViewModel {
         begin();
         bookmarkRequest++;
         listFailed = false;
-        client.history(op).addOnCompleteListener(task -> {
+        client.usage.begin(Usage.Action.CHANGE_CLOUD_HISTORY).observe(client.history(op)).addOnCompleteListener(task -> {
             if (!task.isSuccessful()) { failure(task.getException()); return; }
             syncedSaves.clear();
             if (client.history.enabled()) syncedSaves.putAll(PauseHistory.saved(task.getResult().get("days")));
@@ -492,6 +492,7 @@ public final class LiveState extends ViewModel {
 
     void retry() {
         if (busy || loading) return;
+        client.usage.event(Usage.Action.RETRY_EDITION);
         refresh();
         changed();
     }

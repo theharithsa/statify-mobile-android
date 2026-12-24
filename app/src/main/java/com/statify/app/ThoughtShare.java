@@ -77,6 +77,7 @@ public final class ThoughtShare extends ComponentActivity {
         super.onCreate(state);
         thought = getIntent().getStringExtra("thought");
         if (thought == null || thought.trim().isEmpty()) { finish(); return; }
+        if (state == null) LiveClient.get(this).usage.event(Usage.Action.SCREEN_SHARE);
         slot = getIntent().getIntExtra("slot", 0);
         boolean dark = getIntent().getBooleanExtra("dark", false);
         format = state == null ? 0 : state.getInt("format");
@@ -115,7 +116,7 @@ public final class ThoughtShare extends ComponentActivity {
         header.addView(title, column(0));
         TextView invert = text("Invert", 15, true);
         invert.setMinWidth(dp(66));
-        invert.setOnClickListener(v -> { inverted = !inverted; refresh(true); });
+        invert.setOnClickListener(v -> { LiveClient.get(this).usage.event(Usage.Action.INVERT_CARD); inverted = !inverted; refresh(true); });
         header.addView(invert);
 
         preview = new ImageView(this);
@@ -137,7 +138,7 @@ public final class ThoughtShare extends ComponentActivity {
             int index = i;
             TextView tab = text(LABEL[i] + "\n" + RATIO[i], 14, true);
             tab.setPadding(0, dp(9), 0, dp(9));
-            tab.setOnClickListener(v -> { format = index; refresh(true); });
+            tab.setOnClickListener(v -> { LiveClient.get(this).usage.event(Usage.Action.CHANGE_FORMAT); format = index; refresh(true); });
             formats.addView(tab, column(3));
             tabs[i] = tab;
         }
@@ -259,6 +260,8 @@ public final class ThoughtShare extends ComponentActivity {
         Bitmap image = selectedImage;
         if (!actions.isEnabled()) return;
         enableActions(false);
+        Usage.Span attempt = LiveClient.get(this).usage.begin(share
+                ? Usage.Action.OPEN_SHARE_CHOOSER : Usage.Action.SAVE_IMAGE);
         new Thread(() -> {
             Uri output = null;
             try {
@@ -266,11 +269,11 @@ public final class ThoughtShare extends ComponentActivity {
                 else if (destination != null) write(image, getContentResolver().openOutputStream(destination));
                 else if (Build.VERSION.SDK_INT >= 29) saveToPictures(image);
             } catch (IOException | RuntimeException failure) {
-                runOnUiThread(() -> complete(false, null));
+                runOnUiThread(() -> complete(attempt, false, null));
                 return;
             }
             Uri card = output;
-            runOnUiThread(() -> complete(true, card));
+            runOnUiThread(() -> complete(attempt, true, card));
         }, "Statify image export").start();
     }
 
@@ -280,8 +283,11 @@ public final class ThoughtShare extends ComponentActivity {
         for (int i = 0; i < actions.getChildCount(); i++) actions.getChildAt(i).setEnabled(enabled);
     }
 
-    private void complete(boolean ok, Uri card) {
-        if (isFinishing() || isDestroyed()) return;
+    private void complete(Usage.Span attempt, boolean ok, Uri card) {
+        if (isFinishing() || isDestroyed()) {
+            attempt.finish(Usage.Result.CANCELLED);
+            return;
+        }
         enableActions(true);
         if (card != null) {
             Intent send = new Intent(Intent.ACTION_SEND).setType(PNG)
@@ -290,9 +296,11 @@ public final class ThoughtShare extends ComponentActivity {
             send.setClipData(ClipData.newUri(getContentResolver(), "Statify", card));
             try {
                 startActivity(Intent.createChooser(send, "Share thought"));
+                attempt.finish(Usage.Result.OK);
                 return;
             } catch (ActivityNotFoundException unavailable) { ok = false; }
         }
+        attempt.finish(ok ? Usage.Result.OK : Usage.Result.FAILED);
         Toast.makeText(this, ok ? "Image saved" : "Couldn’t export image. Try again.", Toast.LENGTH_SHORT).show();
     }
 

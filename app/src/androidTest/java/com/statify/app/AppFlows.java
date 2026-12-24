@@ -81,6 +81,61 @@ public class AppFlows {
     void begin(){
         topics();tap("Life");tap("Continue with my choices");tap("See my edition");
     }
+    @Test public void returningReaderCanOptOutWithoutOpeningSettings(){
+        android.content.SharedPreferences device=app.getSharedPreferences("statify-device",Context.MODE_PRIVATE);
+        device.edit().remove("usage").remove("usage-notice").commit();
+        client.restoreUsage();
+        try {
+            client.returning=true;tap("Sign in with Google");see("Helpful");see("Turn off analytics");
+            screen.recreate();tap("Turn off analytics");assertFalse(client.usage.enabled());
+            screen.recreate();see("Helpful");
+            screen.onActivity(a->assertNull(find(a.content,"Turn off analytics")));
+            client.restoreUsage();assertFalse(client.usage.enabled());
+        } finally {
+            device.edit().remove("usage").remove("usage-notice").commit();client.restoreUsage();
+        }
+    }
+    @Test public void deviceAnalyticsChoiceSurvivesRecreationAndSignOut() throws Exception {
+        boolean capture="true".equals(InstrumentationRegistry.getArguments().getString("capture"));
+        OfflineRunner.TestApp application=(OfflineRunner.TestApp)app;
+        assertTrue(client.usage.enabled());
+        see("Usage analytics");
+        if(capture){SystemClock.sleep(800);shot("analytics-welcome");}
+        try {
+            tap("Usage analytics");
+            assertFalse(client.usage.enabled());
+            application.measured.clear();
+            screen.recreate();
+            begin();see("Helpful");
+            tap("Settings");tap("Privacy & history");see("Usage analytics");
+            if(capture)shot("analytics-off");
+            assertTrue(application.measured.isEmpty());
+            screen.onActivity(a->{
+                LiveClient restart=new OfflineClient(application);
+                restart.restoreUsage();
+                assertFalse(restart.usage.enabled());
+            });
+            tap("Usage analytics");
+            if(capture)shot("analytics-on");
+            assertTrue(client.usage.enabled());
+            tap("Back");tap("Back");see("Helpful");
+            assertTrue(application.measured.contains(Usage.Action.SCREEN_TODAY));
+            application.measured.clear();
+            tap("Helpful");see("Feedback saved");tap("Write privately");see("Talk to someone");
+            screen.onActivity(a->((EditText)find(a.content,"What’s on your mind?")).setText("A private line"));
+            assertTrue(application.measured.isEmpty());
+            screen.onActivity(a->{
+                client.setUsage(false);
+                client.endSession(LiveClient.EMPTY);
+                LiveClient restart=new OfflineClient(application);
+                restart.restoreUsage();
+                assertFalse(restart.usage.enabled());
+            });
+        } finally {
+            client.setUsage(true);
+            application.measured.clear();
+        }
+    }
     // These five journey names match the Android PR verification contract.
     @Test public void launch(){
         see("Sign in with Google");see("Privacy & account deletion");

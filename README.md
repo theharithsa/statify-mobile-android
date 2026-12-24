@@ -18,6 +18,8 @@ Google Play uses `com.theharithsa.statify`. For an upload candidate, follow the 
 6. **I’m here** optionally adds one to the count for this edition. The app shows a number only once three people have joined. **Talk to someone** stays available on Today, the writing page and Profile.
 7. [Cloud history](docs/live-android.md#bookmarks-lines-and-cloud-history) starts off. A pause can sync for an issued thought. Only **Keep it** marks writing as kept. Your words stay on your device.
 
+[Usage analytics](docs/live-android.md#usage-analytics) starts on in the configured release. Turn it off on the sign-in screen or under **Settings → Privacy & history**. The choice stays on the device across account changes.
+
 See [setup, attribution and verification](docs/live-android.md). The PDF and walkthrough above show the earlier design prototype. The public website has its own sample content.
 
 ## Run locally
