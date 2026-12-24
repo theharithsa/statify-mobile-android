@@ -388,17 +388,84 @@ public class AppFlows {
         assertFalse(client.prefs.getAll().toString().contains("Please forget this."));
         assertFalse(client.presenceRequests.contains(true));
     }
-    @Test public void backAbandonsDraftAndReducedMotionSkipsTheReleaseAnimation(){
+    @Test public void backAsksBeforeAbandoningADraftAndReducedMotionSkipsTheReleaseAnimation(){
         client.prefs.edit().putBoolean("motion",false).commit();begin();see("Helpful");
         for(String action:new String[]{"Back","Let it go"}){
             tap("Write privately");
             screen.onActivity(a->((EditText)find(a.content,"What’s on your mind?")).setText("Never saved."));
-            tap(action);see("Write privately");
+            tap(action);
+            if(action.equals("Back")){
+                screen.onActivity(a->{
+                    assertEquals("Never saved.",a.live.draft);
+                    assertTrue(a.leaveWriting.isShowing());
+                    a.leaveWriting.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+                });
+            }
+            see("Write privately");
             screen.onActivity(a->{assertNull(a.live.draft);assertNull(a.live.writing);
                 assertFalse(client.prefs.getAll().toString().contains("Never saved."));});
         }
         assertTrue(client.historyActions.isEmpty());
         assertFalse(client.presenceRequests.contains(true));
+    }
+    @Test public void failedKeepLeavesTheWordsAndDoesNotMarkHistory(){
+        begin();see("Helpful");tap("Settings");tap("Privacy & history");tap("Cloud history");
+        see("Clear cloud history");tap("Back");tap("Back");tap("Write privately");
+        final String words="Before 6 pm · ಸಂಜೆ · नमस्ते 🦋";
+        screen.onActivity(a->{
+            ((EditText)find(a.content,"What’s on your mind?")).setText(words);
+            // Simulate SharedPreferences reporting failure after changing its memory map.
+            android.content.SharedPreferences data=client.prefs;
+            Class<?> prefs=android.content.SharedPreferences.class;
+            Class<?> editor=android.content.SharedPreferences.Editor.class;
+            a.pauses=new PauseBook((android.content.SharedPreferences)java.lang.reflect.Proxy.newProxyInstance(
+                    prefs.getClassLoader(),new Class<?>[]{prefs},(target,method,args)->{
+                Object value=method.invoke(data,args);
+                if(!method.getName().equals("edit"))return value;
+                return java.lang.reflect.Proxy.newProxyInstance(editor.getClassLoader(),new Class<?>[]{editor},
+                        (proxy,call,values)->{
+                    if(call.getName().equals("commit")){((android.content.SharedPreferences.Editor)value).apply();return false;}
+                    Object changed=call.invoke(value,values);
+                    return changed==value?proxy:changed;
+                });
+            }));
+        });
+        tap("Keep it");see(words);
+        screen.onActivity(a->{
+            assertTrue(find(a.content,"Couldn’t save this change. Your words are still here. Please try again.").isShown());
+            assertEquals(words,a.live.draft);
+            assertTrue(a.pauses.items().isEmpty());
+            assertTrue(client.historyActions.isEmpty());
+            a.pauses=new PauseBook(client.prefs);
+        });
+        tap("Keep it");see("Edit writing");
+        assertEquals(java.util.Collections.singletonList("wrote"),client.historyActions);
+    }
+    @Test public void onlyTheOriginalReaderCanResumeInMemoryAndKeepTheStartingEdition(){
+        begin();see("Helpful");tap("Write privately");
+        String words="ಹಲೋ\nनमस्ते 🦋 "+new String(new char[11940]).replace((char)0,'a');
+        screen.onActivity(a->{
+            EditText input=(EditText)find(a.content,"What’s on your mind?");
+            input.setText(words);input.onTextContextMenuItem(android.R.id.undo);
+            assertEquals(words,input.getText().toString());
+            String handle=client.holdWriting(a.live.writing,a.live.draft);
+            assertFalse(handle.contains(words));
+            LiveState replacement=new LiveState();
+            client.takeWriting("wrong",replacement);assertNull(replacement.draft);
+            client.takeWriting(handle,replacement);assertEquals(words,replacement.draft);
+            assertFalse(client.prefs.getAll().toString().contains(words));
+            LiveState second=new LiveState();client.takeWriting(handle,second);assertNull(second.draft);
+            String stale=client.holdWriting(a.live.writing,words);
+            String original=client.uid();
+            client.prefs.edit().putString("uid","reader-b").apply();
+            client.takeWriting(stale,second);assertNull(second.draft);
+            client.prefs.edit().putString("uid",original).apply();
+            client.takeWriting(stale,second);assertNull(second.draft);
+            // Simulate the next-edition tick while the original item is open.
+            a.live.writing=new PauseBook.Item("2026-01-01-1","","Original thought",false,"");
+        });
+        screen.recreate();see(words);screen.onActivity(a->a.tick.run());tap("Keep it");
+        screen.onActivity(a->assertEquals(words,a.pauses.item("2026-01-01-1","","Original thought").line));
     }
     @Test public void optionalCloudHistoryDoesNotUploadWordsOrRequireLearning(){
         begin();see("Helpful");see(OfflineClient.REFLECTION);

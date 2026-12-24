@@ -12,6 +12,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.functions.FirebaseFunctions;
+import com.google.firebase.functions.HttpsCallableReference;
 import com.google.firebase.messaging.FirebaseMessaging;
 import java.io.File;
 import java.util.*;
@@ -27,6 +28,34 @@ class LiveClient {
     private FirebaseFunctions functions;
     private Task<?> tail = Tasks.forResult(null);
     private boolean historySending;
+    // A destroyed Activity may return in this process. The bundle gets a random
+    // handle only. Never put the words, the item, or an Activity in saved state.
+    private String resumeKey, resumeReader, resumeText;
+    private PauseBook.Item resumeItem;
+
+    String holdWriting(PauseBook.Item item, String draft) {
+        forgetWriting();
+        if (item == null || !active()) return null;
+        resumeReader = uid();
+        resumeItem = item;
+        resumeText = draft;
+        resumeKey = UUID.randomUUID().toString();
+        return resumeKey;
+    }
+
+    void takeWriting(String key, LiveState state) {
+        if (key == null || !key.equals(resumeKey)) return;
+        if (active() && uid().equals(resumeReader) && state.writing == null) {
+            state.writing = resumeItem;
+            state.draft = resumeText;
+        }
+        forgetWriting();
+    }
+
+    void forgetWriting() {
+        resumeKey = resumeReader = resumeText = null;
+        resumeItem = null;
+    }
     final PauseHistory history;
 
     static LiveClient get(Context context) {
@@ -126,9 +155,16 @@ class LiveClient {
         return Tasks.forException(new IllegalStateException(message));
     }
 
+    static HttpsCallableReference configureTimeout(StatifyEndpoint endpoint, HttpsCallableReference target) {
+        // Functions 23.0.1 withTimeout() copies the callable name and loses a custom
+        // URL. Each request gets a fresh reference, so set the timeout in place.
+        target.setTimeout(endpoint == StatifyEndpoint.PAUSE_PRESENCE ? 10 : 120, TimeUnit.SECONDS);
+        return target;
+    }
+
     Task<Map<String,Object>> call(StatifyEndpoint endpoint, Map<String,Object> body) {
-        return functions.getHttpsCallableFromUrl(endpoint.url)
-                .withTimeout(endpoint == StatifyEndpoint.PAUSE_PRESENCE ? 10 : 120, TimeUnit.SECONDS).call(body)
+        HttpsCallableReference target = configureTimeout(endpoint, functions.getHttpsCallableFromUrl(endpoint.url));
+        return target.call(body)
                 .onSuccessTask(result -> {
                     if (!(result.getData() instanceof Map)) return failure("Invalid response.");
                     Map<String,Object> parsed = new HashMap<>();
@@ -339,6 +375,7 @@ class LiveClient {
     }
 
     synchronized void clearReader() {
+        forgetWriting();
         // Finish the account boundary before showing sign-in, even on immediate process exit.
         boolean erased = prefs.edit().clear().commit();
         clearNoticesAndShares();

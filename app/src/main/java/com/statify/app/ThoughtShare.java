@@ -109,7 +109,7 @@ public final class ThoughtShare extends ComponentActivity {
         TextView close = text("×", 30, false);
         close.setContentDescription("Close");
         close.setOnClickListener(v -> finish());
-        header.addView(close, dp(48), dp(48));
+        header.addView(close, dp(48), -2);
         TextView title = text("Share thought", 19, true);
         title.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         header.addView(title, column(0));

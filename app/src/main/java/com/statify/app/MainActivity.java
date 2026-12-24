@@ -60,14 +60,16 @@ public class MainActivity extends Surface {
         pauses=new PauseBook(prefs);
         selection=live.selected;
         getOnBackPressedDispatcher().addCallback(this,new androidx.activity.OnBackPressedCallback(true){
-            @Override public void handleOnBackPressed(){back();}
+            @Override public void handleOnBackPressed(){requestBack();}
         });
         boolean active=live.client.active();
         if(saved!=null && active && live.client.uid().equals(saved.getString("owner"))){
             ArrayList<String> pages=saved.getStringArrayList("pages");
             if(pages!=null)stack.addAll(pages);
             if(live.reportTarget==null)stack.remove(REPORT);
+            if(stack.contains(LINE))live.client.takeWriting(saved.getString("writingKey"),live);
             if(live.writing==null)stack.remove(LINE);
+
             if(live.chosen==null&&stack.contains(CITY)){stack.clear();stack.add(CITY);}
             homeOffset=saved.getInt("offset");historyIndex=saved.getInt("history");
         }
@@ -76,14 +78,21 @@ public class MainActivity extends Surface {
         if(saved==null)addContentView(new Splash(this),new ViewGroup.LayoutParams(-1,-1));
         if(active && WELCOME.equals(page) && !live.busy)live.loadProfile();
     }
+    private boolean currentReminder(Intent intent){
+        return live.client.notifications() && City.restore(prefs)!=null &&
+                Edition.id(currentWindow()).equals(intent.getStringExtra("editionId"));
+    }
     @Override protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);
-        if(!live.client.active()||!intent.hasExtra("editionId")||City.restore(prefs)==null||live.busy||LINE.equals(page))return;
-        setIntent(intent);live.refresh();reset(HOME);
+        if(live.busy||LINE.equals(page)||!currentReminder(intent))return;
+        // An exported launch intent may request navigation, never supply Today’s thought.
+        if(VisibleThought.id(prefs,currentWindow())==null)live.refresh();
+        reset(HOME);
     }
     @Override protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);
         out.putString("owner",live.client.uid());
+        if(LINE.equals(page))out.putString("writingKey",live.client.holdWriting(live.writing,live.draft));
         out.putStringArrayList("pages",new ArrayList<>(stack));
         out.putInt("offset",HOME.equals(page)?scroll.getScrollY():homeOffset);
         out.putInt("history",historyIndex);
@@ -149,13 +158,29 @@ public class MainActivity extends Surface {
         cancelLocation();
         stack.clear();stack.add(target);homeOffset=historyIndex=0;draw(WELCOME.equals(target)?0:1);
     }
+    AlertDialog leaveWriting;
+    private void requestBack(){
+        if(!LINE.equals(page)||live.writing==null||live.draft==null||
+                live.writing.line.equals(live.draft)){back();return;}
+        if(leaveWriting!=null&&leaveWriting.isShowing())return;
+        leaveWriting=new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert)
+                .setTitle("Leave without saving?")
+                .setMessage("Only words you keep are saved. Any changes here will be lost.")
+                .setNegativeButton("Keep writing",null)
+                .setPositiveButton("Discard changes",(dialog,which)->back()).show();
+    }
+    @Override protected void onDestroy(){
+        if(leaveWriting!=null)leaveWriting.dismiss();
+        if(isFinishing()&&LINE.equals(page))live.client.forgetWriting();
+        super.onDestroy();
+    }
     void back(){
         if(live.busy)return;
         if(stack.size()<2){finish();return;}
         if(CITY.equals(page))cancelLocation();
         if(REPORT.equals(page))live.chooseReport(null);
         boolean closingLine=LINE.equals(page);
-        if(closingLine){live.writing=null;live.draft=null;}
+        if(closingLine){live.client.forgetWriting();live.writing=null;live.draft=null;}
         live.message="";
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(stage.getWindowToken(),0);
         stack.remove(stack.size()-1);draw(closingLine?0:-1);
@@ -167,11 +192,11 @@ public class MainActivity extends Surface {
         joinButton=sharedCount=joinHint=null;
         begin();
         if(!HOME.equals(page)&&!WELCOME.equals(page)){
-            LinearLayout bar=pinHeader(page,stack.size()>1?this::back:null);
+            LinearLayout bar=pinHeader(page,stack.size()>1?this::requestBack:null);
             if(City.restore(prefs)==null){
                 if(stack.size()==1){
                     TextView out=type("Sign out",15,INK,true);out.setGravity(Gravity.CENTER);
-                    bar.addView(out,dp(85),dp(48));click(out,()->live.end(this,false));
+                    out.setMinWidth(dp(85));out.setMinHeight(dp(48));bar.addView(out,-2,-2);click(out,()->live.end(this,false));
                 }else bar.addView(type(TOPICS.equals(page)?"2 / 3":"3 / 3",14,MUTED,false));
             }
         }
@@ -263,7 +288,7 @@ public class MainActivity extends Surface {
         label("Or choose a city manually",19,INK,20);
         EditText input=new EditText(this);
         input.setSingleLine();input.setTextSize(17);input.setTextColor(INK);input.setHintTextColor(MUTED);
-        input.setHint("City name");input.setText(live.query);input.setTypeface(regular);
+        input.setMinHeight(dp(48));input.setHint("City name");input.setText(live.query);input.setTypeface(regular);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(100)});
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         LinearLayout line=row(10);flex(line,input);
@@ -276,7 +301,7 @@ public class MainActivity extends Surface {
             if(action!=EditorInfo.IME_ACTION_SEARCH)return false;
             search.run();return true;
         });
-        TextView go=type("Search",16,INK,true);line.addView(go,dp(75),dp(52));go.setGravity(Gravity.CENTER);click(go,search);
+        TextView go=type("Search",16,INK,true);go.setMinWidth(dp(75));go.setMinHeight(dp(52));line.addView(go,-2,-2);go.setGravity(Gravity.CENTER);click(go,search);
         for(City city:live.results){
             option(city.display(),city.zone.replace('_',' '),()->{
                 live.chosen=city;
@@ -285,7 +310,7 @@ public class MainActivity extends Surface {
         }
         space();
         TextView credit=center("City data by GeoNames · CC BY 4.0",13,MUTED,24);
-        click(credit,()->openSource("https://www.geonames.org/"));
+        credit.setMinHeight(dp(48));click(credit,()->openSource("https://www.geonames.org/"));
         if(City.restore(prefs)==null)option("Delete account","",()->confirmAccount(true));
     }
     void pickCategories(){
@@ -462,7 +487,7 @@ public class MainActivity extends Surface {
     }
     void startWriting(PauseBook.Item item){
         if(live.busy)return;
-        live.writing=item;live.draft=null;open(LINE);
+        live.client.forgetWriting();live.writing=item;live.draft=null;open(LINE);
     }
     void savedVote(LinearLayout row){
         TextView receipt=type("  ✓  Rated",13,MUTED,false);
@@ -673,14 +698,14 @@ public class MainActivity extends Surface {
     void writeLine(){
         PauseBook.Item item=live.writing;
         label(item.text,23,INK,20);
-        label("Your words stay on this phone. Signing out, deleting device saves or removing Statify erases them.",14,MUTED,14);
+        label("Only words you keep are saved. They stay on this phone until you sign out, delete device saves or remove Statify.",14,MUTED,14);
         if(live.client.history.enabled()&&item.issued())
             label("Only Keep it marks writing in cloud history. Let it go keeps the pause and clears that mark.",14,MUTED,8);
-        EditText line=new EditText(this);
+        EditText line=(EditText)getLayoutInflater().inflate(R.layout.private_writing,body,false);
         line.setHint("What’s on your mind?");line.setTextColor(INK);line.setHintTextColor(MUTED);
         android.graphics.drawable.GradientDrawable paper=capsule(GRAY,0);paper.setCornerRadius(dp(20));
         line.setBackground(paper);line.setPadding(dp(18),dp(18),dp(18),dp(18));
-        line.setTextSize(18);line.setTypeface(regular);line.setMinLines(7);
+        line.setTextSize(18);line.setTypeface(regular);line.setMinLines(7);line.setMaxLines(10);
         line.setGravity(Gravity.TOP|Gravity.START);
         line.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|
                 InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
@@ -697,21 +722,24 @@ public class MainActivity extends Surface {
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
         lp.setMargins(dp(24),dp(20),dp(24),0);body.addView(line,lp);
         TextView count=label("",13,MUTED,8);
+        TextView warning=label("Couldn’t save this change. Your words are still here. Please try again.",15,INK,10);
+        warning.setVisibility(View.GONE);
+        warning.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE);
         LinearLayout choices=row(18);
         TextView save=pill("Keep it",true,()->{
             PauseBook.Item updated=item.write(line.getText().toString());
             if(updated.line.isEmpty())return;
-            pauses.store(updated);
+            if(!storeWriting(updated,warning))return;
             recordPause(item,true);
             back();
         });
         TextView release=pill("Let it go",false,()->{
             if(PauseBook.clean(line.getText().toString()).isEmpty())return;
             Runnable discard=()->{
-                if(!item.line.isEmpty())pauses.store(item.write(""));
+                if(!item.line.isEmpty()&&!storeWriting(item.write(""),warning))return;
                 // Clear the draft and navigation state immediately. Animate the
                 // outgoing view only, with FLAG_SECURE held until it is gone.
-                live.draft=null;live.writing=null;
+                live.client.forgetWriting();live.draft=null;live.writing=null;
                 line.setEnabled(false);
                 for(int i=0;i<choices.getChildCount();i++)choices.getChildAt(i).setEnabled(false);
                 line.getText().clear();
@@ -744,10 +772,16 @@ public class MainActivity extends Surface {
         update.run();
         if(!item.line.isEmpty())option("Delete writing","",()->confirmRemoval("Delete your writing?",
                 "Your bookmark stays on this phone.",()->{
-                    pauses.store(item.write(""));
+                    if(!storeWriting(item.write(""),warning))return;
                     if(item.issued())live.client.remember(item.edition,"eraseLine");
                     back();
                 }));
+    }
+    private boolean storeWriting(PauseBook.Item item,TextView warning){
+        if(live.client.active()&&pauses.storeWriting(item))return true;
+        warning.setVisibility(View.VISIBLE);
+        warning.post(()->warning.requestRectangleOnScreen(new android.graphics.Rect(0,0,warning.getWidth(),warning.getHeight())));
+        return false;
     }
     void recordPause(PauseBook.Item item,boolean kept){
         live.pausedDate=item.edition.substring(0,10);

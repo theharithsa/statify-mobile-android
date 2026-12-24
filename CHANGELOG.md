@@ -4,6 +4,8 @@ The current template version and migration history are recorded in [docs/templat
 
 ## Android 0.5.0 review candidate · build 10
 
+Fixed a Firebase request failure, repeated thoughts after travel and stale responses at the evening change. Back asks before discarding edits. A failed save leaves your words on screen. The city and sharing controls accommodate larger type.
+
 A morning or evening thought now has space for private writing. Keep it on this device or let it go. You can also join the anonymous count for your edition. The count stays hidden until three people join. **Talk to someone** is available even when the app is offline.
 
 Choose thought categories in place of the earlier topic list. This candidate removes the article view, weather, manual refresh and activity learning. Previous private lines remain editable. You can still remove preferences learned in older builds.

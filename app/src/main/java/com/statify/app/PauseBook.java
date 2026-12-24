@@ -79,14 +79,29 @@ final class PauseBook {
         return new Item(edition, id, text, saved.saved, saved.line);
     }
 
-    void store(Item item) {
+    void store(Item item) { edit(item).apply(); }
+
+    // Do not dismiss private writing or queue a "wrote" mark until the local
+    // write is acknowledged. Android changes its in-memory map even on failure.
+    boolean storeWriting(Item item) {
+        String old = data.getString(item.key(), null);
+        try {
+            if (edit(item).commit()) return true;
+        } catch (RuntimeException unavailable) {
+            // Never log the exception or the note.
+        }
+        data.edit().putString(item.key(), old).apply();
+        return false;
+    }
+
+    private SharedPreferences.Editor edit(Item item) {
         SharedPreferences.Editor edit = data.edit();
         if (item.empty()) edit.remove(item.key());
         else {
             try { edit.putString(item.key(), item.encode()); }
             catch (JSONException bad) { throw new IllegalArgumentException(bad); }
         }
-        edit.apply();
+        return edit;
     }
 
     List<Item> items() {

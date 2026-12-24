@@ -1,3 +1,7 @@
+# Android reader verification · 25 December 2026
+
+Based on `194ef5491b522b55716d05ecbbcd7e3540d6bc79`. [Issue #20](https://github.com/theharithsa/statify-mobile-android/issues/20) covers interrupted writing, accessible city controls, the original thought after travel and the matching reminder. [Issue #28](https://github.com/theharithsa/statify-mobile-android/issues/28) covers missing URLs in the Firebase SDK. Reviewed project implementation, testing, documentation and handoff guidance. Updated this service, its catalog and [verification steps](../../docs/testing.md#two-editions-and-privacy). Use synthetic accounts and keep emulator routes outside the application. Recheck a certified device before distribution. A local emulator cannot prove Play Integrity, delayed Android notification delivery or an installed Play upgrade.
+
 # Android 0.5.0 review candidate · build 10
 
 The [reader rotation and reconnect changes](../../docs/live-android.md#offline-reading) build on `eb107a1baee71f485b864e34b0f9e3d010d28a9f`. Coordinate `pausePresence` with the required city-local edition ID and `pauseHistory` with the new `pause` action before rollout. Recheck the service and Android fixtures together whenever the approved asset changes. Run the [session, consent and privacy checks](../../docs/testing.md#two-editions-and-privacy) on an isolated image.

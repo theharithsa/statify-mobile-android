@@ -216,16 +216,12 @@ public final class LiveState extends ViewModel {
 
     private void persist() {
         City previous = City.restore(prefs);
-        if (previous != null && (!previous.id.equals(chosen.id) || !previous.zone.equals(chosen.zone))) {
-            new EditionBook(prefs).clearHistory();
-            SharedPreferences.Editor reset = prefs.edit();
-            VisibleThought.clear(reset);
-            reset.apply();
-        }
         SharedPreferences.Editor edit = prefs.edit().putBoolean("automatic", automatic)
                 .putBoolean("notifications", reminders).putBoolean("sync", sync)
                 .putString("style", sync ? style : "")
                 .remove("interests").putStringSet("categories", sync ? new LinkedHashSet<>(selected) : Collections.emptySet());
+        if (previous != null && (!previous.id.equals(chosen.id) || !previous.zone.equals(chosen.zone)))
+            new EditionBook(prefs).changeCity(edit);
         chosen.write(edit);
         edit.apply();
     }
@@ -335,14 +331,23 @@ public final class LiveState extends ViewModel {
                 SystemClock.elapsedRealtime() - lastCheck >= (failed ? 60000L : 600000L)) retry();
     }
 
+    private boolean sameWindow(City origin, long window) {
+        City city = City.restore(prefs);
+        return origin != null && city != null && origin.id.equals(city.id) && origin.zone.equals(city.zone)
+                && EditionThought.now(java.time.ZoneId.of(city.zone)) == window;
+    }
+
     EditionThought get(long window) {
         if (!client.active()) return null;
         if (needsRefresh(window) || (requested != -1 && requested != window)) clear();
         if (requested == window || busy) return current;
         requested = window;
         if (current == null) current = EditionThought.cached(prefs, window);
-        if (current != null && !VisibleThought.claim(prefs,window,current.thoughtId,VisibleThought.Source.ISSUED))
+        if (current != null && (!ThoughtLibrary.accepts(client.app,current)
+                || !VisibleThought.claim(prefs,window,current.thoughtId,VisibleThought.Source.ISSUED))) {
+            prefs.edit().remove(EditionThought.CACHE + window).apply();
             current = null;
+        }
         if (VisibleThought.local(prefs,window)) {
             prefs.edit().remove(EditionThought.CACHE + window).apply();
             current = null;
@@ -353,17 +358,26 @@ public final class LiveState extends ViewModel {
         failed = false;
         int request = ++generation;
         String owner = client.uid();
+        City origin = City.restore(prefs);
         // Give a fast response a chance before showing the first thought. Once visible,
         // the local thought stays on this device for the rest of the window.
         waiting = current == null;
         if (waiting) new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
             if (request == generation && waiting && client.active() && owner.equals(client.uid())) {
-                waiting = false;
+                if (!sameWindow(origin,window)) clear();
+                else waiting = false;
                 changed();
             }
         }, 900);
         client.currentEdition().addOnCompleteListener(task -> {
             if (request != generation || !client.active() || !owner.equals(client.uid())) return;
+            // A new-window alert can arrive while Today is stopped and its boundary
+            // timer is paused. Recheck the clock before mutating the pin or rotation.
+            if (!sameWindow(origin,window)) {
+                clear();
+                changed();
+                return;
+            }
             loading = waiting = false;
             lastCheck = SystemClock.elapsedRealtime();
             if (VisibleThought.local(prefs,window)) return;
@@ -372,7 +386,9 @@ public final class LiveState extends ViewModel {
                 try {
                     EditionResult result = new EditionResult(task.getResult(), City.restore(prefs), window);
                     EditionThought received = result.thought;
-                    if (received != null && VisibleThought.claim(prefs,window,received.thoughtId,VisibleThought.Source.ISSUED)) {
+                    if (received != null && ThoughtLibrary.accepts(client.app,received)
+                            && (current == null || current.thought.equals(received.thought))
+                            && VisibleThought.claim(prefs,window,received.thoughtId,VisibleThought.Source.ISSUED)) {
                         current = received;
                         current.cache(prefs);
                         ThoughtLibrary.record(client.app,prefs,window,current.thoughtId);
@@ -414,10 +430,8 @@ public final class LiveState extends ViewModel {
         joinFailed = false;
         City origin = City.restore(prefs);
         client.pausePresence(join,window).addOnCompleteListener(task -> {
-            City saved = City.restore(prefs);
             if (request != presenceRequest || !client.active() || !owner.equals(client.uid())) return;
-            if (origin == null || saved == null || !origin.id.equals(saved.id) ||
-                    EditionThought.now(java.time.ZoneId.of(saved.zone)) != window) {
+            if (!sameWindow(origin,window)) {
                 joining = joined = false;
                 count = null;
                 changed();

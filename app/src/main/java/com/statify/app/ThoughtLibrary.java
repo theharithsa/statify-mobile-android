@@ -194,6 +194,15 @@ final class ThoughtLibrary {
                 .putLong("rotation.window",window).putString("rotation.last",id).apply();
     }
 
+    static boolean accepts(Context context, EditionThought thought) {
+        ThoughtLibrary copy = load(context);
+        // A later service release can add IDs. A known ID may never silently
+        // change its reviewed text, return from retirement or cross slots.
+        if (copy == null || !copy.archived.containsKey(thought.thoughtId)) return true;
+        Line line = copy.lines.get(thought.thoughtId);
+        return line != null && line.slots.contains(thought.slot) && line.text.equals(thought.thought);
+    }
+
     static boolean matches(Context context, String id, long window) {
         ThoughtLibrary copy = load(context);
         Line line = copy == null ? null : copy.lines.get(id);
@@ -206,6 +215,7 @@ final class ThoughtLibrary {
         Set<String> categories = new EditionBook(prefs).categories();
         String pin = VisibleThought.id(prefs,window);
         Line line = copy == null ? null : copy.lines.get(pin);
+        if (line != null && !line.slots.contains(Math.floorMod(window,4))) line = null;
         if (line == null && pin != null) {
             // An update retired this ID, or it came from a newer server-only library.
             SharedPreferences.Editor edit = prefs.edit();
@@ -214,7 +224,7 @@ final class ThoughtLibrary {
         }
         if (copy != null && line == null && prefs.getLong("rotation.window",-1) == window) {
             String last = prefs.getString("rotation.last","");
-            if (allowed(last,categories)) line = copy.lines.get(last);
+            if (allowed(last,categories) && matches(context,last,window)) line = copy.lines.get(last);
         }
         if (copy != null && line == null)
             line = copy.pick(window,client.thoughtStyle(),categories,recent(prefs,window),client.uid());

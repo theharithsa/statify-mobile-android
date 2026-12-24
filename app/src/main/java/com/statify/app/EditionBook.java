@@ -16,11 +16,23 @@ final class EditionBook {
         return selected;
     }
 
+    private void clearCopies(SharedPreferences.Editor edit) {
+        for (String key : data.getAll().keySet()) {
+            if (key.startsWith(EditionThought.CACHE) || key.startsWith("edition.vote.")) edit.remove(key);
+        }
+    }
+
+    void changeCity(SharedPreferences.Editor edit) {
+        // Seen IDs belong to the reader. A change of clock only ends the current display.
+        clearCopies(edit);
+        VisibleThought.clear(edit);
+        edit.remove("rotation.window");
+    }
+
     void clearHistory() {
         SharedPreferences.Editor edit = data.edit();
-        for (String key : data.getAll().keySet()) {
-            if (key.startsWith("rotation.") || key.startsWith(EditionThought.CACHE) || key.startsWith("edition.vote.")) edit.remove(key);
-        }
+        clearCopies(edit);
+        for (String key : data.getAll().keySet()) if (key.startsWith("rotation.")) edit.remove(key);
         edit.apply();
     }
 
