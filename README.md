@@ -13,10 +13,10 @@ Google Play uses `com.theharithsa.statify`. For an upload candidate, follow the 
 1. Sign in with Google. A working internet connection and a configured Firebase app are required. The unconfigured build stops at sign-in.
 2. Allow foreground approximate location to find your city, or choose a city by name. You can change it when you travel.
 3. Choose thought categories and a style, or tap **Skip for now**. Turn on reminders only if you want them. A full beta displays a message and lets you retry another day.
-4. **Today** shows one reviewed thought at 6 am and 6 pm by your selected city’s clock. The previous evening continues until 6 am. You can read, bookmark or share a thought offline.
+4. **Today** shows one reviewed thought at 6 am and 6 pm by your selected city’s clock. The previous evening continues until 6 am. An [offline thought](docs/live-android.md#offline-reading) stays in place when you reconnect. You can read, bookmark or share it on this phone.
 5. Tap **Write privately**. **Keep it** saves paragraphs on this phone. **Let it go** fades the words away. Either choice counts as a pause. Find saved writing under **Profile → Saved thoughts**. Signing out erases the device copies.
 6. **I’m here** optionally adds one to the count for this edition. The app shows a number only once three people have joined. **Talk to someone** stays available on Today, the writing page and Profile.
-7. [Cloud history](docs/live-android.md#bookmarks-lines-and-cloud-history) starts off. Only the fact that you wrote can sync, never your words.
+7. [Cloud history](docs/live-android.md#bookmarks-lines-and-cloud-history) starts off. A pause can sync for an issued thought. Only **Keep it** marks writing as kept. Your words stay on your device.
 
 See [setup, attribution and verification](docs/live-android.md). The PDF and walkthrough above show the earlier design prototype. The public website has its own sample content.
 

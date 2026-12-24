@@ -36,7 +36,7 @@ public class PauseHistoryTest {
     }
 
     @Test public void historyPayloadNeverContainsAPrivateSentence() {
-        for (String action : new String[]{"save","unsave","wrote","eraseLine","heart","minus"}) {
+        for (String action : new String[]{"save","unsave","wrote","eraseLine","pause","heart","minus"}) {
             Map<String,Object> body = PauseHistory.record("00000000-0000-4000-8000-000000000000",ID,action);
             assertEquals(Map.of("op","record","grant","00000000-0000-4000-8000-000000000000","editionId",ID,"action",action),body);
         }

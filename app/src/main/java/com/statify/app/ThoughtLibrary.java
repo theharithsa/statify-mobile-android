@@ -9,6 +9,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 
 /** Only reviewed lines. The offline picker follows the service with the history this phone knows. */
@@ -68,64 +70,163 @@ final class ThoughtLibrary {
         return line == null ? null : line.text;
     }
 
+    static boolean restricted(String category) { return OPTIONAL.contains(category); }
+
     static boolean allowed(String id, Set<String> selected) {
         for (String category : OPTIONAL)
             if (id.startsWith(category+"-") && !selected.contains(category)) return false;
         return true;
     }
 
-    Line pick(long window, String style, Set<String> selected, List<String> recent, String last) {
-        int slot = Math.floorMod(window,4);
-        List<Line> choices = new ArrayList<>();
-        Set<String> candidates = new HashSet<>();
-        for (Line line : lines.values()) {
-            if (!line.slots.contains(slot) || (OPTIONAL.contains(line.category) && !selected.contains(line.category))) continue;
-            choices.add(line);
-            candidates.add(line.id);
-        }
-        if (choices.isEmpty()) return null;
-        for (String id : recent) if (candidates.size() > 1) candidates.remove(id);
-        int start = (int)Math.floorMod(Math.floorDiv(window,4), (long)choices.size());
-        Line best = null;
-        int bestScore = Integer.MIN_VALUE;
-        for (int i=0; i<choices.size(); i++) {
-            Line line = choices.get((i+start) % choices.size());
-            if (!candidates.contains(line.id)) continue;
-            int score = (WARM.contains(line.category) ? 4 : 0) + (selected.contains(line.category) ? 2 : 0)
-                    + (line.style.equals(style) ? 1 : 0) - (line.id.equals(last) ? 8 : 0);
-            if (score > bestScore) { bestScore = score; best = line; }
-        }
-        return best;
+    private static final String SEEN = "rotation.seen";
+    private static final char[] HEX = "0123456789abcdef".toCharArray();
+
+    Set<String> categories() {
+        Set<String> active = new HashSet<>();
+        for (Line line : lines.values()) if (line.slots.contains(1) || line.slots.contains(3))
+            active.add(line.category);
+        return active;
     }
 
-    // Keep a bounded list of IDs, never actions or private writing. Replace the
-    // current slot's temporary offline pick when the issued thought arrives.
-    static void record(SharedPreferences prefs, long window, String id) {
-        if (!prefs.getBoolean("remember",true)) return;
-        String key = "rotation." + Math.floorMod(window,4);
-        long previous = prefs.getLong("rotation.window",-1);
-        if (previous == window && id.equals(prefs.getString("rotation.last",""))) return;
-        List<String> ids = new ArrayList<>(Arrays.asList(prefs.getString(key,"").split(",")));
-        if (previous == window && !ids.isEmpty()) ids.remove(0);
-        ids.removeAll(Arrays.asList("",id));
-        ids.add(0,id);
-        int limit = instance == null ? 1 : instance.lines.size()+1;
-        prefs.edit().putString(key,String.join(",",ids.subList(0,Math.min(ids.size(),limit))))
+    static Set<String> categories(Context context) {
+        ThoughtLibrary copy = load(context);
+        return copy == null ? Collections.emptySet() : copy.categories();
+    }
+
+    private static String digest(String value) {
+        try {
+            byte[] bytes = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(64);
+            for (byte b : bytes) hex.append(HEX[(b & 255) >>> 4]).append(HEX[b & 15]);
+            return hex.toString();
+        } catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
+    // The seed and per-reader order are only used for this selection. Never persist either.
+    static boolean chosenTurn(long window, String uid) {
+        return scheduled(window, digest("statify-pause-v1:" + uid));
+    }
+
+    private static boolean scheduled(long window, String seed) {
+        long turn = Math.floorDiv(window, 4L) * 2 + (Math.floorMod(window, 4) == 3 ? 1 : 0);
+        int phase = Integer.parseInt(seed.substring(0, 6), 16) % 3;
+        return Math.floorMod(turn + phase, 3) == 0;
+    }
+
+    private Set<String> pool(long window, Set<String> selected) {
+        int slot = Math.floorMod(window, 4);
+        Set<String> result = new LinkedHashSet<>();
+        for (Line line : lines.values()) {
+            if (line.slots.contains(slot) && (!OPTIONAL.contains(line.category) || selected.contains(line.category)))
+                result.add(line.id);
+        }
+        return result;
+    }
+
+    // Combined, newest first. Exhaustion of one slot must not clear the other slot's history.
+    private Set<String> retained(Set<String> pool, List<String> recent) {
+        Set<String> seen = new LinkedHashSet<>(recent);
+        seen.retainAll(lines.keySet());
+        if (!pool.isEmpty() && seen.containsAll(pool)) {
+            int keep = Math.min(14, pool.size() / 2);
+            Iterator<String> it = seen.iterator();
+            while (it.hasNext()) if (pool.contains(it.next()) && keep-- <= 0) it.remove();
+        }
+        return seen;
+    }
+
+    List<String> after(long window, Set<String> selected, List<String> recent, String id) {
+        LinkedHashSet<String> next = new LinkedHashSet<>();
+        if (lines.containsKey(id)) next.add(id);
+        next.addAll(retained(pool(window, selected), recent));
+        return new ArrayList<>(next);
+    }
+
+    Line pick(long window, String style, Set<String> selected, List<String> recent, String uid) {
+        Set<String> eligible = pool(window, selected);
+        if (eligible.isEmpty()) return null;
+        eligible.removeAll(retained(eligible, recent));
+        String seed = digest("statify-pause-v1:" + uid);
+        boolean chosen = !selected.isEmpty() && scheduled(window, seed);
+        List<String> preferred = new ArrayList<>(), warm = new ArrayList<>();
+        for (String id : eligible) {
+            Line line = lines.get(id);
+            if (chosen && selected.contains(line.category)) preferred.add(id);
+            if (WARM.contains(line.category)) warm.add(id);
+        }
+        List<String> group = !preferred.isEmpty() ? preferred : !warm.isEmpty() ? warm : new ArrayList<>(eligible);
+        Map<String,String> rank = new HashMap<>();
+        for (String id : group) rank.put(id, digest(seed + ":" + id));
+        group.sort(Comparator.comparing((String id) -> rank.get(id)).thenComparing(id -> id));
+        for (int i = 0; i < Math.min(3, group.size()); i++) {
+            Line line = lines.get(group.get(i));
+            if (line.style.equals(style)) return line;
+        }
+        return lines.get(group.get(0));
+    }
+
+    static List<String> migrate(String last, String prior, String own) {
+        Set<String> result = new LinkedHashSet<>();
+        result.add(last);
+        String[] a = prior.split(","), b = own.split(",");
+        for (int i = 0; i < Math.max(a.length, b.length); i++) {
+            if (i < a.length) result.add(a[i]);
+            if (i < b.length) result.add(b[i]);
+        }
+        result.remove("");
+        return new ArrayList<>(result);
+    }
+
+    private static List<String> recent(SharedPreferences prefs, long window) {
+        if (!prefs.getBoolean("remember",true)) return Collections.emptyList();
+        if (prefs.contains(SEEN)) return Arrays.asList(prefs.getString(SEEN,"").split(","));
+        int slot = Math.floorMod(window,4);
+        return migrate(prefs.getString("rotation.last",""), prefs.getString("rotation." + (4-slot),""),
+                prefs.getString("rotation." + slot,""));
+    }
+
+    static void record(Context context, SharedPreferences prefs, long window, String id) {
+        ThoughtLibrary copy = load(context);
+        if (copy == null || !prefs.getBoolean("remember",true)) return;
+        if (prefs.getLong("rotation.window",-1) == window && id.equals(prefs.getString("rotation.last",""))) return;
+        List<String> ids = copy.after(window,new EditionBook(prefs).categories(),recent(prefs,window),id);
+        prefs.edit().remove("rotation.1").remove("rotation.3").putString(SEEN,String.join(",",ids))
                 .putLong("rotation.window",window).putString("rotation.last",id).apply();
     }
 
-    static String forWindow(Context context, long window, LiveClient client) {
+    static boolean matches(Context context, String id, long window) {
         ThoughtLibrary copy = load(context);
+        Line line = copy == null ? null : copy.lines.get(id);
+        return line != null && line.slots.contains(Math.floorMod(window,4));
+    }
+
+    static String forWindow(Context context, long window, LiveClient client) {
         SharedPreferences prefs = client.prefs;
+        ThoughtLibrary copy = load(context);
         Set<String> categories = new EditionBook(prefs).categories();
-        String last = prefs.getString("rotation.last","");
-        if (copy != null && prefs.getLong("rotation.window",-1) == window && copy.lines.containsKey(last)
-                && allowed(last,categories)) return copy.lines.get(last).text;
-        String key = "rotation." + Math.floorMod(window,4);
-        Line line = copy == null ? null : copy.pick(window,client.thoughtStyle(),categories,
-                Arrays.asList(prefs.getString(key,"").split(",")),last);
+        String pin = VisibleThought.id(prefs,window);
+        Line line = copy == null ? null : copy.lines.get(pin);
+        if (line == null && pin != null) {
+            // An update retired this ID, or it came from a newer server-only library.
+            SharedPreferences.Editor edit = prefs.edit();
+            VisibleThought.clear(edit);
+            edit.apply();
+        }
+        if (copy != null && line == null && prefs.getLong("rotation.window",-1) == window) {
+            String last = prefs.getString("rotation.last","");
+            if (allowed(last,categories)) line = copy.lines.get(last);
+        }
+        if (copy != null && line == null)
+            line = copy.pick(window,client.thoughtStyle(),categories,recent(prefs,window),client.uid());
         if (line == null) return "This hour asks nothing of you.";
-        record(prefs,window,line.id);
+        if (!VisibleThought.claim(prefs,window,line.id,VisibleThought.Source.LOCAL)) {
+            // A notification may have won the first-display race.
+            String visible = VisibleThought.id(prefs,window);
+            line = copy.lines.get(visible);
+            if (line == null || !VisibleThought.claim(prefs,window,line.id,VisibleThought.Source.LOCAL))
+                return "This hour asks nothing of you.";
+        }
+        record(context,prefs,window,line.id);
         return line.text;
     }
 }

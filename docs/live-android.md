@@ -48,7 +48,7 @@ A thought each morning and evening, with a private space to write.
 
 Statify gives you a moment to pause at 6 am and 6 pm in the city you choose. Pick the kinds of thoughts you’d like to see. Save one for yourself, share it as an image or write about what’s on your mind.
 
-Choose **Keep it** to save your words on this phone. Choose **Let it go** to watch them fade away. Your writing stays out of cloud history, even when you turn history on.
+Choose **Keep it** to save your words on this phone. Choose **Let it go** to release them without saving them. Your writing stays out of cloud history, even when you turn history on.
 
 Tap **I’m here** to join others in this edition. When at least three people have joined, you can see how many paused. You can also use **Talk to someone** to find support whenever you want.
 
@@ -97,7 +97,7 @@ If sign-in fails, keep wider distribution on hold and leave enforcement enabled.
 
 Choose approximate foreground location or search manually. The city resolver rejects stale fixes, looks up nearby populated places on the phone and sends a city name and country for matching. It discards the coordinates. Confirm the result or correct it manually, particularly near borders. Automatic mode checks again while using the app. A closed app uses the last selected city. No background tracking. The public directory is adapted from [GeoNames cities500](https://download.geonames.org/export/dump/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rebuild the compact name, country, population and centre file with python3 scripts/prepare_city_centres.py cities500.zip and coordinate directory revisions with the backend.
 
-The city sets the edition clock. Choose any combination of ten thought categories, or skip this step. **Settings → Personalisation** controls whether categories and style sync. New selections guide future editions. The old topic list does not opt anyone into a category, even when the name matches.
+The city sets the edition clock. Choose categories with active thoughts, or skip this step. A category appears in the picker only when the installed library has an active morning or evening thought for it. **Settings → Personalisation** controls whether categories and style sync. New selections guide future editions. The old topic list does not opt anyone into a category, even when the name matches.
 
 ### Read inside Statify
 
@@ -111,7 +111,7 @@ Use the pinned **Talk to someone** link from Today, private writing or Profile. 
 
 ### I’m here
 
-Opening Today can read the count. Only tapping **I’m here** joins the count. This is independent of cloud history. An aggregate stores a number without names, plus an expiry. The service uses a separate account marker to prevent duplicate joins for the same edition. Both expire after two days. With fewer than three participants or no confirmed count, no number appears. If a join fails, reconnect and tap again.
+Opening Today can read the count. Only tapping **I’m here** joins the count. This is independent of cloud history. An aggregate stores a number without names, plus an expiry. The service uses a separate account marker to prevent duplicate joins for the same edition. Both expire after two days. With fewer than three participants or no confirmed count, no number appears. If a join fails, you’ll see “You’re here. That’s enough.” Reconnect and tap again to join the current edition. A failed tap never carries into the next edition.
 
 ### Morning and evening
 
@@ -121,17 +121,19 @@ Enable **Settings → Notifications → Edition reminders** and grant Android no
 
 ### Offline reading
 
-The phone rotates reviewed thoughts in the selected city’s time slot. Emotions, Love, Life and Gentle have priority. Business, Rich Mindset and Inventions require explicit selection. The phone and service use the same scoring rules. A newer server library or different recent history can give a different result. Offline saves stay on this phone. An issued thought with a valid ID can also be rated and reported. A sensitive hold still suppresses rating and sharing.
+Each reader gets a stable order of reviewed thoughts. On one of every three morning and evening turns, the picker looks first for an unseen thought in a chosen category. Otherwise it starts with Emotions, Love, Life and Gentle. If that pool is empty, any remaining eligible line can appear. Business, Rich Mindset and Inventions require explicit selection. A style preference can move a matching line forward only within the next three choices.
 
-On a later foreground visit, a failed request becomes eligible for retry after one minute. An empty result may be checked again after ten minutes. The app does not poll in the background.
+The phone gives a fast response up to 900 milliseconds before showing a local thought when no valid cache is available. A single current marker records the city, window, source and public thought ID before display. It also prevents a duplicate app-controlled reminder after reading. If an app-controlled reminder shows a reviewed thought first, Today opens on that thought. Changing cities, withdrawing permission for a restricted category or reaching the next local window can change the choice.
+
+A local thought stays in place after reconnection or restart. Saves and writing for that thought stay on this phone. The app discards a different server result and offers no reaction or reporting controls for an unverified thought. The shared count belongs to the local edition, so you can still join it with a deliberate tap. An issued thought can be rated and reported while valid. A sensitive hold suppresses rating and sharing.
 
 ### Bookmarks, lines and cloud history
 
-- **Keep it** stores up to 12,000 UTF-16 units per note with paragraph breaks intact. Earlier single lines remain editable. **Let it go** fades the draft away, or dismisses it immediately when motion is disabled. When replacing kept writing, deletion requires confirmation. **Back** discards unsaved edits. Both explicit choices count as a pause. No draft is written to saved instance state or disk.
+- **Keep it** stores up to 12,000 UTF-16 units per note with paragraph breaks intact. Earlier single lines remain editable. **Let it go** clears the text immediately. The empty editor fades away when motion is enabled. When replacing kept writing, deletion requires confirmation. **Back** discards unsaved edits. Both explicit choices count as a pause. No draft is written to saved instance state or disk.
 - **Profile → Saved thoughts** contains bookmarks and kept writing. Removing a bookmark leaves writing intact. **Delete writing** leaves an existing bookmark intact.
-- Private writing stays in this installation’s account storage. It is excluded from Android backups and device transfers. Statify sends none of the words to Firebase, AI, feedback, notifications or share cards. Signing out, removing the app or choosing **Delete device saves** erases these local copies. A cloud bookmark can still appear on the phone until you remove it or clear cloud history. The words cannot be recovered from the cloud.
-- In **Settings → Privacy & history**, **Remember editions** controls cached thoughts and the local rotation of recent IDs. Turning it off clears the recent archive. Explicit bookmarks and lines have separate storage.
-- **Cloud history** starts off. When enabled, the service stores daily records for up to 365 days. These include edition and thought IDs, reactions, bookmark state and whether you wrote. Rating, saving or writing marks the edition’s local day once. Simply opening it does not. Profile can show bookmarks from the latest 31 recorded days alongside device saves. Only actions on issued library thoughts can sync.
+- Private writing stays in this installation’s account storage. It is excluded from Android backups and device transfers. Statify sends none of the words to Firebase, AI, feedback, notifications or share cards. Signing out, removing the app or choosing **Delete device saves** erases these local copies. Sign-out also dismisses posted notifications, clears the pending history queue and removes temporary share images. Images you saved to your photo library are yours to keep. A cloud bookmark can still appear on the phone until you remove it or clear cloud history. The words cannot be recovered from the cloud.
+- In **Settings → Privacy & history**, **Remember editions** controls cached thoughts and the local rotation of recent IDs. Turning it off clears the recent archive. The single visible marker remains until a new edition replaces it or you sign out. Explicit bookmarks and lines have separate storage.
+- **Cloud history** starts off. When enabled, the service stores daily records for up to 365 days. These include edition and thought IDs, reactions, bookmark state and whether you kept writing. Letting go clears any earlier writing flag for that note. Rating, saving or writing marks the edition’s local day once. Simply opening it does not. Profile can show bookmarks from the latest 31 recorded days alongside device saves. Only actions on issued library thoughts can sync.
 - **Clear cloud history** erases the server history and keeps syncing enabled for future pauses. Turn **Cloud history** off to erase it and stop syncing. If the network fails, use **Retry removing cloud history**. Pending actions from the old grant cannot recreate the cleared history.
 - This build does not learn from activity or submit pending learning events. **Remove past learned preferences** remains available to withdraw an earlier opt-in. See [privacy and account deletion](https://statify.today/docs/privacy.html).
 
@@ -139,8 +141,8 @@ On a later foreground visit, a failed request becomes eligible for retry after o
 
 - Save categories in `topics` with `topicMode` set to `categories`. An older profile without that marker cannot select Business, Rich Mindset or Inventions. A new registration beyond beta capacity returns `RESOURCE_EXHAUSTED`. Remain in setup and allow retry.
 - `currentEdition` supplies a `reflection` when `edition` is null. Validate slot 1 or 3, date, edition ID, country, city, zone, expiry, sensitivity, thought and thought ID. The legacy envelope accepts the same fields. Cache only these fields. The next local boundary ends the current display even if the copy in History is still valid.
-- `pausePresence` accepts only the Boolean field `join`. Accept a null count or an integer of at least three. Ignore responses after an account, city or edition change. The client uses an authenticated callable for both reads and writes.
-- `pauseHistory` accepts `enable`, `disable`, `clear` and `list` using only `op`. For an issued thought, send exactly `op`, `grant`, `editionId` and an allowlisted `action`. Keep it and Let it go both use `wrote`. Refresh the grant on clear and discard stale queued actions. No retrospective import. Offline-only thoughts without a matching issued ID stay local.
+- `pausePresence` requires a Boolean `join` and the current city-local `editionId` such as `2026-01-01-1`. A join bypasses the history queue. A mismatched window requires a fresh tap. Accept a null count or an integer of at least three. Ignore responses after an account, city or edition change. The client uses an authenticated callable for both reads and writes.
+- `pauseHistory` accepts `enable`, `disable`, `clear` and `list` using only `op`. For an issued thought, send exactly `op`, `grant`, `editionId` and an allowlisted `action`. Keep it uses `wrote`. Let it go uses `pause` for a fresh draft or `eraseLine` to remove a previously kept flag. Refresh the grant on clear and discard stale queued actions. No retrospective import. Offline-only thoughts without a matching issued ID stay local.
 
 ## Verify
 

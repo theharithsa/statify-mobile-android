@@ -108,7 +108,9 @@ public class MainActivity extends Surface {
         if(target!=null){
             switch(target){
                 case HOME:reset(HOME);schedule();return;
-                case WELCOME:reset(WELCOME);return;
+                case WELCOME:
+                    savedLimit=20;locatedOnce=false;getIntent().removeExtra("editionId");
+                    reset(WELCOME);return;
                 case CITY:reset(CITY);return;
                 case TOPICS:open(TOPICS);return;
                 case REVIEW:stack.add(CITY);draw(1);return;
@@ -145,7 +147,7 @@ public class MainActivity extends Surface {
     }
     void reset(String target){
         cancelLocation();
-        stack.clear();stack.add(target);homeOffset=historyIndex=0;draw(1);
+        stack.clear();stack.add(target);homeOffset=historyIndex=0;draw(WELCOME.equals(target)?0:1);
     }
     void back(){
         if(live.busy)return;
@@ -161,6 +163,7 @@ public class MainActivity extends Surface {
     void draw(int direction){
         page=stack.get(stack.size()-1);
         if(LINE.equals(page))getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(!LINE.equals(page));
         joinButton=sharedCount=joinHint=null;
         begin();
         if(!HOME.equals(page)&&!WELCOME.equals(page)){
@@ -294,7 +297,13 @@ public class MainActivity extends Surface {
         cloud.setPadding(dp(12),dp(22),dp(12),dp(16));
         body.addView(cloud,-1,-2);
         space();
-        center("Business, Rich Mindset and Inventions appear only if you choose them.",14,MUTED,10);
+        Set<String> available=ThoughtLibrary.categories(this);
+        selection.retainAll(available);
+        List<String> optIn=new ArrayList<>();
+        for(int i=0;i<categories.length;i++)
+            if(available.contains(categories[i])&&ThoughtLibrary.restricted(categories[i]))
+                optIn.add(labels[i]);
+        if(!optIn.isEmpty())center("Only if you choose them · "+String.join(", ",optIn),14,MUTED,10);
         TextView count=center("",14,MUTED,10);
         TextView next=button(editing?"Use these categories":"Continue with my choices",true,12,()->{
             if(selection.isEmpty())return;
@@ -311,6 +320,7 @@ public class MainActivity extends Surface {
         int[] sizes={20,18,19,17,20,18,16,17,18,16};
         for(int j=0;j<categories.length;j++){
             String item=categories[j];
+            if(!available.contains(item))continue;
             TextView chip=type(labels[j],sizes[j],INK,true);
             chip.setGravity(Gravity.CENTER);chip.setMinHeight(dp(49));chip.setPadding(dp(16),dp(9),dp(16),dp(9));
             Runnable style=()->{
@@ -359,6 +369,9 @@ public class MainActivity extends Surface {
         local.setMinimumHeight(dp(48));
         artwork(s,Math.min(216,Math.max(130,height()/4-14)),false);
         label(period[s]+" edition",14,MUTED,8);
+        if(shown==null&&(live.waiting||live.busy)){
+            label("One moment…",18,MUTED,12);space();body=root;return;
+        }
         String thought=shown==null?ThoughtLibrary.forWindow(this,shownWindow,live.client):shown.thought;
         TextView quote=label(thought,thought.length()>92?28:32,INK,10);
         androidx.core.view.ViewCompat.setAccessibilityHeading(quote,true);
@@ -401,7 +414,7 @@ public class MainActivity extends Surface {
         return shown!=null&&shown.expiresMs>System.currentTimeMillis();
     }
     void todayActions(EditionThought shown,String text){
-        String edition=LocalDate.ofEpochDay(Math.floorDiv(shownWindow,4))+"-"+Math.floorMod(shownWindow,4);
+        String edition=Edition.id(shownWindow);
         PauseBook.Item local=pauses.item(edition,shown==null?"":shown.thoughtId,text);
         PauseBook.Item item=live.client.history.enabled()&&local.thoughtId.equals(live.syncedSaves.get(edition))
                 ? local.bookmark(true) : local;
@@ -436,8 +449,7 @@ public class MainActivity extends Surface {
         if(!HOME.equals(page)||joinButton==null)return;
         joinButton.setText(live.joined?"I’m here  ✓":live.joining?"Joining…":"I’m here");
         joinButton.setEnabled(!live.joined&&!live.joining);
-        sharedCount.setText(live.joinFailed?"Couldn’t join. Tap I’m here when connected.":
-                live.count==null?"You’re here. That’s enough.":live.count+" people paused here this edition.");
+        sharedCount.setText(live.count==null?"You’re here. That’s enough.":live.count+" people paused here this edition.");
         joinHint.setVisibility(!live.joined&&!live.joining&&!live.joinFailed?View.VISIBLE:View.INVISIBLE);
     }
     TextView pill(String title,boolean primary,Runnable action){
@@ -614,15 +626,22 @@ public class MainActivity extends Surface {
     }
     void savedThoughts(){
         Map<String,PauseBook.Item> items=new TreeMap<>(Comparator.reverseOrder());
+        List<PauseBook.Item> device=pauses.items();
         if(live.client.history.enabled()){
+            long window=currentWindow();
+            String visible=VisibleThought.id(prefs,window);
+            Set<String> offline=new HashSet<>();
+            for(PauseBook.Item item:device)if(!item.issued())offline.add(item.edition);
             for(Map.Entry<String,String> remote:live.syncedSaves.entrySet()){
+                if(offline.contains(remote.getKey()))continue;
+                if(remote.getKey().equals(Edition.id(window))&&visible!=null&&!visible.equals(remote.getValue()))continue;
                 String text=ThoughtLibrary.savedText(this,remote.getValue());
                 if(text==null)continue;
                 PauseBook.Item item=pauses.item(remote.getKey(),remote.getValue(),text).bookmark(true);
                 items.put(item.key(),item);
             }
         }
-        for(PauseBook.Item item:pauses.items())items.put(item.key(),item);
+        for(PauseBook.Item item:device)items.put(item.key(),item);
         if(items.isEmpty()){
             space();artwork(1,170,true);
             center("A place to return to",25,INK,14);
@@ -656,7 +675,7 @@ public class MainActivity extends Surface {
         label(item.text,23,INK,20);
         label("Your words stay on this phone. Signing out, deleting device saves or removing Statify erases them.",14,MUTED,14);
         if(live.client.history.enabled()&&item.issued())
-            label("Keep it and Let it go both tell cloud history that you wrote. Your words stay here.",14,MUTED,8);
+            label("Only Keep it marks writing in cloud history. Let it go keeps the pause and clears that mark.",14,MUTED,8);
         EditText line=new EditText(this);
         line.setHint("What’s on your mind?");line.setTextColor(INK);line.setHintTextColor(MUTED);
         android.graphics.drawable.GradientDrawable paper=capsule(GRAY,0);paper.setCornerRadius(dp(20));
@@ -670,6 +689,8 @@ public class MainActivity extends Surface {
         if(Build.VERSION.SDK_INT>=30)line.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
         line.setImeOptions(EditorInfo.IME_ACTION_NONE|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING|EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         line.setSaveEnabled(false);
+        line.setSaveFromParentEnabled(false);
+        line.setTextClassifier(android.view.textclassifier.TextClassifier.NO_OP);
         line.setFilters(new InputFilter[]{new InputFilter.LengthFilter(PauseBook.MAX_LENGTH)});
         line.setText(live.draft==null?item.line:live.draft);
         line.setSelection(line.length());
@@ -681,7 +702,7 @@ public class MainActivity extends Surface {
             PauseBook.Item updated=item.write(line.getText().toString());
             if(updated.line.isEmpty())return;
             pauses.store(updated);
-            recordWriting(item);
+            recordPause(item,true);
             back();
         });
         TextView release=pill("Let it go",false,()->{
@@ -693,9 +714,9 @@ public class MainActivity extends Surface {
                 live.draft=null;live.writing=null;
                 line.setEnabled(false);
                 for(int i=0;i<choices.getChildCount();i++)choices.getChildAt(i).setEnabled(false);
-                recordWriting(item);
+                line.getText().clear();
+                recordPause(item,false);
                 Runnable dismiss=()->{
-                    line.getText().clear();
                     if(!isFinishing()&&!isDestroyed()&&LINE.equals(page)&&live.writing==null&&line.isAttachedToWindow())back();
                 };
                 if(motion())line.animate().alpha(0).translationY(-dp(12)).setDuration(390)
@@ -728,9 +749,9 @@ public class MainActivity extends Surface {
                     back();
                 }));
     }
-    void recordWriting(PauseBook.Item item){
+    void recordPause(PauseBook.Item item,boolean kept){
         live.pausedDate=item.edition.substring(0,10);
-        if(item.issued())live.client.remember(item.edition,"wrote");
+        if(item.issued())live.client.remember(item.edition,kept?"wrote":item.line.isEmpty()?"pause":"eraseLine");
     }
     void confirmRemoval(String title,String explanation,Runnable confirmed){
         String owner=live.client.uid();
@@ -795,7 +816,7 @@ public class MainActivity extends Surface {
                     "This deletes your synced pauses and bookmarks. New pauses can still sync. Your device saves are unchanged.",
                     ()->live.history("clear")));
         }
-        label("Optional. For up to a year, store edition and thought IDs, reactions, saves and whether you wrote. Your words stay on this phone.",14,MUTED,12);
+        label("Optional. For up to a year, store edition and thought IDs, reactions, saves and whether you kept writing. Your words stay on this phone.",14,MUTED,12);
         divider(20);
         option("Delete device saves","",()->confirmRemoval("Delete device saves?",
                 "This permanently removes bookmarks and private writing on this phone. Synced bookmarks may still appear from your cloud history.",()->{

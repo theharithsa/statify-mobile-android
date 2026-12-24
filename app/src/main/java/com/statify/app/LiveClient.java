@@ -13,6 +13,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.functions.FirebaseFunctions;
 import com.google.firebase.messaging.FirebaseMessaging;
+import java.io.File;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
@@ -20,7 +21,7 @@ import java.util.concurrent.TimeUnit;
 class LiveClient {
     static final Map<String,Object> EMPTY = Collections.emptyMap();
     static final String STORE = "statify-account";
-    private final Context app;
+    final Context app;
     final SharedPreferences prefs;
     private FirebaseAuth auth;
     private FirebaseFunctions functions;
@@ -74,10 +75,13 @@ class LiveClient {
         if (!configured()) return;
         // An older installation may still have an anonymous session. Never use
         // those credentials for a Google account or inherit its private settings.
-        if (!prefs.contains("uid")) return;
+        if (!prefs.contains("uid")) {
+            clearNoticesAndShares();
+            return;
+        }
         initialize();
         if (!active()) {
-            prefs.edit().clear().apply();
+            clearReader();
             auth.signOut();
         } else if (notifications()) {
             refreshToken();
@@ -95,7 +99,10 @@ class LiveClient {
                             auth.signOut();
                             return failure("Google account required.");
                         }
-                        if (!active()) prefs.edit().clear().putString("uid", uid()).apply();
+                        if (!active()) {
+                            clearReader();
+                            prefs.edit().putString("uid", uid()).apply();
+                        }
                         return Tasks.forResult(EMPTY);
                     });
         });
@@ -205,12 +212,15 @@ class LiveClient {
     }
 
     Task<Map<String,Object>> pausePresence(boolean join, long window) {
-        return submit(() -> {
-            City city = City.restore(prefs);
-            if (city == null || EditionThought.now(java.time.ZoneId.of(city.zone)) != window)
-                return failure("Edition changed.");
-            return call(StatifyEndpoint.PAUSE_PRESENCE, Collections.singletonMap("join",join));
-        });
+        // A tap is a single immediate request. Never queue it behind a slow edition fetch,
+        // persist it with history or replay it on reconnect.
+        City city = City.restore(prefs);
+        if (!active() || city == null || EditionThought.now(java.time.ZoneId.of(city.zone)) != window)
+            return failure("Edition changed.");
+        Map<String,Object> body = new HashMap<>();
+        body.put("join",join);
+        body.put("editionId",Edition.id(window));
+        return call(StatifyEndpoint.PAUSE_PRESENCE,body);
     }
 
     Task<Map<String,Object>> reportEdition(String editionId, String reason) {
@@ -237,6 +247,10 @@ class LiveClient {
 
     void remember(String edition, String action) {
         if (!active() || !history.enabled()) return;
+        City city = City.restore(prefs);
+        if (city == null) return;
+        long now = EditionThought.now(java.time.ZoneId.of(city.zone));
+        if (Edition.id(now).equals(edition) && VisibleThought.local(prefs,now)) return;
         history.queue(edition, action);
         flushHistory();
     }
@@ -317,9 +331,24 @@ class LiveClient {
         }));
     }
 
+    private void clearNoticesAndShares() {
+        // Includes background FCM notifications with system-generated tags.
+        app.getSystemService(NotificationManager.class).cancelAll();
+        File[] exports = new File(app.getCacheDir(), "thoughts").listFiles();
+        if (exports != null) for (File file : exports) if (file.isFile()) file.delete();
+    }
+
+    synchronized void clearReader() {
+        // Finish the account boundary before showing sign-in, even on immediate process exit.
+        boolean erased = prefs.edit().clear().commit();
+        clearNoticesAndShares();
+        historySending = false;
+        if (!erased) throw new IllegalStateException("Couldn’t clear this device. Please try again.");
+    }
+
     Task<Map<String,Object>> endSession(Map<String,Object> response) {
         boolean hadToken = notifications();
-        prefs.edit().clear().apply();
+        clearReader();
         auth.signOut();
         GoogleLogin.clear(app);
         return hadToken ? dropToken(response) : Tasks.forResult(response);

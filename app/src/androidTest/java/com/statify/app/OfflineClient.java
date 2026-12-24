@@ -15,6 +15,9 @@ final class OfflineClient extends LiveClient {
     final List<Boolean> presenceRequests = new ArrayList<>();
     boolean cancelled, empty, sensitive, unregistered, returning, failReport, failEdition, full;
     boolean failPresence, oldProfile;
+    String reader = "offline-test";
+    TaskCompletionSource<Map<String,Object>> pendingPresence;
+    int editionRequests;
     Integer count;
     Map<String,Object> report, registration;
     TaskCompletionSource<Map<String,Object>> pending;
@@ -27,7 +30,7 @@ final class OfflineClient extends LiveClient {
     @Override String name() { return "Alex"; }
     @Override Task<Map<String,Object>> signIn(Activity activity) {
         if (cancelled) return Tasks.forException(new androidx.credentials.exceptions.GetCredentialCancellationException());
-        prefs.edit().putString("uid", "offline-test").apply();
+        prefs.edit().putString("uid",reader).apply();
         return Tasks.forResult(EMPTY);
     }
     @Override Task<Map<String,Object>> deleteAccount(Activity activity) {
@@ -35,7 +38,7 @@ final class OfflineClient extends LiveClient {
         return endSession(EMPTY);
     }
     @Override Task<Map<String,Object>> endSession(Map<String,Object> result) {
-        prefs.edit().clear().apply();
+        clearReader();
         return Tasks.forResult(result);
     }
     @Override Task<Map<String,Object>> call(StatifyEndpoint endpoint, Map<String,Object> body) {
@@ -62,6 +65,7 @@ final class OfflineClient extends LiveClient {
                 }
                 reply.put("cities", Collections.singletonList(record)); break;
             case CURRENT_EDITION:
+                editionRequests++;
                 if (pending != null) return pending.getTask();
                 if (failEdition) return Tasks.forException(new java.io.IOException("Offline"));
                 reply.put("edition", null);
@@ -69,9 +73,11 @@ final class OfflineClient extends LiveClient {
                 reply.put("newsStatus","quiet");
                 break;
             case PAUSE_PRESENCE:
-                if (body.size()!=1 || !(body.get("join") instanceof Boolean))
-                    throw new AssertionError("Only join may leave the phone");
+                if (body.size()!=2 || !(body.get("join") instanceof Boolean) ||
+                        !Edition.id(EditionThought.now(ZoneId.of(City.restore(prefs).zone))).equals(body.get("editionId")))
+                    throw new AssertionError("Expected only join and this city's current editionId");
                 presenceRequests.add((Boolean)body.get("join"));
+                if (pendingPresence != null) return pendingPresence.getTask();
                 if (failPresence) return Tasks.forException(new java.io.IOException("Offline"));
                 reply.put("count",count);
                 break;

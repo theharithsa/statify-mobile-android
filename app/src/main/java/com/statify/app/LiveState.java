@@ -15,7 +15,7 @@ import java.util.*;
 public final class LiveState extends ViewModel {
     LiveClient client;
     SharedPreferences prefs;
-    boolean busy, loading, failed, sync, reminders, automatic, locating;
+    boolean busy, loading, waiting, failed, sync, reminders, automatic, locating;
     String style = "", message = "", query = "";
     City chosen;
     final Set<String> selected = new LinkedHashSet<>();
@@ -87,7 +87,7 @@ public final class LiveState extends ViewModel {
         count = null;
         lastCheck = 0;
         chooseReport(null);
-        loading = failed = false;
+        loading = waiting = failed = false;
     }
 
     private void finish(Destination target) {
@@ -216,7 +216,12 @@ public final class LiveState extends ViewModel {
 
     private void persist() {
         City previous = City.restore(prefs);
-        if (previous != null && !previous.id.equals(chosen.id)) new EditionBook(prefs).clearHistory();
+        if (previous != null && (!previous.id.equals(chosen.id) || !previous.zone.equals(chosen.zone))) {
+            new EditionBook(prefs).clearHistory();
+            SharedPreferences.Editor reset = prefs.edit();
+            VisibleThought.clear(reset);
+            reset.apply();
+        }
         SharedPreferences.Editor edit = prefs.edit().putBoolean("automatic", automatic)
                 .putBoolean("notifications", reminders).putBoolean("sync", sync)
                 .putString("style", sync ? style : "")
@@ -306,6 +311,7 @@ public final class LiveState extends ViewModel {
                     if (!task.isSuccessful()) { failure(task.getException()); return; }
                     clear();
                     syncedSaves.clear();
+                    listFailed = false;
                     writing = null;
                     draft = pausedDate = null;
                     restore();
@@ -334,27 +340,49 @@ public final class LiveState extends ViewModel {
         if (needsRefresh(window) || (requested != -1 && requested != window)) clear();
         if (requested == window || busy) return current;
         requested = window;
-        Set<String> categories = new EditionBook(prefs).categories();
         if (current == null) current = EditionThought.cached(prefs, window);
-        if (current != null && !ThoughtLibrary.allowed(current.thoughtId,categories)) current = null;
+        if (current != null && !VisibleThought.claim(prefs,window,current.thoughtId,VisibleThought.Source.ISSUED))
+            current = null;
+        if (VisibleThought.local(prefs,window)) {
+            prefs.edit().remove(EditionThought.CACHE + window).apply();
+            current = null;
+            presence(window, false);
+            return null;
+        }
         loading = true;
         failed = false;
         int request = ++generation;
         String owner = client.uid();
+        // Give a fast response a chance before showing the first thought. Once visible,
+        // the local thought stays on this device for the rest of the window.
+        waiting = current == null;
+        if (waiting) new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            if (request == generation && waiting && client.active() && owner.equals(client.uid())) {
+                waiting = false;
+                changed();
+            }
+        }, 900);
         client.currentEdition().addOnCompleteListener(task -> {
             if (request != generation || !client.active() || !owner.equals(client.uid())) return;
-            loading = false;
+            loading = waiting = false;
             lastCheck = SystemClock.elapsedRealtime();
+            if (VisibleThought.local(prefs,window)) return;
             if (!task.isSuccessful()) failed = true;
             else {
                 try {
                     EditionResult result = new EditionResult(task.getResult(), City.restore(prefs), window);
-                    current = result.thought;
-                    if (current != null && ThoughtLibrary.allowed(current.thoughtId,categories)) {
+                    EditionThought received = result.thought;
+                    if (received != null && VisibleThought.claim(prefs,window,received.thoughtId,VisibleThought.Source.ISSUED)) {
+                        current = received;
                         current.cache(prefs);
-                        ThoughtLibrary.record(prefs,window,current.thoughtId);
-                    } else {
+                        ThoughtLibrary.record(client.app,prefs,window,current.thoughtId);
+                    } else if (current == null || received != null) {
+                        // A cached, formerly issued thought now disagrees with the service.
+                        // Keep its visible line, but retire every server-backed control.
+                        if (current != null)
+                            VisibleThought.claim(prefs,window,current.thoughtId,VisibleThought.Source.LOCAL);
                         current = null;
+                        chooseReport(null);
                         prefs.edit().remove(EditionThought.CACHE + window).apply();
                     }
                 } catch (org.json.JSONException | RuntimeException invalid) {
@@ -384,10 +412,17 @@ public final class LiveState extends ViewModel {
         String owner = client.uid();
         joining = join;
         joinFailed = false;
+        City origin = City.restore(prefs);
         client.pausePresence(join,window).addOnCompleteListener(task -> {
             City saved = City.restore(prefs);
-            if (request != presenceRequest || !client.active() || !owner.equals(client.uid()) ||
-                    saved == null || EditionThought.now(java.time.ZoneId.of(saved.zone)) != window) return;
+            if (request != presenceRequest || !client.active() || !owner.equals(client.uid())) return;
+            if (origin == null || saved == null || !origin.id.equals(saved.id) ||
+                    EditionThought.now(java.time.ZoneId.of(saved.zone)) != window) {
+                joining = joined = false;
+                count = null;
+                changed();
+                return;
+            }
             joining = false;
             Map<String,Object> result = task.isSuccessful() ? task.getResult() : null;
             count = visibleCount(result == null ? null : result.get("count"));

@@ -10,6 +10,8 @@ Use the [Android prerequisites](../README.md#run-locally). Run the following on 
 
 `EditionTest` covers morning and evening boundaries, year rollover and daylight saving changes. `LocalThoughtTest` checks reviewed copy, rotation, opt-in categories and coverage. `EditionResultTest` checks payload validation, cache minimisation, count thresholds and the category mode marker. An older body with an article must keep only the issued thought and its metadata.
 
+Use `fixture-reader-a` and `fixture-reader-b` with Business and Growth, practical style and a first morning of 1 January 2026 to compare the first twelve IDs against the backend. Run the sixty-day synthetic rotation with enough stock to fill all forty chosen turns, then with tiny, empty and evening-only choices. Exercise mid-rotation retirement, category withdrawal, the three-item style limit and slot-specific resets.
+
 On a disposable emulator, run `./gradlew :app:connectedDebugAndroidTest`. OfflineRunner clears test preferences. Never run it on a device with a real profile. Check the [installed Play build](live-android.md#verify-a-play-installation) separately.
 
 ## Statify domain
@@ -22,6 +24,8 @@ On a disposable emulator, run `./gradlew :app:connectedDebugAndroidTest`. Offlin
 
 - `PauseHistoryTest` covers paragraph breaks, length bounds, invalid dates and the four-field history request. Verify existing private lines on an upgrade. Save multiple paragraphs, edit them, then cancel a deletion and confirm the words survive. Confirm deletion removes the writing and retains any bookmark.
 - In `AppFlows`, check blank input, Keep it, Let it go, Back, rotation, sign-out, grant rotation, history opt-out and an offline request that finishes after the writing page opens. Check that text never appears in an intent, share card, network body, saved instance, device backup or notification. Test delayed callbacks with motion both enabled and disabled.
+- Verify the same locally displayed thought after a late response, app recreation and a cold launch. Reject a duplicate reminder and a mismatched reaction, report or cloud save. Keep the local copy when a reminder and fetch race. Allow a new thought after city changes, restricted-category withdrawal and an edition boundary.
+- Run `ReaderRestartTest` in three separate instrumentation invocations with `-e reader a`, `-e reader b` and `-e reader a`. Force-stop the isolated app between invocations. On a disposable device with notification permission, verify a posted notification is removed too. The test checks for stale account preferences and cached share images before signing in.
 - Confirm counts below three are hidden, a failed join can be retried, opening the page never joins and cloud history can remain disabled. Repeat on the backend emulator with two simultaneous joins for one account. Exercise the 51st registration and recovery after a place opens.
 - Check [city-local boundaries](live-android.md#morning-and-evening), a neutral foreground preview for an unknown ID, and reviewed foreground reminders for ordinary and Gentle IDs. Confirm real lock-screen and scheduled delivery separately.
 

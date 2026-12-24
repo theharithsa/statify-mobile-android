@@ -35,7 +35,7 @@ final class PauseHistory {
 
     static Map<String,Object> record(String grant, String edition, String action) {
         if (parseGrant(grant).isEmpty() || !PauseBook.validEdition(edition) ||
-                !Arrays.asList("heart","minus","save","unsave","wrote","eraseLine").contains(action))
+                !Arrays.asList("heart","minus","save","unsave","wrote","eraseLine","pause").contains(action))
             throw new IllegalArgumentException("Invalid history action");
         Map<String,Object> body = new HashMap<>();
         body.put("op", "record");
@@ -54,7 +54,8 @@ final class PauseHistory {
         record(grant(), edition, action);
         Set<String> actions = pending();
         // Keep only the most recent intent per field, even across process death.
-        String[] pair = action.equals("save") || action.equals("unsave") ? new String[]{"save","unsave"}
+        String[] pair = action.equals("pause") ? new String[]{"pause"}
+                : action.equals("save") || action.equals("unsave") ? new String[]{"save","unsave"}
                 : action.equals("wrote") || action.equals("eraseLine") ? new String[]{"wrote","eraseLine"}
                 : new String[]{"heart","minus"};
         for (String old : pair) actions.remove(edition + ":" + old);

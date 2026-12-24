@@ -17,6 +17,9 @@ final class Edition {
     static long windowAt(ZonedDateTime local) {
         return EditionBook.window(dateAt(local), slot(local.getHour()));
     }
+    static String id(long window) {
+        return LocalDate.ofEpochDay(Math.floorDiv(window,4)) + "-" + Math.floorMod(window,4);
+    }
     static ZonedDateTime nextAt(ZonedDateTime local) {
         LocalDate date = local.toLocalDate();
         int hour = local.getHour();

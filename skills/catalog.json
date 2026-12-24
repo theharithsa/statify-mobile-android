@@ -198,7 +198,7 @@
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "88d0b0b9f77c566c3da8195684158dd0a8f5a309"
+      "lastReviewedRevision": "eb107a1baee71f485b864e34b0f9e3d010d28a9f"
     },
     {
       "id": "functions",

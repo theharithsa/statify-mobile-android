@@ -30,7 +30,8 @@ public class AppFlows {
         client=(OfflineClient)LiveClient.get(app);
         client.prefs.edit().clear().commit();
         client.cancelled=client.empty=client.sensitive=client.unregistered=false;
-        client.pending=null;client.full=client.oldProfile=client.failPresence=false;
+        client.pending=null;client.pendingPresence=null;client.reader="offline-test";client.editionRequests=0;
+        client.full=client.oldProfile=client.failPresence=false;
         client.historyGrant=null;client.failHistory=false;client.historyActions.clear();
         client.presenceRequests.clear();client.count=null;client.registration=null;
         client.report=null;client.returning=client.failReport=client.failEdition=false;
@@ -142,7 +143,10 @@ public class AppFlows {
     }
     @Test public void failedJoinDoesNotClaimAPauseAndCanRetry(){
         client.failPresence=true;begin();see("Helpful");tap("I’m here");
-        see("Couldn’t join. Tap I’m here when connected.");
+        see("You’re here. That’s enough.");
+        screen.recreate();client.flush();
+        screen.onActivity(a->{assertFalse(a.live.joining);assertFalse(a.live.joined);});
+        assertEquals(java.util.Arrays.asList(false,true),client.presenceRequests);
         client.failPresence=false;tap("I’m here");see("I’m here  ✓");
         see("You’re here. That’s enough.");
         screen.onActivity(a->assertNull(find(a.content,"1 people paused here this edition.")));
@@ -211,11 +215,96 @@ public class AppFlows {
 
     @Test public void recoverOffline(){
         client.failEdition=true;begin();see("Write privately");localThoughtOnly();
+        long window=EditionThought.now(java.time.ZoneId.of("Asia/Kolkata"));
+        String pinned=VisibleThought.id(client.prefs,window);
+        String text=ThoughtLibrary.text(app,pinned);
+        assertNotNull(text);
         screen.close();client.failEdition=false;
         screen=ActivityScenario.launch(MainActivity.class);
-        see("Helpful");see(OfflineClient.REFLECTION);
+        see("Write privately");see(text);localThoughtOnly();
+        assertEquals(1,client.editionRequests);
+        assertEquals(pinned,VisibleThought.id(client.prefs,window));
         assertTrue(client.active());assertTrue(client.sync());
     }
+    @Test public void aDifferentServiceReplyCannotAttachToACachedLine() throws Exception {
+        begin();see("Helpful");screen.close();
+        long now=EditionThought.now(java.time.ZoneId.of("Asia/Kolkata"));
+        client.sensitive=true;
+        screen=ActivityScenario.launch(MainActivity.class);
+        see("Write privately");see(OfflineClient.REFLECTION);
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        screen.onActivity(a->{
+            assertNull(a.live.current);
+            assertNull(find(a.body,"Helpful"));
+            assertNull(find(a.body,"Report this thought"));
+            assertTrue(VisibleThought.local(client.prefs,now));
+        });
+        assertFalse(client.prefs.contains(EditionThought.CACHE+now));
+    }
+
+    @Test public void categoriesWithNoAvailableThoughtsAreHidden(){
+        topics();
+        screen.onActivity(a->{
+            assertNull(find(a.content,"Inventions"));
+            assertNotNull(find(a.content,"Business"));
+            assertNotNull(find(a.content,"Rich Mindset"));
+        });
+    }
+
+    @Test public void firstVisibleAlertWinsUntilCityWindowOrConsentChanges(){
+        City city=new City("bengaluru","Bengaluru","IN","Asia/Kolkata");
+        android.content.SharedPreferences.Editor edit=client.prefs.edit();
+        city.write(edit);
+        edit.putStringSet("categories",java.util.Collections.singleton("business")).commit();
+        long now=EditionThought.now(java.time.ZoneId.of(city.zone));
+        String edition=Edition.id(now);
+        assertNull(EditionMessagingService.firstAlert(client,Edition.id(now-2),"life-001"));
+        assertEquals(ThoughtLibrary.text(app,"business-003"),
+                EditionMessagingService.firstAlert(client,edition,"business-003"));
+        assertNull(EditionMessagingService.firstAlert(client,edition,"life-001"));
+        assertFalse(VisibleThought.claim(client.prefs,now,"life-001",VisibleThought.Source.ISSUED));
+        assertEquals("business-003",VisibleThought.id(client.prefs,now));
+        assertNull(VisibleThought.id(client.prefs,now+2));
+        client.prefs.edit().remove("categories").commit();
+        assertNull(VisibleThought.id(client.prefs,now));
+        assertTrue(VisibleThought.claim(client.prefs,now,"life-001",VisibleThought.Source.LOCAL));
+        assertNull(EditionMessagingService.firstAlert(client,edition,"growth-003"));
+        assertFalse(VisibleThought.claim(client.prefs,now,"growth-003",VisibleThought.Source.ISSUED));
+        client.prefs.edit().putString("id","london").commit();
+        assertNull(VisibleThought.id(client.prefs,now));
+    }
+
+    @Test public void offlineJoinNeverWaitsBehindAnEditionAndStaleWindowFails(){
+        client.pending=new com.google.android.gms.tasks.TaskCompletionSource<>();
+        begin();see("Write privately");
+        client.count=6;tap("I’m here");see("6 people paused here this edition.");
+        long now=EditionThought.now(java.time.ZoneId.of("Asia/Kolkata"));
+        assertFalse(client.pausePresence(true,now-2).isSuccessful());
+        assertEquals(java.util.Arrays.asList(false,true),client.presenceRequests);
+        client.pending.setResult(java.util.Collections.emptyMap());
+    }
+
+    @Test public void noStalePresenceCanSurviveACityChange(){
+        begin();see("Helpful");
+        client.pendingPresence=new com.google.android.gms.tasks.TaskCompletionSource<>();
+        tap("I’m here");see("Joining…");
+        client.prefs.edit().putString("id","another-city").commit();
+        client.pendingPresence.setResult(java.util.Collections.singletonMap("count",5));
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        screen.onActivity(a->{assertNull(a.live.count);assertFalse(a.live.joined);assertFalse(a.live.joining);});
+    }
+
+    @Test public void offlineBookmarkAndWritingNeverBecomeCloudActionsOnReconnect(){
+        client.failEdition=true;begin();see("Write privately");
+        tap("Settings");tap("Privacy & history");tap("Cloud history");see("Clear cloud history");
+        tap("Back");tap("Back");tap("Save thought");tap("Write privately");
+        screen.onActivity(a->((EditText)find(a.content,"What’s on your mind?")).setText("Only on this device"));
+        tap("Keep it");see("Edit writing");
+        client.failEdition=false;screen.close();screen=ActivityScenario.launch(MainActivity.class);
+        see("Edit writing");see("Remove saved thought");tap("Edit writing");see("Only on this device");
+        assertNull(client.history.next());assertTrue(client.historyActions.isEmpty());
+    }
+
     @Test public void cancelledSignInStaysSignedOut(){
         client.cancelled=true;tap("Sign in with Google");see("Sign in with Google");
         assertFalse(client.active());see("Privacy & account deletion");
@@ -231,7 +320,12 @@ public class AppFlows {
         java.util.Map<String,Object> response=new java.util.HashMap<>();
         response.put("edition",null);response.put("reflection",client.edition(false));
         client.pending.setResult(response);
-        screen.recreate();see("A private draft");tap("Keep it");see("Helpful");
+        screen.recreate();see("A private draft");tap("Keep it");see("Edit writing");
+        screen.onActivity(a->{
+            assertNull(a.live.current);assertNull(find(a.body,"Helpful"));
+            assertFalse(client.prefs.contains(EditionThought.CACHE+a.currentWindow()));
+            assertNull(find(a.body,"Report this thought"));
+        });
         tap("Profile");tap("Saved thoughts");tap("Edit writing");see("A private draft");
         assertTrue(client.historyActions.isEmpty());
     }
@@ -251,6 +345,11 @@ public class AppFlows {
         screen.onActivity(a->{
             EditText area=(EditText)find(a.content,"What’s on your mind?");
             assertFalse(area.isSaveEnabled());
+            assertFalse(area.isSaveFromParentEnabled());
+            assertTrue((area.getImeOptions() & android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING)!=0);
+            assertTrue((area.getInputType() & android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)!=0);
+            if(android.os.Build.VERSION.SDK_INT>=30)
+                assertEquals(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS,area.getImportantForContentCapture());
             assertFalse(find(a.content,"Keep it").isEnabled());
             assertFalse(find(a.content,"Let it go").isEnabled());
             area.setText("  \n ");
@@ -264,11 +363,30 @@ public class AppFlows {
         screen.onActivity(a->{
             assertNull(a.live.draft);assertNull(a.live.writing);assertTrue(a.pauses.items().isEmpty());
             assertFalse(client.prefs.getAll().toString().contains(secret));
-            assertEquals(java.util.Collections.singletonList("wrote"),client.historyActions);
+            assertEquals(java.util.Collections.singletonList("pause"),client.historyActions);
             assertFalse(client.presenceRequests.contains(true));
         });
         screen.recreate();tap("Write privately");
         screen.onActivity(a->assertEquals(0,((EditText)find(a.content,"What’s on your mind?")).length()));
+    }
+    @androidx.test.filters.SdkSuppress(minSdkVersion=29)
+    @Test public void releasingKeptWritingClearsTheFlagAndPreservesOnlyTheBookmark(){
+        begin();see("Helpful");tap("Settings");tap("Privacy & history");tap("Cloud history");
+        see("Clear cloud history");tap("Back");tap("Back");tap("Save thought");tap("Write privately");
+        screen.onActivity(a->((EditText)find(a.content,"What’s on your mind?")).setText("Please forget this."));
+        tap("Keep it");tap("Edit writing");tap("Let it go");
+        // Inspect our dialog within the app. Do not disable the secure window to drive it.
+        screen.onActivity(a->{
+            for (View root:android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+                View positive=root.findViewById(android.R.id.button1);
+                if (positive!=null) {assertTrue(positive.performClick());return;}
+            }
+            fail("Missing discard confirmation");
+        });
+        see("Write privately");see("Remove saved thought");see("You paused today.");
+        assertEquals(java.util.Arrays.asList("save","wrote","eraseLine"),client.historyActions);
+        assertFalse(client.prefs.getAll().toString().contains("Please forget this."));
+        assertFalse(client.presenceRequests.contains(true));
     }
     @Test public void backAbandonsDraftAndReducedMotionSkipsTheReleaseAnimation(){
         client.prefs.edit().putBoolean("motion",false).commit();begin();see("Helpful");
