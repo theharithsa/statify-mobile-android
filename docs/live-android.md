@@ -16,6 +16,25 @@ The sign-in page and Settings open [Privacy & account deletion](https://statify.
 
 Verify [routing and denial](testing.md#statify-domain) before uploading. Keep the routes for earlier builds during migration. A recovery build needs a new version code. Preserve `PauseBook`’s multiline format on rollback so opening a note never truncates the saved version.
 
+## Usage analytics
+
+The configured release starts basic usage measurement at launch. Tap **Usage analytics** on the sign-in screen or under **Settings → Privacy & history** to turn it off. The choice stays on this installation through restarts, sign-out and account changes. Turning it off closes the event gate, discards pending results and resets local analytics state. It cannot recall events already delivered. The choice is independent of reminders, cloud history and previous versions’ learning preferences.
+
+The mobile agent starts only after reading the device choice. Firebase Analytics uses the same Android registration in `statify-meet` when the app initializes Firebase for authentication or a returning account. There is no account tag or app-supplied device identifier. The SDKs can create their own installation and session identifiers, measure engagement and app version, and receive device, OS and network metadata. Network addresses can imply approximate geography. Check the actual provider settings and retention before rollout.
+
+[Usage](../app/src/main/java/com/statify/app/Usage.java) limits custom events to fixed screens and operations. [UsageSdk](../app/src/main/java/com/statify/app/UsageSdk.java) reports one custom action and a `com.statify.mobile.<operation>` business event. Once Firebase is available, its matching event is `statify_<operation>`. The Gradle plugin and app contain only public mobile configuration. Keep access and ingest tokens on the server.
+
+| Measurement | Meaning |
+| --- | --- |
+| Screen transitions | Welcome, city setup, edition schedule, Today, Profile, saved thoughts, Settings, appearance, privacy, notifications and sharing. Redrawing the same screen creates no new view. |
+| Actions | Sign-in, city selection, archive navigation, bookmarks, reminder controls, settings, shared image creation, chooser opening, account changes and privacy or attribution links. A chooser opening says nothing about whether someone shared an image. |
+| Requests | Approved callable operations include profile, city search, edition, registration, settings, notification test and account operations. Outcomes are client observations of the SDK response. A successful request does not establish server-side completion or notification delivery. |
+| Fields | Service name, namespace, build version, environment, schema version, platform, client authority, operation, coarse outcome and elapsed milliseconds capped at 120 seconds. |
+
+There is no custom event for writing, **Let it go**, support, presence, reactions or reports. Automatic taps, screen reporting, network inspection, location monitoring, replay and crash uploads are disabled. Never attach account details, thought or edition IDs, names, city values, coordinates, category selections, messages, URLs, exception text or request bodies. The optional history feature has a separate [data contract](#bookmarks-lines-and-cloud-history).
+
+Before Play review, check the [actual build and traffic](testing.md#usage-analytics-checks) against the privacy notice and Play Data safety answers for app interactions, diagnostics, SDK identifiers and inferred location. Confirm consent and regional requirements before distribution. Keep advertising disabled. If verification fails, hold rollout and rebuild with collection disabled while preserving the device choice.
+
 ## Prepare a Play build
 
 Before every build, obtain the approved `functions/thoughts.json` from the matching backend revision. Compare it byte for byte with `app/src/main/assets/thoughts.json` and copy the reviewed file into the app through a reviewed change if the two differ. Check the active Gentle entries and order, lowercase slugs, valid IDs, reviewed flags and at least 60 ordinary choices per slot. Retain retired IDs for existing bookmarks. Exclude unreviewed content. Do not package review sheets.
@@ -51,6 +70,10 @@ Statify gives you a moment to pause at 6 am and 6 pm in the city you choose. Pic
 Choose **Keep it** to save your words on this phone. Choose **Let it go** to release them without saving them. Your writing stays out of cloud history, even when you turn history on.
 
 Tap **I’m here** to join others in this edition. When at least three people have joined, you can see how many paused. You can also use **Talk to someone** to find support whenever you want.
+
+**Release notes for review**
+
+Usage analytics starts on. You can turn it off before sign-in or in **Settings → Privacy & history**. This choice stays on this phone when you sign out. Your words and the categories you choose stay out of analytics.
 
 **Release checks**
 

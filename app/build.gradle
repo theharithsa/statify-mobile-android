@@ -1,5 +1,5 @@
 plugins {
-    id 'com.android.application' version '9.1.1'
+    id 'com.android.application'
     id 'com.google.gms.google-services' version '4.6.0' apply false
 }
 
@@ -13,15 +13,32 @@ def selected = config?.client?.find { it.client_info?.android_client_info?.packa
 def hasFirebase = selected != null
 def webClient = selected?.oauth_client?.find { it.client_type == 3 }?.client_id
 
+// Public SDK identifiers only. Never package an environment or ingest token.
+def mobileApp = '6032e3e7-840d-4d8f-920e-683b35ccc9fb'
+def beacon = 'https://bf12470wrz.bf.dynatrace.com/mbeacon'
+def synthetic = providers.gradleProperty('statifySyntheticTelemetry').orNull == 'true'
+def syntheticGa = providers.gradleProperty('statifySyntheticAnalytics').orNull == 'true'
+if (synthetic && (statifyId != 'com.theharithsa.statify.synthetic' || hasFirebase))
+    throw new GradleException('Use the isolated synthetic package without a Firebase client.')
+if (syntheticGa && (statifyId != playId || !hasFirebase || config.project_info?.project_id != 'statify-meet'))
+    throw new GradleException('Analytics checks require the registered Statify Android client.')
+if ((synthetic || syntheticGa) && providers.gradleProperty('statifyPlayRelease').isPresent())
+    throw new GradleException('Synthetic checks cannot be combined with a Play build.')
+
+if (hasFirebase && config.project_info?.project_id != 'statify-meet')
+    throw new GradleException('Statify must use the statify-meet Firebase project.')
 if (hasFirebase) apply plugin: 'com.google.gms.google-services'
 
 android {
     namespace 'com.statify.app'
+    if (synthetic || syntheticGa) sourceSets.androidTest.java.srcDir 'src/synthetic/java'
     compileSdk { version = release(37) { minorApiLevel = 0 } }
     buildToolsVersion '36.0.0'
     buildFeatures { buildConfig true; resValues true }
     defaultConfig {
         buildConfigField 'boolean', 'FIREBASE_CONFIGURED', hasFirebase.toString()
+        buildConfigField 'String', 'MOBILE_APP_ID', groovy.json.JsonOutput.toJson(mobileApp)
+        buildConfigField 'String', 'MOBILE_BEACON', groovy.json.JsonOutput.toJson(beacon)
         if (!webClient) resValue 'string', 'default_web_client_id', ''
         applicationId statifyId
         minSdk 26
@@ -39,6 +56,8 @@ android {
 if (providers.gradleProperty('statifyPlayRelease').isPresent()) {
     if (providers.gradleProperty('statifyPlayRelease').get() != 'true')
         throw new GradleException('Use -PstatifyPlayRelease=true for Play, or omit the flag for CI.')
+    if (config && config.project_info?.project_id != 'statify-meet')
+        throw new GradleException('Statify must use the statify-meet Firebase project.')
     if (statifyId != playId)
         throw new GradleException('Play builds must use the registered Statify package.')
     if (!hasFirebase)
@@ -63,6 +82,7 @@ dependencies {
     implementation 'androidx.credentials:credentials:1.6.0'
     implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
     implementation 'com.google.android.libraries.identity.googleid:googleid:1.2.1'
+    implementation 'com.google.firebase:firebase-analytics'
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-functions'
     implementation 'com.google.firebase:firebase-messaging'

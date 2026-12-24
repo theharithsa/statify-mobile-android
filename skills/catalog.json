@@ -105,7 +105,7 @@
       "id": "service-android",
       "kind": "service",
       "path": "skills/service-android/SKILL.md",
-      "description": "Maintain Statify Android sign-in, city clocks, statify.today routing, thought categories, private writing, anonymous presence, support links, reminders and device tests.",
+      "description": "Maintain Statify Android sign-in, city clocks, statify.today routing, thought categories, private writing, anonymous presence, support links, reminders, usage analytics and device tests.",
       "dependsOn": [
         "project-implementation",
         "project-testing",
@@ -171,6 +171,8 @@
         "app/src/main/java/com/statify/app/EditionBook.java",
         "app/src/main/java/com/statify/app/Orbit.java",
         "app/src/main/java/com/statify/app/LiveClient.java",
+        "app/src/main/java/com/statify/app/Usage.java",
+        "app/src/main/java/com/statify/app/UsageSdk.java",
         "app/src/main/java/com/statify/app/StatifyEndpoint.java",
         "app/src/main/java/com/statify/app/LiveState.java",
         "app/src/main/java/com/statify/app/EditionThought.java",
@@ -191,6 +193,7 @@
         "docs/statify.md",
         "docs/live-android.md",
         "docs/testing.md",
+        "build.gradle",
         "app/build.gradle",
         "app/src/main/AndroidManifest.xml"
       ],
@@ -198,7 +201,7 @@
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "eb107a1baee71f485b864e34b0f9e3d010d28a9f"
+      "lastReviewedRevision": "194ef5491b522b55716d05ecbbcd7e3540d6bc79"
     },
     {
       "id": "functions",
