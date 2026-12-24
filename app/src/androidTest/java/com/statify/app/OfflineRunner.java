@@ -8,6 +8,16 @@ import androidx.test.runner.AndroidJUnitRunner;
 public final class OfflineRunner extends AndroidJUnitRunner {
     public static final class TestApp extends StatifyApp {
         @Override LiveClient createClient() { return new OfflineClient(this); }
+
+        // Deny location in the permission-path test without modifying the device's grants.
+        boolean denyLocation, checkedLocation;
+        @Override public int checkSelfPermission(String permission) {
+            if (denyLocation && android.Manifest.permission.ACCESS_COARSE_LOCATION.equals(permission)) {
+                checkedLocation = true;
+                return android.content.pm.PackageManager.PERMISSION_DENIED;
+            }
+            return super.checkSelfPermission(permission);
+        }
     }
 
     @Override public Application newApplication(ClassLoader loader, String name, Context context)

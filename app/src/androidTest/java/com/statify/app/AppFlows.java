@@ -27,7 +27,7 @@ public class AppFlows {
         client=(OfflineClient)LiveClient.get(app);
         client.prefs.edit().clear().commit();
         client.cancelled=client.noStory=client.sensitive=client.archiveCapture=client.unregistered=false;
-        client.events.clear();client.report=null;client.returning=client.failReport=false;
+        client.events.clear();client.report=null;client.returning=client.failReport=client.failEdition=false;
         screen=ActivityScenario.launch(MainActivity.class);
     }
     @After public void close(){
@@ -74,6 +74,46 @@ public class AppFlows {
     void begin(){
         topics();tap("Nature");tap("Continue with my interests");tap("See my edition");
     }
+    // These five journey names match the Android PR verification contract.
+    @Test public void launch(){
+        see("Sign in with Google");see("Privacy & account deletion");
+        assertFalse(client.active());assertNull(City.restore(client.prefs));
+        screen.onActivity(a->{
+            assertNull(find(a.body,"Continue as guest"));
+            assertNull(find(a.body,"Share thought"));
+        });
+        tap("Sign in with Google");see("City name");assertTrue(client.active());
+    }
+    @Test public void navigate(){
+        begin();tap("Helpful");tap("A new walking trail winds beneath Cubbon Park’s rain trees");
+        see("Read full article  ↗");tap("Back");see("Share thought");
+        tap("Settings");tap("Privacy & history");see("Remember editions");
+        tap("Back");tap("Back");see("Share thought");assertTrue(client.events.isEmpty());
+    }
+    @Test public void createEditSaveReopen(){
+        begin();see("Helpful");tap("Settings");tap("Personalisation");tap("Interests");
+        tap("Nature");tap("Culture");tap("Use these interests");tap("Save preferences");see("Helpful");
+        screen.close();screen=ActivityScenario.launch(MainActivity.class);
+        see("Helpful");tap("Settings");tap("Personalisation");tap("Interests");
+        screen.onActivity(a->{
+            assertTrue(find(a.body,"Culture").isSelected());
+            assertFalse(find(a.body,"Nature").isSelected());
+        });
+    }
+    @Test public void rejectInvalidInput(){
+        tap("Sign in with Google");see("City name");
+        screen.onActivity(a->((EditText)find(a.body,"City name")).setText("a"));
+        tap("Search");see("Enter at least two letters of the city name.");
+        assertNull(City.restore(client.prefs));
+        screen.onActivity(a->assertNull(find(a.body,"What moves you?")));
+    }
+    @Test public void recoverOffline(){
+        client.failEdition=true;begin();see("Couldn’t refresh this edition");
+        screen.onActivity(a->assertNull(find(a.body,"Share thought")));
+        client.failEdition=false;tap("Try again");see("Share thought");
+        see("A new walking trail winds beneath Cubbon Park’s rain trees");
+        assertTrue(client.active());assertTrue(client.sync());
+    }
     @Test public void cancelledSignInStaysSignedOut(){
         client.cancelled=true;tap("Sign in with Google");see("Sign in with Google");
         assertFalse(client.active());see("Privacy & account deletion");
@@ -103,10 +143,6 @@ public class AppFlows {
         assertEquals("Europe/London",client.prefs.getString("zone",""));
         tap("Settings");tap("Your city");tap("Keep this city manually");
         assertFalse(client.prefs.getBoolean("automatic",true));
-    }
-    @Test public void opensNativeReaderAndRespectsConsent(){
-        begin();tap("Helpful");tap("A new walking trail winds beneath Cubbon Park’s rain trees");
-        see("Read full article  ↗");tap("Back");assertTrue(client.events.isEmpty());
     }
     @Test public void learningRecordsViewsBeforeVotes(){
         topics();tap("Nature");tap("Continue with my interests");tap("Learn from my activity");

@@ -19,11 +19,23 @@ public final class CityFixTest {
     }
     @Test public void optInDeviceLocation() throws Exception {
         String expected=InstrumentationRegistry.getArguments().getString("expectedCountry");
-        org.junit.Assume.assumeNotNull(expected);
-        CompletableFuture<String> result=new CompletableFuture<>();
+        OfflineRunner.TestApp app=ApplicationProvider.getApplicationContext();
+        // CI exercises a denied permission. Only an explicit expectedCountry permits a device fix.
+        CompletableFuture<String[]> result=new CompletableFuture<>();
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
-            scenario.onActivity(a->CityLocator.start(a,(city,country)->result.complete(country)));
-            assertEquals(expected,result.get(14,TimeUnit.SECONDS));
-        }
+            scenario.onActivity(a->{
+                app.checkedLocation=false;
+                app.denyLocation=expected==null;
+                CityLocator.start(a,(city,country)->result.complete(new String[]{city,country}));
+            });
+            String[] fix=result.get(14,TimeUnit.SECONDS);
+            if(expected==null){
+                assertTrue(app.checkedLocation);
+                assertArrayEquals(new String[]{"",""},fix);
+            }else{
+                assertFalse(fix[0].isEmpty());
+                assertEquals(expected,fix[1]);
+            }
+        }finally{app.denyLocation=false;}
     }
 }

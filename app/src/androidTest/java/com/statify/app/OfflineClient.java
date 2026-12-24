@@ -9,7 +9,7 @@ import java.util.*;
 /** Instrumentation only. Neither the app nor its debug variant contains this client. */
 final class OfflineClient extends LiveClient {
     final List<String> events = new ArrayList<>();
-    boolean cancelled, noStory, sensitive, archiveCapture, unregistered, returning, failReport;
+    boolean cancelled, noStory, sensitive, archiveCapture, unregistered, returning, failReport, failEdition;
     Map<String,Object> report;
 
     OfflineClient(StatifyApp context) { super(context); }
@@ -50,7 +50,9 @@ final class OfflineClient extends LiveClient {
                     record.put("zone","Asia/Kolkata");record.put("id","bengaluru");
                 }
                 reply.put("cities", Collections.singletonList(record)); break;
-            case "currentEdition": reply.put("edition", noStory ? null : edition(sensitive)); break;
+            case "currentEdition":
+                if (failEdition) return Tasks.forException(new java.io.IOException("Offline"));
+                reply.put("edition", noStory ? null : edition(sensitive)); break;
             case "reportEdition":
                 if (failReport) return Tasks.forException(new java.io.IOException("Offline"));
                 report = new HashMap<>(body);reply.put("accepted", true);break;

@@ -18,3 +18,5 @@ This checkout is [statify-mobile-android](https://github.com/theharithsa/statify
 StatifyApp defers Firebase initialization. LiveState owns the UI request lifecycle. LiveClient serializes callable operations, EditionMessagingService handles token rotation and foreground reminders, and variant-specific CheckProvider selects debug or Play Integrity. Run OfflineRunner on disposable devices before connecting. Do not reinstall instrumentation over an enrolled test device. Test background receipt and opening separately from the accelerated server scenarios.
 
 Use two isolated installations to compare reflective and practical selections on the same eligible public story. Confirm that reading without reminders leaves no messaging token. Verify the six required checks on main against the current PR head. Do not rely on a previous design revision’s check results.
+
+Keep all five journey identifiers in .github/android-pr.json aligned with AppFlows. The default city test covers denied permission. Run the explicit coarse provider cases on a disposable emulator separately.
