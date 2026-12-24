@@ -1,5 +1,7 @@
 # Android 0.3.0 candidate
 
+Issue #5 continues from 62a21b1. The registered application ID is now the default. Version code 3 is unchanged. Verified the merged debug and release provider authorities, unsigned release bundle, debug APK, test APK, 12 JVM tests and release lint with zero errors. Isolated Gradle checks rejected missing configuration, a different package, a missing web OAuth client and a different backend ID. A synthetic client generated the expected OAuth resource. Check GitHub emulator results for this head and verify the actual signed installation before reporting live sign-in. Reviewed project-deployment and updated service-android and its catalog entry.
+
 Issue #5 extends #1 and #4 in PR #3. Read the [integration guide](../../docs/live-android.md). A previous pilot device receiving FCM is separate evidence. Recheck Google OAuth, App Check, Firestore profile recovery and scheduled reminders on the final Play installation. Mock Android provider tests cover four countries. Production has no instrumentation sign-in path. Reviewed design, implementation, testing, service-android and catalog registration. Keep the signing key and app configuration local.
 
 # Android design review

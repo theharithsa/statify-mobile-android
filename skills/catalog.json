@@ -181,13 +181,14 @@
       "contracts": [
         "docs/statify.md",
         "docs/live-android.md",
+        "app/build.gradle",
         "app/src/main/AndroidManifest.xml"
       ],
       "testCommands": [
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "0b53467debc84681fd8e127bfaac4d392ab26f59"
+      "lastReviewedRevision": "62a21b15a5ae66a4d44bc623f2c0901ea1ecbeab"
     },
     {
       "id": "functions",

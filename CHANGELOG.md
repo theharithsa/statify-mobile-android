@@ -4,6 +4,8 @@ The current template version and migration history are recorded in [docs/templat
 
 ## Android 0.3.0 candidate
 
+The Play package is `com.theharithsa.statify`. An explicit Play build verifies the Firebase client and web OAuth configuration before bundling.
+
 Google sign-in, city detection and search, multiple local sources, optional personal ranking in Firestore, in-app reporting, reminders, account recovery and deletion. A working build requires client configuration and a verified installation.
 
 ## Android 0.2 design preview
