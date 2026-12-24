@@ -3,14 +3,17 @@ plugins {
     id 'com.google.gms.google-services' version '4.6.0' apply false
 }
 
-// Allow CI to build without production credentials. Google sign-in fails closed until configured.
-def statifyId = providers.gradleProperty('statifyApplicationId').orElse('com.statify.app').get()
+// CI builds an unsigned bundle without production credentials. Store builds
+// must explicitly verify the client before creating the bundle.
+def playId = 'com.theharithsa.statify'
+def statifyId = providers.gradleProperty('statifyApplicationId').orElse(playId).get()
 def services = file('google-services.json')
-def clients = services.isFile() ? new groovy.json.JsonSlurper().parse(services).client : []
-def selected = clients.find { it.client_info.android_client_info.package_name == statifyId }
+def config = services.isFile() ? new groovy.json.JsonSlurper().parse(services) : null
+def selected = config?.client?.find { it.client_info?.android_client_info?.package_name == statifyId }
 def hasFirebase = selected != null
-if (hasFirebase) apply plugin: 'com.google.gms.google-services'
 def webClient = selected?.oauth_client?.find { it.client_type == 3 }?.client_id
+
+if (hasFirebase) apply plugin: 'com.google.gms.google-services'
 
 android {
     namespace 'com.statify.app'
@@ -32,6 +35,26 @@ android {
         proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
     } }
 }
+
+if (providers.gradleProperty('statifyPlayRelease').isPresent()) {
+    if (providers.gradleProperty('statifyPlayRelease').get() != 'true')
+        throw new GradleException('Use -PstatifyPlayRelease=true for Play, or omit the flag for CI.')
+    if (statifyId != playId)
+        throw new GradleException('Play builds must use the registered Statify package.')
+    if (!hasFirebase)
+        throw new GradleException('Download app/google-services.json for the Statify Play package.')
+    def firebaseId = selected.client_info?.mobilesdk_app_id
+    def expectedId = providers.environmentVariable('STATIFY_ANDROID_APP_ID').orNull
+    if (!config.project_info?.project_number || !(firebaseId ==~ /1:[0-9]+:android:[a-f0-9]+/) ||
+            !firebaseId?.startsWith("1:${config.project_info.project_number}:android:") ||
+            !selected.api_key?.any { it.current_key?.trim() })
+        throw new GradleException('The Firebase Android client configuration is incomplete.')
+    if (expectedId != null && expectedId != firebaseId)
+        throw new GradleException('The Android client differs from the Firebase app allowed by the backend.')
+    if (!(webClient ==~ /[A-Za-z0-9_-]+\.apps\.googleusercontent\.com/))
+        throw new GradleException('Enable Google sign-in and download a Firebase configuration with a web OAuth client.')
+}
+
 dependencies {
     implementation 'androidx.activity:activity:1.12.3'
     // Play services transitively requests Fragment 1.1, incompatible with Activity Result APIs.
