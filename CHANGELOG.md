@@ -2,11 +2,11 @@
 
 The current template version and migration history are recorded in [docs/template-changelog.md](docs/template-changelog.md). Generated applications may use this root file for their own releases; keep template provenance separate.
 
-## Unreleased · Android 0.4.1 fix
+## Unreleased · Android 0.4.2 draft · build 10
 
 Fixed a crash that could prevent Statify from loading your profile after Google sign-in. Android keeps the original Statify address when setting a request timeout. The fix applies to all 13 service calls, including editions, history and account actions.
 
-## Android 0.4.1 candidate · build 9
+## Android 0.4.1 · internal testing · build 9
 
 Statify API calls, privacy, account deletion guidance and contact links move to [statify.today](https://statify.today/). Google sign-in, app verification and push delivery still use Google services. Links to original articles still open the publisher's site.
 

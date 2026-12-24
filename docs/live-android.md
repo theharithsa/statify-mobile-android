@@ -12,7 +12,7 @@ Use [debug App Check](https://firebase.google.com/docs/app-check/android/debug-p
 
 From build 9, the app calls `https://statify.today/api/<function>`. [StatifyEndpoint](../app/src/main/java/com/statify/app/StatifyEndpoint.java) defines all 13 destinations. [LiveClient](../app/src/main/java/com/statify/app/LiveClient.java) passes the fixed URL to the [Firebase Functions SDK](https://firebase.google.com/docs/reference/android/com/google/firebase/functions/FirebaseFunctions) so Firebase Auth and App Check still accompany the request. Only the request body carries user choices. Hosting must rewrite each POST directly to its matching callable. The client has no alternate origin.
 
-The Android client gives each call its own reference and applies the two-minute client timeout with [setTimeout](https://firebase.google.com/docs/reference/android/com/google/firebase/functions/HttpsCallableReference). In Firebase Functions for Android 23.0.1, the copying method can lose a custom URL before the first request leaves the device. Preserve the original reference. The hosting service can still time out earlier.
+The 0.4.2 draft gives each call its own reference and applies the two-minute client timeout with [setTimeout](https://firebase.google.com/docs/reference/android/com/google/firebase/functions/HttpsCallableReference). In Firebase Functions for Android 23.0.1, the copying method can lose a custom URL before the first request leaves the device. Preserve the original reference. The hosting service can still time out earlier.
 
 The sign-in page and Settings open [Privacy & account deletion](https://statify.today/docs/privacy.html). **Contact Statify** opens the [contact section](https://statify.today/docs/privacy.html#contact). The browser receives no account data in either URL. Google sign-in, Firebase Auth, App Check and messaging still connect to Google. Original articles and credits open their owners’ sites when tapped.
 
@@ -32,7 +32,15 @@ Before rollout, verify the Play signing certificate’s SHA-1 registration for G
 
 ## Internal testing snapshot
 
-**25 December 2026 · 0.4.1 candidate (9)**
+**25 December 2026 IST · Google Play observation**
+
+Google Play offered **0.4.1 (9)** on the internal track. The closed Alpha release **0.3.0 (3)** was in review. Recheck both tracks before a release decision.
+
+**0.4.2 (10) · draft only**
+
+[Issue #28](https://github.com/theharithsa/statify-mobile-android/issues/28) preserves the original callable URL when applying the two-minute timeout. Build 10 is a local candidate for the installed internal version. No upload, track change or release is part of this draft. Verify the actual signed update from build 9 on a certified device before widening access. Check Google sign-in, profile recovery, city search and the current edition. Confirm version-code availability again before upload.
+
+**0.4.1 (9) · earlier domain change**
 
 [Issue #18](https://github.com/theharithsa/statify-mobile-android/issues/18) covers the domain change. Record the HTTPS and unsigned route checks, signed bundle and Play installation separately. Verify that a signed-in tester can load a profile, choose a city and open an edition through the new domain.
 

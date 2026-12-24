@@ -1,4 +1,8 @@
-# Android 0.4.1 callable timeout fix
+# Android 0.4.2 draft · build 10
+
+Reviewed base `ef1e9cdae8285bd952ff7ba18512fdcdaf7766ca` for [issue #28](https://github.com/theharithsa/statify-mobile-android/issues/28). The [Play observation](../../docs/live-android.md#internal-testing-snapshot) showed internal 0.4.1 (9) and closed Alpha 0.3.0 (3) in review on 25 December 2026 IST. Build 10 carries the timeout correction forward without changing routes, account data or the package. Keep it local pending review. Verify the next available version code before any upload, including on later product branches.
+
+# Earlier timeout regression evidence · source based on 0.4.1
 
 25 December 2026 IST. [Issue #28](https://github.com/theharithsa/statify-mobile-android/issues/28) starts from `a661e271b46c2558c6a1007a6bf7b1b58f9a6628` and preserves the current release line, request bodies and account state. The isolated [callable test](../../docs/testing.md#statify-domain) uses the packaged Android SDK without invoking the server. Check Google sign-in, profile loading and a current edition on the exact signed candidate before rollout. Preserve the URL and timeout together in any recovery build.
 
