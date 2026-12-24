@@ -12,7 +12,7 @@ Use [debug App Check](https://firebase.google.com/docs/app-check/android/debug-p
 
 Configure the timeout on each original Firebase URL reference. Functions 23.0.1 drops the URL if the timeout is applied by copying the reference. Presence has a ten-second limit. The other requests keep their two-minute limit. Check the [device regression](testing.md#statify-domain) on each SDK update.
 
-From build 9, the app calls `https://statify.today/api/<function>`. [StatifyEndpoint](../app/src/main/java/com/statify/app/StatifyEndpoint.java) defines the 12 routes used by build 10, including `pausePresence` in place of the former article and learning event requests. [LiveClient](../app/src/main/java/com/statify/app/LiveClient.java) passes the fixed URL to the [Firebase Functions SDK](https://firebase.google.com/docs/reference/android/com/google/firebase/functions/FirebaseFunctions) so Firebase Auth and App Check still accompany the request. Only the request body carries user choices. Hosting must rewrite each POST directly to its matching callable. The client has no alternate origin.
+From build 9, the app calls `https://statify.today/api/<function>`. [StatifyEndpoint](../app/src/main/java/com/statify/app/StatifyEndpoint.java) defines the 12 routes used by build 11, including `pausePresence` in place of the former article and learning event requests. [LiveClient](../app/src/main/java/com/statify/app/LiveClient.java) passes the fixed URL to the [Firebase Functions SDK](https://firebase.google.com/docs/reference/android/com/google/firebase/functions/FirebaseFunctions) so Firebase Auth and App Check still accompany the request. Only the request body carries user choices. Hosting must rewrite each POST directly to its matching callable. The client has no alternate origin.
 
 The sign-in page and Settings open [Privacy & account deletion](https://statify.today/docs/privacy.html). **Contact Statify** opens the [contact section](https://statify.today/docs/privacy.html#contact). The browser receives no account data in either URL. Google sign-in, Firebase Auth, App Check and messaging still connect to Google. Support and licensing links open their respective sites only when tapped.
 
@@ -36,7 +36,9 @@ Before rollout, verify the Play signing certificate’s SHA-1 registration for G
 
 ## Internal testing snapshot
 
-**25 December 2026 · 0.5.0 review candidate (10)**
+**25 December 2026 · 0.5.0 review candidate (11)**
+
+The internal track offered 0.4.1 (9) at verification. Build 10 is reserved for the independent URL fix. The older backend refuses the new category request. Deploy the compatible backend and Hosting route first, confirm registration and pause history with an authenticated device, then consider build 11. Do not drop topicMode to bypass an old deployment.
 
 [Issue #20](https://github.com/theharithsa/statify-mobile-android/issues/20) covers private writing and the edition count. Run the [candidate tests](testing.md#two-editions-and-privacy) and review the coordinated rollout. An unsigned build is for verification only.
 

@@ -4,7 +4,7 @@ A thought each morning and evening. A private space to write, and a way to say y
 
 [Statify website and guides](https://statify.today/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Logo files](output/brand) · [Project board](https://github.com/users/theharithsa/projects/10)
 
-## Android 0.5.0 review candidate · build 10
+## Android 0.5.0 review candidate · build 11
 
 This build uses [statify.today](https://statify.today/) for Statify service requests, [privacy and deletion](https://statify.today/docs/privacy.html) and support. Check [the domain and callable routes](docs/live-android.md#statify-service-addresses) before installing a configured build.
 

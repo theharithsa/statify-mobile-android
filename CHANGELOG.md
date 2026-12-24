@@ -2,7 +2,7 @@
 
 The current template version and migration history are recorded in [docs/template-changelog.md](docs/template-changelog.md). Generated applications may use this root file for their own releases; keep template provenance separate.
 
-## Android 0.5.0 review candidate · build 10
+## Android 0.5.0 review candidate · build 11
 
 Fixed a Firebase request failure, repeated thoughts after travel and stale responses at the evening change. Back asks before discarding edits. A failed save leaves your words on screen. The city and sharing controls accommodate larger type.
 

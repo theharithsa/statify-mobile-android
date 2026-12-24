@@ -408,6 +408,26 @@ public class AppFlows {
         assertTrue(client.historyActions.isEmpty());
         assertFalse(client.presenceRequests.contains(true));
     }
+    @Test public void twoWeeksAwayReturnsToOneThoughtAndBlankWritingNeedsNoConfirmation(){
+        begin();see("Helpful");
+        screen.onActivity(a->{
+            long now=a.currentWindow(),past=now-14*4;
+            String oldKey=EditionThought.CACHE+past;
+            client.prefs.edit().putLong("rotation.window",past).putString(oldKey,"stale")
+                    .putBoolean("notifications",false).commit();
+            a.live.pausedDate=java.time.LocalDate.now(a.zone()).minusDays(14).toString();
+            a.draw(0);
+            assertEquals(now,a.shownWindow);
+            assertFalse(client.prefs.contains(oldKey));
+            assertNull(find(a.content,"Earlier editions  "));
+            assertNull(find(a.content,"You paused today."));
+            assertFalse(client.notifications());
+        });
+        tap("Write privately");tap("Back");see("Write privately");
+        screen.onActivity(a->{assertNull(a.live.draft);assertNull(a.leaveWriting);assertTrue(a.pauses.items().isEmpty());});
+        assertFalse(client.presenceRequests.contains(true));
+        assertTrue(client.historyActions.isEmpty());
+    }
     @Test public void failedKeepLeavesTheWordsAndDoesNotMarkHistory(){
         begin();see("Helpful");tap("Settings");tap("Privacy & history");tap("Cloud history");
         see("Clear cloud history");tap("Back");tap("Back");tap("Write privately");
