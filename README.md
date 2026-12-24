@@ -2,7 +2,7 @@
 
 A monochrome Android app for one local story and one thought every six hours.
 
-[Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Logo files](output/brand) · [Project board](https://github.com/users/theharithsa/projects/10)
+[Statify website and guides](https://theharithsa.github.io/statify/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Logo files](output/brand) · [Project board](https://github.com/users/theharithsa/projects/10)
 
 ## Try the design
 
@@ -27,6 +27,6 @@ PYTHON=python3.12 sh scripts/check.sh
 
 [Implementation notes](docs/statify.md) separate the Android design preview from the proposed live service. Cloud deployment is pending. Do not apply these deny-all rules to an existing project.
 
-[Plus Jakarta Sans](app/src/main/assets/OFL-PlusJakartaSans.txt) uses the SIL Open Font License. [App Launchpad](https://github.com/theharithsa/app-launchpad-template/tree/ca35d3a7728cf3b42d1317639dc1c9efc7b8f6d7) · [Setup tracking](https://github.com/theharithsa/Statify/issues/2)
+[Plus Jakarta Sans](app/src/main/assets/OFL-PlusJakartaSans.txt) uses the SIL Open Font License. [App Launchpad](https://github.com/theharithsa/app-launchpad-template/tree/ca35d3a7728cf3b42d1317639dc1c9efc7b8f6d7) · [Setup tracking](https://github.com/theharithsa/statify-mobile-android/issues/2)
 
 Template version: **1.20.0**
