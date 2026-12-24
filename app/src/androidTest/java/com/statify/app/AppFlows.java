@@ -111,7 +111,7 @@ public class AppFlows {
             assertTrue(find(a.content,OfflineClient.SUMMARY) instanceof TextView);
             View link=find(a.content,OfflineClient.READ_ON);
             assertTrue(link.isClickable());
-            assertTrue(link.getMinimumHeight()>=a.dp(48));
+            assertTrue(((TextView)link).getMinHeight()>=a.dp(48));
         });
         if(capture){
             shot("native");
