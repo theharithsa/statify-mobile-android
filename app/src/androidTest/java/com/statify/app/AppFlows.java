@@ -1,0 +1,252 @@
+package com.statify.app;
+
+import android.app.Activity;
+import android.content.Context;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
+import android.graphics.Bitmap;
+import android.os.SystemClock;
+import android.view.*;
+import android.widget.*;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.platform.app.InstrumentationRegistry;
+import com.google.firebase.FirebaseApp;
+import java.io.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.*;
+import static org.junit.Assert.*;
+
+public class AppFlows {
+    ActivityScenario<MainActivity> screen;
+    OfflineClient client;
+    Context app;
+
+    @Before public void start(){
+        app=ApplicationProvider.getApplicationContext();
+        client=(OfflineClient)LiveClient.get(app);
+        client.prefs.edit().clear().commit();
+        client.cancelled=client.noStory=client.sensitive=client.archiveCapture=client.unregistered=false;
+        client.events.clear();client.report=null;client.returning=client.failReport=client.failEdition=false;
+        screen=ActivityScenario.launch(MainActivity.class);
+    }
+    @After public void close(){
+        if(screen!=null)screen.close();
+        if(client!=null)client.prefs.edit().clear().commit();
+        assertTrue(FirebaseApp.getApps(app).isEmpty());
+    }
+
+    View find(View v,String text){
+        if(text.equals(v.getContentDescription()))return v;
+        if(v instanceof TextView && text.equals(((TextView)v).getText().toString()))return v;
+        if(v instanceof EditText && text.contentEquals(((EditText)v).getHint()))return v;
+        if(v instanceof ViewGroup){
+            ViewGroup g=(ViewGroup)v;
+            for(int n=0;n<g.getChildCount();n++){
+                View match=find(g.getChildAt(n),text);if(match!=null)return match;
+            }
+        }
+        return null;
+    }
+    void see(String name){
+        AtomicBoolean found=new AtomicBoolean();
+        long until=SystemClock.elapsedRealtime()+4000;
+        while(SystemClock.elapsedRealtime()<until){
+            screen.onActivity(a->found.set(find(a.body,name)!=null));
+            if(found.get())return;
+            SystemClock.sleep(40);
+        }
+        fail("Missing "+name);
+    }
+    void tap(String name){
+        see(name);
+        screen.onActivity(a->{
+            View v=find(a.body,name);
+            while(!v.isClickable())v=(View)v.getParent();
+            assertTrue(v.isEnabled());assertTrue(v.performClick());
+        });
+    }
+    void topics(){
+        tap("Sign in with Google");see("City name");
+        screen.onActivity(a->((EditText)find(a.body,"City name")).setText("Bengaluru"));
+        tap("Search");tap("Bengaluru, IN");see("What moves you?");
+    }
+    void begin(){
+        topics();tap("Nature");tap("Continue with my interests");tap("See my edition");
+    }
+    // These five journey names match the Android PR verification contract.
+    @Test public void launch(){
+        see("Sign in with Google");see("Privacy & account deletion");
+        assertFalse(client.active());assertNull(City.restore(client.prefs));
+        screen.onActivity(a->{
+            assertNull(find(a.body,"Continue as guest"));
+            assertNull(find(a.body,"Share thought"));
+        });
+        tap("Sign in with Google");see("City name");assertTrue(client.active());
+    }
+    @Test public void navigate(){
+        begin();tap("Helpful");tap("A new walking trail winds beneath Cubbon Park’s rain trees");
+        see("Read full article  ↗");tap("Back");see("Share thought");
+        tap("Settings");tap("Privacy & history");see("Remember editions");
+        tap("Back");tap("Back");see("Share thought");assertTrue(client.events.isEmpty());
+    }
+    @Test public void createEditSaveReopen(){
+        begin();see("Helpful");tap("Settings");tap("Personalisation");tap("Interests");
+        tap("Nature");tap("Culture");tap("Use these interests");tap("Save preferences");see("Helpful");
+        screen.close();screen=ActivityScenario.launch(MainActivity.class);
+        see("Helpful");tap("Settings");tap("Personalisation");tap("Interests");
+        screen.onActivity(a->{
+            assertTrue(find(a.body,"Culture").isSelected());
+            assertFalse(find(a.body,"Nature").isSelected());
+        });
+    }
+    @Test public void rejectInvalidInput(){
+        tap("Sign in with Google");see("City name");
+        screen.onActivity(a->((EditText)find(a.body,"City name")).setText("a"));
+        tap("Search");see("Enter at least two letters of the city name.");
+        assertNull(City.restore(client.prefs));
+        screen.onActivity(a->assertNull(find(a.body,"What moves you?")));
+    }
+    @Test public void recoverOffline(){
+        client.failEdition=true;begin();see("Couldn’t refresh this edition");
+        screen.onActivity(a->assertNull(find(a.body,"Share thought")));
+        client.failEdition=false;tap("Try again");see("Share thought");
+        see("A new walking trail winds beneath Cubbon Park’s rain trees");
+        assertTrue(client.active());assertTrue(client.sync());
+    }
+    @Test public void cancelledSignInStaysSignedOut(){
+        client.cancelled=true;tap("Sign in with Google");see("Sign in with Google");
+        assertFalse(client.active());see("Privacy & account deletion");
+    }
+    @Test public void noContentDoesNotDisplayFixtures(){
+        client.noStory=true;begin();see("No verified story yet");see("Try again");
+        screen.onActivity(a->assertNull(find(a.body,"Share thought")));
+    }
+    @Test public void sensitiveEditionSuppressesFeedbackAndShare(){
+        client.sensitive=true;begin();see("Take the long way if it gives you room to think.");
+        screen.onActivity(a->{assertNull(find(a.body,"Share thought"));assertNull(find(a.body,"Helpful"));});
+    }
+    @Test public void manualCityWithoutPermissions(){
+        int notifications=app.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS);
+        int coarse=app.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION);
+        topics();tap("Use city edition only");tap("See my edition");see("Helpful");
+        assertFalse(client.notifications());assertFalse(client.learning());assertFalse(client.sync());
+        assertEquals(coarse,app.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION));
+        assertEquals(notifications,app.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS));
+    }
+    @Test public void automaticCityFollowsAnUnambiguousMove(){
+        tap("Sign in with Google");see("City name");
+        screen.onActivity(a->{a.live.automatic=true;a.live.search("Bengaluru","IN",false);});
+        see("What moves you?");tap("Use city edition only");tap("See my edition");see("Helpful");
+        screen.onActivity(a->a.live.search("London","GB",true));
+        see("Your editions now follow London, GB. Tap the city to change it.");
+        assertEquals("Europe/London",client.prefs.getString("zone",""));
+        tap("Settings");tap("Your city");tap("Keep this city manually");
+        assertFalse(client.prefs.getBoolean("automatic",true));
+    }
+    @Test public void learningRecordsViewsBeforeVotes(){
+        topics();tap("Nature");tap("Continue with my interests");tap("Learn from my activity");
+        tap("See my edition");see("Helpful");
+        long limit=SystemClock.elapsedRealtime()+3000;
+        while(client.events.isEmpty()&&SystemClock.elapsedRealtime()<limit)SystemClock.sleep(50);
+        tap("Helpful");InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        screen.onActivity(a->assertEquals(java.util.Arrays.asList("shown","heart"),client.events));
+        tap("Settings");tap("Privacy & history");tap("Learn from my activity");
+        see("Privacy & account deletion");assertFalse(client.learning());
+        assertFalse(client.prefs.contains("pending"));
+        for(String key:client.prefs.getAll().keySet())assertFalse(key.startsWith("shown.")||key.startsWith("queued."));
+    }
+    @Test public void signOutUnregistersAndClearsLocalAccount(){
+        begin();see("Helpful");tap("Profile");
+        screen.onActivity(a->a.live.end(a,false));
+        see("Sign in with Google");assertTrue(client.unregistered);
+        assertFalse(client.active());assertNull(City.restore(client.prefs));
+        assertTrue(client.prefs.getAll().isEmpty());
+    }
+    @Test public void restoresReturningGoogleProfileWithoutReusingDevicePermission(){
+        client.returning=true;tap("Sign in with Google");see("Helpful");
+        assertEquals("London, England, GB",City.restore(client.prefs).display());
+        assertEquals("practical",client.thoughtStyle());assertTrue(client.sync());
+        assertTrue(new EditionBook(client.prefs).interests().contains("Culture"));
+        assertFalse(client.notifications());assertFalse(client.learning());
+    }
+    @Test public void cancellingAccountVerificationPreservesAccount(){
+        begin();see("Helpful");tap("Profile");client.cancelled=true;
+        screen.onActivity(a->a.live.end(a,true));
+        see("Delete account");assertTrue(client.active());assertNotNull(City.restore(client.prefs));
+    }
+    @Test public void deletionAvailableBeforeLocationOrPreferenceCollection(){
+        tap("Sign in with Google");see("City name");see("Delete account");
+        screen.onActivity(a->a.live.end(a,true));
+        see("Account deletion requested. You’re signed out and local history is cleared.");
+        see("Sign in with Google");assertFalse(client.active());
+    }
+    @Test public void reportsSensitiveEditionWithoutLearningOrExternalNavigation(){
+        client.sensitive=true;begin();tap("Report a story or thought");
+        screen.onActivity(a->assertFalse(find(a.body,"Send report").isEnabled()));
+        tap("Harmful or inappropriate");screen.recreate();tap("Send report");
+        see("Report received");assertEquals(2,client.report.size());
+        assertEquals("harmful",client.report.get("reason"));
+        screen.onActivity(a->assertEquals(a.live.current.id,client.report.get("editionId")));
+        assertTrue(client.events.isEmpty());tap("Done");see("Report a story or thought");
+    }
+    @Test public void reportFromReaderCanRetryWithoutSharingArticleText(){
+        begin();tap("A new walking trail winds beneath Cubbon Park’s rain trees");
+        tap("Report a story or thought");tap("Incorrect or misleading");
+        client.failReport=true;tap("Send report");see("We couldn’t send the report. Please try again.");
+        assertNull(client.report);client.failReport=false;tap("Send report");see("Report received");
+        assertEquals(2,client.report.size());assertEquals("incorrect",client.report.get("reason"));
+        tap("Done");see("Read full article  ↗");
+    }
+    @Test public void settingsReportsDoNotRequireConsent(){
+        begin();see("Helpful");tap("Settings");tap("Report a story or thought");
+        tap("Something else");tap("Send report");see("Report received");
+        assertEquals("other",client.report.get("reason"));assertFalse(client.learning());
+    }
+    @Test public void rotatesAndPersistsTheme(){
+        begin();tap("Settings");tap("Appearance");tap("Dark");screen.recreate();
+        screen.onActivity(a->assertEquals(0xff000000,a.PAPER));tap("Light");
+        screen.onActivity(a->assertEquals(0xffffffff,a.PAPER));
+    }
+    @Test public void imageRatios(){
+        for(int h:new int[]{1920,1350,1080}){
+            Bitmap b=ThoughtShare.render(app,"Take the long way if it gives you room to think.",1,false,h);
+            assertEquals(1080,b.getWidth());assertEquals(h,b.getHeight());b.recycle();
+        }
+    }
+    private void editorTap(String name) {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+            for(Activity current:ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)){
+                if(!(current instanceof ThoughtShare))continue;
+                View target=find(current.getWindow().getDecorView(),name);
+                assertNotNull(name,target);assertTrue(target.performClick());return;
+            }
+            fail("Share editor is not visible");
+        });
+        SystemClock.sleep(500);
+    }
+    private void shot(String file) throws Exception {
+        SystemClock.sleep(900);
+        Bitmap image=InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
+        File dir=new File(app.getFilesDir(),"screens");
+        assertTrue(dir.exists()||dir.mkdirs());
+        try(FileOutputStream out=new FileOutputStream(new File(dir,file+".png"))){
+            assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,out));
+        }finally{image.recycle();}
+    }
+    @Test public void captureProduct() throws Exception {
+        see("Sign in with Google");
+        screen.onActivity(a->assertNull(find(a.body,"Continue as guest")));
+        if(!"true".equals(InstrumentationRegistry.getArguments().getString("capture")))return;
+        client.archiveCapture=true;SystemClock.sleep(800);shot("signin");
+        topics();shot("topics-empty");tap("Nature");tap("Sports");tap("Philanthropy");tap("Culture");shot("topics");
+        tap("Continue with my interests");shot("setup");
+        tap("See my edition");see("Helpful");shot("light");
+        tap("Tribes Art Fest (TAF) 2026 Inaugurated at NGMA Bengaluru to Celebrate India’s Indigenous Artistic Heritage");shot("reader");tap("Back");
+        tap("Share thought");shot("share-light");editorTap("Close");
+        tap("Settings");tap("Appearance");tap("Dark");tap("Back");tap("Back");see("Helpful");shot("dark");
+        tap("Share thought");shot("share");editorTap("Invert");shot("inverted");editorTap("Invert");
+        editorTap("Portrait\n4:5");shot("portrait");editorTap("Square\n1:1");shot("square");
+        editorTap("Close");
+    }
+}

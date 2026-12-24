@@ -1,41 +1,41 @@
 {
   "$schema": "schemas/project.schema.json",
   "schemaVersion": 1,
-  "name": null,
+  "name": "Statify",
   "template": {
     "repository": "theharithsa/app-launchpad-template",
-    "revision": null,
+    "revision": "ca35d3a7728cf3b42d1317639dc1c9efc7b8f6d7",
     "version": "1.20.0"
   },
   "decisions": {
     "product": {
-      "status": "needs-user-input",
-      "value": null,
-      "approval": null
+      "status": "approved",
+      "value": "One local story and one reflection every six hours. Android first, iOS later.",
+      "approval": "User brief"
     },
     "stack": {
-      "status": "needs-user-input",
-      "value": null,
-      "approval": null
+      "status": "approved",
+      "value": "Native Android and Firebase Functions",
+      "approval": "User brief"
     },
     "hosting": {
-      "status": "needs-user-input",
-      "value": null,
+      "status": "proposed",
+      "value": "Firebase, staging project and region pending",
       "approval": null
     },
     "privacy": {
-      "status": "needs-user-input",
-      "value": null,
+      "status": "proposed",
+      "value": "Local feedback and optional city-level personalization, retention pending",
       "approval": null
     },
     "observability": {
-      "status": "needs-user-input",
-      "value": null,
+      "status": "proposed",
+      "value": "Aggregate failures and delivery counts only, provider pending",
       "approval": null
     },
     "license": {
-      "status": "needs-user-input",
-      "value": null,
+      "status": "proposed",
+      "value": "Inherited MIT template, confirm app license before release",
       "approval": null
     }
   }

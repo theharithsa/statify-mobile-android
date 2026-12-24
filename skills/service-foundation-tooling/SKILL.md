@@ -39,3 +39,5 @@ Owner: theharithsa. Scope: Python standard-library repository tooling; no applic
 - Runtime RUM/OTel/business events are inapplicable. GitHub Actions supplies check execution; no live Dynatrace observer/tenant integration is configured. Apply the [evidence contract](../../.agents/skills/app-launchpad/references/evidence.md) to handoff and reporting.
 
 Verify PR skill maintenance against the base in Foundation. Validate active sprint intake, the Pipeline onboarding comparison and the Android check example using the corresponding regression fixtures.
+
+Statify includes the Android verification matrix. Keep .github/android-pr.json aligned with the app variants, build tools and AppFlows. Recheck Project 10 through scripts/github_project.py verify after project setup changes.

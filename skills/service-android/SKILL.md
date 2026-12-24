@@ -1,0 +1,22 @@
+---
+name: service-android
+description: Maintain Statify Android sign-in, location, Firebase editions, private learning, reminders, sharing and device tests.
+---
+
+# Android
+
+Owner is theharithsa. Read the [experience contract](../../docs/statify.md) and [continuation](continuation.md). Use JDK 17+, SDK 37.0, build tools 36.0.0 and a disposable emulator. Minimum API is 26.
+
+- MainActivity and Surface own the native stack and return positions. Splash, Mark and the adaptive launcher resources use C3. Keep SVGs and PNGs in output/brand aligned with Mark and butterfly.xml. Preserve Plus Jakarta Sans and its licence, 48 dp touch areas, system motion preferences and the two monochrome themes.
+- Require Google sign-in and App Check. Keep fixtures in instrumentation. Check location denial and ambiguous search, onboarding, sign-out, account deletion and report expiry. Follow [Android integration](../../docs/live-android.md) for setup and permissions.
+- Preserve existing topic indices. Keep location foreground-only and coarse. Check city disambiguation, travel and stale data. LiveEdition must retain publisher, scope and weather credits. Never replace a missing story with a fixture. Require a separate opt-in for Firestore learning.
+- Orbit draws one closed contour or a ribbon. Stop hidden animation. ThoughtShare exports only artwork, branding and the thought. Restrict FileProvider to the dedicated cache directory. Test all image ratios, Android chooser, denied permissions and the old file picker. Suppress share and feedback for sensitive entries.
+- Run `./gradlew assembleDebug bundleRelease lintRelease testDebugUnitTest connectedDebugAndroidTest` on an isolated emulator. Install using `./gradlew installDebug`. Check the splash, scrolling, theme and exports manually with motion enabled too. Update the design walkthrough when the visible journey changes. Validate Play signing, data disclosures and tester access before rollout. Revert the change for rollback, preserving preference data.
+
+This checkout is [statify-mobile-android](https://github.com/theharithsa/statify-mobile-android). Keep public guides and landing pages in [statify](https://github.com/theharithsa/statify). Coordinate visual changes there when the C3 mark, typography, edition samples or Orbit changes.
+
+StatifyApp defers Firebase initialization. LiveState owns the UI request lifecycle. LiveClient serializes callable operations, EditionMessagingService handles token rotation and foreground reminders, and variant-specific CheckProvider selects debug or Play Integrity. Run OfflineRunner on disposable devices before connecting. Do not reinstall instrumentation over an enrolled test device. Test background receipt and opening separately from the accelerated server scenarios.
+
+Use two isolated installations to compare reflective and practical selections on the same eligible public story. Confirm that reading without reminders leaves no messaging token. Verify the six required checks on main against the current PR head. Do not rely on a previous design revision’s check results.
+
+Keep all five journey identifiers in .github/android-pr.json aligned with AppFlows. The default city test covers denied permission. Run the explicit coarse provider cases on a disposable emulator separately.

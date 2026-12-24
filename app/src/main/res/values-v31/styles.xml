@@ -1,0 +1,8 @@
+<resources>
+    <style name="Statify" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:colorAccent">#777777</item>
+        <item name="android:windowSplashScreenBackground">#000000</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/butterfly</item>
+    </style>
+</resources>

@@ -1,0 +1,21 @@
+# Android 0.3.0 candidate
+
+Issue #5 extends #1 and #4 in PR #3. Read the [integration guide](../../docs/live-android.md). A previous pilot device receiving FCM is separate evidence. Recheck Google OAuth, App Check, Firestore profile recovery and scheduled reminders on the final Play installation. Mock Android provider tests cover four countries. Production has no instrumentation sign-in path. Reviewed design, implementation, testing, service-android and catalog registration. Keep the signing key and app configuration local.
+
+# Android design review
+
+Issue #1 and PR #3. Starting revision 7bdb2fe. Active work is the local Android design. The selected logo is C3, the butterfly and fuller ripple. Keep both light and dark versions. The user requested design review before any backend work.
+
+The 0.2 candidate adds a launch animation, device sign-in and guest profiles, onboarding, topic cloud, reader, history, image editor and settings. Locally verified debug build, unsigned release bundle, release lint, three JVM tests and eight Android 17 emulator flows. The emulator lacks a secure screen lock. The fallback and guest path were checked. MediaStore produced all three PNG sizes and the Android chooser opened. Real third-party posting, API 26–28 file picker, physical devices, production identity and cloud delivery remain unverified. No deployment or merge.
+
+Reviewed skills/project-design, project-implementation and project-testing. Updated service-android and skills/catalog.json. The server pilot is unchanged. Next collect visual feedback, recheck PR automation, then resolve staging choices in [the plan](../../docs/statify.md). GitHub onboarding follow-up remains in issue #2.
+
+The repository moved to theharithsa/statify-mobile-android with issue and PR history preserved. Public documentation lives in [statify](https://github.com/theharithsa/statify/issues/1). Use the new Android URL in all links. The split only changes documentation. Reviewed service-android and the unchanged catalog.
+
+## Live integration · issue #4
+
+Review the [Android pilot](../../docs/live-android.md). The same PR adds the configured opt-in path and keeps an unconfigured public build. Reviewed the implementation, testing and deployment workflows. Updated the Android service skill and catalog. The separate backend owns deployment, source licences, Gemini and scheduler configuration. The local Functions prototype is unchanged. Keep real Google services files, debug registrations and device evidence out of git. Physical Play Integrity and wall-clock cadence require separate evidence.
+
+Configured Android 17 testing also verified practical versus reflective selection on separate installations, background FCM, notification opening, duplicate suppression, preference sync, opt-out at onboarding and removal of the disposable second account. Temporary debug registrations are revoked. Refer to [the Android verification record](../../docs/live-android.md). Six required main-branch status contexts were verified through the GitHub rules API. The rest of onboarding remains tracked separately in issue #2.
+
+The Android CI verifier rejects skipped tests. The candidate adds explicit launch, navigation, preferences, denied-input and offline recovery journeys. Local API 37 ran all 23 instrumentation tests. Verify GitHub API 35 independently.

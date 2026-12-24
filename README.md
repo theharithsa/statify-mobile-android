@@ -1,66 +1,32 @@
-# App Launchpad Template
+# Statify
 
-Template version: **1.20.0** · [changelog](docs/template-changelog.md) · [MIT license](LICENSE)
+A monochrome Android app for one local story and one thought every six hours.
 
-See the [production documentation checklist](docs/release-plan.md#production-documentation-review). [SalesDrone](https://github.com/theharithsa/SalesDrone) is an existing app that uses App Launchpad delivery practices.
+[Statify website and guides](https://theharithsa.github.io/statify/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Logo files](output/brand) · [Project board](https://github.com/users/theharithsa/projects/10)
 
-A stack-neutral, **Dynatrace-opinionated** foundation for building and enhancing apps. Choose each product's stack and hosting deliberately; Dynatrace is the chosen observability platform. No tenant or application deployment is preconfigured.
+## Android 0.3 closed-test candidate
 
-This template contains repository tooling, agent skills and a static documentation
-starter. It contains no application scaffold. Build the first application slice
-with your chosen stack after [discovery](docs/getting-started.md).
+1. Sign in with Google. A working internet connection and a configured Firebase app are required. The unconfigured build stops at sign-in.
+2. Allow foreground approximate location to find your city, or choose a city by name. You can change it when you travel.
+3. Select interests, a writing style and optional reminders. Decide separately whether Statify can learn from your activity.
+4. Open one local story at a time. Read the source details, open the publisher, report an issue or save a share card. The four edition windows follow the city’s clock. An edition may be skipped when no recent local report passes review.
 
-## Prerequisites
+See [setup, attribution and verification](docs/live-android.md). The PDF and walkthrough above show the earlier design prototype. The public website has its own sample content.
 
-- Python (see the [supported minimum](pyproject.toml)), Git, and a POSIX shell. On Windows, install Python and Git for Windows (including Git Bash), or use WSL with Python and Git installed inside it.
-- [GitHub CLI (`gh`)](https://cli.github.com/) for the repository-creation command below; authenticate with `gh auth login`. The GitHub web template button is an alternative to the CLI.
-- Check `python3 --version` and `git --version` in your shell. In Windows Git Bash, use `python --version` if Python is installed as `python`; run the checks with `PYTHON=python sh scripts/check.sh`. If the command is unavailable, install Python and reopen the shell before continuing.
+## Run locally
 
-The foundation scripts use the Python standard library; no `pip install` is required.
-
-## Create a project
-
-Confirm the new owner, name, visibility and empty local destination, then use **Use this template → Create a new repository**, or:
+Use JDK 17+, Android SDK platform 37.0 and build tools 36.0.0. Use an isolated emulator for tests because they reset test profiles. Node 22 is for the separate Firebase pilot.
 
 ```sh
-gh repo create OWNER/PROJECT --template theharithsa/app-launchpad-template --private --clone
-cd PROJECT
-sh scripts/check.sh
+./gradlew installDebug
+./gradlew assembleDebug bundleRelease lintRelease testDebugUnitTest connectedDebugAndroidTest
+npm ci --prefix functions
+npm test --prefix functions
+PYTHON=python3.12 sh scripts/check.sh
 ```
 
-Use public visibility only when approved. Follow [getting started](docs/getting-started.md): record source template version/revision, complete discovery decisions and register each actual service before implementation. Then run the discovery gate:
+[Implementation notes](docs/statify.md) cover the current Android flow and earlier design. The live service is maintained separately. Do not apply these deny-all rules to an existing project.
 
-```sh
-python3 scripts/check_foundation.py --ready --json
-```
+[Plus Jakarta Sans](app/src/main/assets/OFL-PlusJakartaSans.txt) uses the SIL Open Font License. [App Launchpad](https://github.com/theharithsa/app-launchpad-template/tree/ca35d3a7728cf3b42d1317639dc1c9efc7b8f6d7) · [Setup tracking](https://github.com/theharithsa/statify-mobile-android/issues/2)
 
-The gate checks decisions, not application/release readiness. Add real stack-specific build, test and deployment checks for the selected app.
-
-## What is included
-
-- [Agent entrypoint](AGENTS.md), tool-specific pointer files and [policy ownership map](docs/policy-map.md).
-- [Visible skills catalog](skills/README.md): design, implementation, tests, deployment, Dynatrace observability, documentation and handoff.
-- Per-service skills/continuation, safe registration tooling and [JSON Schemas](schemas/README.md).
-- [Synthetic worked examples](examples/README.md) for decisions, execution evidence, continuation and a service skill.
-- Issue/agent-brief forms, PR checklist, CI, CODEOWNERS and an opt-in [repository ruleset procedure](docs/repository-ruleset.md).
-- [Ian Xiaohei Illustrations](skills/ian-xiaohei-illustrations/SKILL.md) for useful explanatory images under the [illustration policy](docs/illustrations.md).
-
-## Prepare a public product launch
-
-Use the [product README example](examples/product-readme.md), [contribution guide](CONTRIBUTING.md), [security guide](SECURITY.md), and [public site starter](site/index.html) with common navigation, policy and recovery pages. Follow the [launch procedure](.agents/skills/app-launchpad/references/product-launch.md) to capture real screenshots with synthetic data, prepare a captioned tour or a walkthrough with screenshots, and publish through GitHub Pages.
-
-Build the starter and its five public guides with `python3 scripts/build_public_docs.py --output dist/public-docs` (use an empty output directory). Preview with `python3 -m http.server 8080 --directory dist/public-docs`. Configure GitHub Pages in the generated repository when the content is ready. See the [documentation workflow](.agents/skills/app-launchpad/references/product-launch.md#documentation-on-every-pr).
-
-## Checks and maintenance
-
-Run **`sh scripts/check.sh`** locally and in CI: metadata validation, local Markdown links and safety/contract tests. For machine-readable diagnostics use `python3 scripts/check_foundation.py --json`; `--ready` adds discovery checks. Foundation success does not certify an application's behavior, deployment or tenant signals.
-
-GitHub template generation copies files. Configure the new repository’s settings and adopt later updates separately. Adopt upgrades through reviewed PRs and retain project-specific choices. See [versioning and migration](docs/versioning.md), [delivery](docs/delivery.md) and [service inventory](docs/services.md).
-
-## Licensing
-
-The template is MIT-licensed by Vishruth Harithsa. Bundled Ian Xiaohei Illustrations retains its own [MIT license](skills/ian-xiaohei-illustrations/LICENSE) and [attribution/provenance](skills/ian-xiaohei-illustrations/NOTICE.md). Example PNGs are linked upstream rather than redistributed.
-
-A generated application's license is a separate `needs-user-input` decision. Preserve the template and third-party copyright/license notices for inherited material; when selecting the app's license, retain those notices (for example under `LICENSES/`) and document the app's chosen terms separately. Copying the template does not record an approved license choice for new application code.
-
-[GitHub template documentation](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-template-repository)
+Template version: **1.20.0**

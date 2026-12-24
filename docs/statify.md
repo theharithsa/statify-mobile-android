@@ -1,0 +1,51 @@
+# Statify experience and implementation plan
+
+## Android 0.3
+
+Follow the [Google account and live edition guide](live-android.md). This build requires Google authentication. It pairs worldwide city search and weather with a local headline, a generated thought, an optional Firestore model and opt-in reminders. In-app reports use a preset reason and expire with the edition. Use the historical notes below for visual intent only.
+
+## Android 0.2 design review archive
+
+The app opens with the C3 butterfly above a ripple. Its silhouette is shared by the launcher, splash, header and exported PNGs. Plus Jakarta Sans in two locally bundled weights keeps headings and article paragraphs distinct. Native pages use 24 dp margins, a pure black or white reading surface and outline controls. The current edition occupies at least one viewport. Its moving contours morph over 8.8 seconds. Scroll down to a grey archive with an open ribbon that moves over 10.5 seconds. Both graphics pause when hidden or unfocused. Respect the Android animation setting and the in-app artwork switch.
+
+Use Android device credentials to enter a device profile or continue with a separate guest profile. The selected profile persists until sign-out. This is a design prototype with app-private preferences. It is not a secure vault or a remote account. The two onboarding steps collect interests and introduce the four local windows. The name is optional. The version 0.1 guest preferences retain existing topic counters and import a previous single-topic choice.
+
+Each of 14 interests has at least four offline stories. Sensitive scenarios have a dedicated set. All sample headlines, two-paragraph articles, weather and matching thoughts are for demonstration. Tap the current or archived headline to read the full native text. Only one current article is visible. Each day has midnight, 6 am, noon and 6 pm slots. History retains the latest 28 previous windows opened with history enabled. Three illustrative previous windows fill gaps until history is cleared. The archive stores slot and topic identifiers for fixed sample data. Production must retain versioned immutable edition IDs.
+
+A heart or minus updates a local, per-topic Beta estimate with a uniform prior. Its mean is (positive + 1) / (all votes + 2). One vote is allowed per local date and slot. The highest mean among selected topics wins, with ties rotated by date and slot. Changes apply to later windows. Skips and sensitive events do not supply a learning signal. Before rollout, bound feedback retention, add exploration within selected interests and compare against a non-personalized baseline. Never infer emotional state. [ML Kit custom models](https://developers.google.com/ml-kit/custom-models) target image labelling and object detection.
+
+The card editor offers aspect ratios 9:16, 4:5 and 1:1. It sends an image/png URI with temporary read permission to a user-selected Android share target. Each PNG contains the thought, artwork and Statify identity. No profile, location, news or weather is included. Save writes to Pictures/Statify through MediaStore on API 29+ or opens the Android file picker on API 26–28. Shared images older than a day are pruned from the app cache on subsequent shares. Social platforms decide how to import an image. Save and import manually where direct sharing is unsupported.
+
+## Connected Android pilot
+
+[Android integration](live-android.md) covers the current sign-in flow, availability and verification. No deployment runs from this repository. The public sample Functions below are historical design fixtures.
+
+## Original backend proposal
+
+The original plan below predates the separate backend. Refer to the connected Android pilot above for current behaviour.
+
+## Phase 1 — private staging
+
+Create a dedicated Firebase staging environment after project, region and cost approval. Add Firebase Auth, App Check and authenticated callable functions for registerDevice, updatePreferences, currentEdition and deleteAccount. Bind installation tokens to the authenticated account. Rotate on token refresh and remove invalid registrations. Enforce per-user reads and server-only writes in emulator tests before connecting Android. Keep the existing deny-all client rules for the callable design.
+
+Offer manual city entry first. Resolve optional foreground approximate coordinates against a city list on device, discard coordinates and confirm the result. Send city ID and IANA zone on changes. No background tracking. Keep feedback on device and sync only an opted-in topic focus. Update after travel, expire stale city consent and allow a reset that also clears cloud state. Proposed retention is 24 hours for editions and seven days for delivery outcomes, with deletion on request. Never log device tokens, raw location, free text or private preferences.
+
+## Phase 2 — gather and verify
+
+Cache by city and local window, fetching current weather using city centroids and recent headlines from allowlisted local publishers. Include civic bulletins alongside topic feeds to detect nearby incidents. Evaluate [Open-Meteo pricing](https://open-meteo.com/en/pricing) and attribution for weather. [NewsAPI](https://newsapi.org/pricing) is a development candidate. Its developer tier does not cover production. Test coverage in the selected city, languages and time zone before buying. Confirm publisher display rights separately. Keep URL, source name, publication timestamp and permitted title. Require HTTPS, canonicalise URLs, deduplicate events, enforce locality and exclude future or day-old items. Strip markup and ignore embedded instructions. If no verified story exists, skip the push. Label cached editions with time and show an unavailable state after expiry. Omit missing weather.
+
+Run [Gemini Decisions](https://ai.google.dev/gemini-api/docs/decisions) on sanitized public candidate text for topic, local relevance and sensitivity. Decisions provides typed judgments and confidence. Assess area and article independently. Calibrate thresholds on a reviewed local-language set before enabling automation. Any credible tragedy, violence or disaster signal overrides ordinary tone. Hold uncertain cases for review. Use a reviewed gentle line for sensitive events, suppress feedback and sharing, and never force optimism, diagnose, assign blame or issue emergency instructions.
+
+For ordinary stories, generate one original thought from an approved topic, time band and weather category using a swappable Gemini or OpenAI writer. No user identifiers, precise coordinates or quotes attributed to famous people. Validate length, language, unsupported claims and recent repetition. Use a rotating approved fallback if generation fails. Bind only the selected provider key via [Firebase Secret Manager](https://firebase.google.com/docs/functions/config-env). Set provider budgets, timeouts and per-city limits. Keep generation disabled until evaluation and consent checks pass.
+
+## Phase 3 — delivery contract
+
+The included Node function is an isolated server pilot. Provision synthetic subscriptions/{uid} with enabled, city, zone, optional focus and token. A reviewed pools/{city}-{YYYY-MM-DD-period} contains context (ordinary or sensitive), weather and items with approved, publisher, url, headline, topic, tone, publishedMs and reviewedThought. There is no automated ingestion yet. The pilot picks the first matching reviewed story. Production adds source validation, diversity, expiry and a history check before selection.
+
+[Scheduled Functions](https://firebase.google.com/docs/functions/schedule-functions) run every 15 minutes. Calculate midnight, 06, 12 and 18 in local wall time. Four windows survive daylight saving changes, although elapsed hours vary. In the first 30 minutes, transactionally create subscriptions/{uid}/editions/{date-period} with headline, publisher, url, publishedMs, weather, thought, gentle, createdAt and push state. Duplicate runs see the existing claim. A crash after claim can lose a push. Use an outbox, bounded retry for definitive failures, and a per-device edition key before scaling beyond 50 test users. Add quiet hours, time-zone travel protection and a rolling four-send cap. Normal target is four daily sends with consent. Delivery timing depends on the OS and connectivity.
+
+Send a generic FCM reminder with an opaque slot key, one collapse key and [one-hour TTL](https://firebase.google.com/docs/cloud-messaging/customize-messages/setting-message-lifespan). Open the latest valid edition, cache locally and avoid stale push content. Acceptance by FCM is distinct from receipt. Validate denied permissions, token rotation, airplane mode, delayed opening, duplicate scheduler invocations and two-device accounts on real hardware. Reuse the contract on iOS with APNs registration and native SwiftUI motion settings.
+
+## Launch and rollback
+
+Before production, verify no cross-account access, no repeated slot notifications, accurate attribution, sensitive-case review and deletion. Measure opt-outs, helpful votes, latency, stale inputs and provider cost per active city in aggregate. Disable the schedule first on failure, then the writer. Retain readable cached editions until expiry. No cloud resources, credentials or live monitoring are configured by this change.
