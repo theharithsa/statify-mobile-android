@@ -3,6 +3,7 @@ package com.statify.app;
 import android.app.Activity;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
+import com.google.android.gms.tasks.TaskCompletionSource;
 import java.time.*;
 import java.util.*;
 
@@ -11,6 +12,9 @@ final class OfflineClient extends LiveClient {
     final List<String> events = new ArrayList<>();
     boolean cancelled, noStory, sensitive, archiveCapture, unregistered, returning, failReport, failEdition;
     Map<String,Object> report;
+    TaskCompletionSource<Map<String,Object>> pending;
+    String newsStatus;
+    static final String REFLECTION = "A pause can be a place to start.";
 
     OfflineClient(StatifyApp context) { super(context); }
     @Override void resume() {}
@@ -51,8 +55,18 @@ final class OfflineClient extends LiveClient {
                 }
                 reply.put("cities", Collections.singletonList(record)); break;
             case "currentEdition":
+                if (pending != null) return pending.getTask();
                 if (failEdition) return Tasks.forException(new java.io.IOException("Offline"));
-                reply.put("edition", noStory ? null : edition(sensitive)); break;
+                reply.put("edition", noStory ? null : edition(sensitive));
+                if (newsStatus != null) {
+                    Map<String,Object> reflection = edition(sensitive);
+                    reflection.keySet().retainAll(Arrays.asList("localDate", "slot", "editionId", "city",
+                            "country", "zone", "expiresMs", "sensitive"));
+                    reflection.put("thought", REFLECTION);
+                    reply.put("reflection", reflection);
+                    reply.put("newsStatus", newsStatus);
+                }
+                break;
             case "reportEdition":
                 if (failReport) return Tasks.forException(new java.io.IOException("Offline"));
                 report = new HashMap<>(body);reply.put("accepted", true);break;

@@ -170,6 +170,10 @@
         "app/src/main/java/com/statify/app/Orbit.java",
         "app/src/main/java/com/statify/app/LiveClient.java",
         "app/src/main/java/com/statify/app/LiveState.java",
+        "app/src/main/java/com/statify/app/LiveEdition.java",
+        "app/src/main/java/com/statify/app/EditionThought.java",
+        "app/src/main/java/com/statify/app/EditionResult.java",
+        "app/src/main/java/com/statify/app/LocalThought.java",
         "app/src/main/java/com/statify/app/EditionMessagingService.java",
         "app/src/main/java/com/statify/app/GoogleLogin.java",
         "app/src/main/java/com/statify/app/CityLocator.java",
@@ -188,7 +192,7 @@
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "6b0ffaf4fdee345a67ab9c12ec31adccafb0ef5f"
+      "lastReviewedRevision": "ce3c12997f582d9f56153f86e78b340078907de2"
     },
     {
       "id": "functions",

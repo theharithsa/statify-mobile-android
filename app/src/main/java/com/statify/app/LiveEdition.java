@@ -8,13 +8,11 @@ import java.time.*;
 import java.util.*;
 
 /** Only verified display fields are cached, scoped to the signed-in local profile. */
-final class LiveEdition {
+final class LiveEdition extends EditionThought {
     static final String CACHE = "edition.cached.";
-    final String publisher, url, weather, id, city, country;
+    final String publisher, url, weather;
     final boolean regional, general;
-    final ZoneId zone;
-    final long publishedMs, expiresMs, window;
-    final boolean sensitive;
+    final long publishedMs;
     final Edition.Story story;
     final String json;
 
@@ -23,49 +21,26 @@ final class LiveEdition {
         return EditionBook.window(local.toLocalDate(), Edition.slot(local.getHour()));
     }
 
-    private static String text(JSONObject object, String key, int limit) throws JSONException {
-        Object value = object.get(key);
-        if (!(value instanceof String) || ((String)value).trim().isEmpty() ||
-                ((String)value).length() > limit) throw new JSONException("Invalid edition field");
-        return (String)value;
-    }
-
-    private static long integer(JSONObject object, String key) throws JSONException {
-        Object value = object.get(key);
-        if (!(value instanceof Number) || ((Number)value).longValue() != ((Number)value).doubleValue())
-            throw new JSONException("Invalid edition number");
-        return ((Number)value).longValue();
-    }
-
     LiveEdition(JSONObject data, long expectedWindow) throws JSONException {
-        int slot = Math.toIntExact(integer(data, "slot"));
-        String date = text(data, "localDate", 10);
-        window = EditionBook.window(LocalDate.parse(date), slot);
-        id = text(data, "editionId", 12);
-        city = text(data, "city", 128);
-        country = text(data, "country", 2);
-        zone = ZoneId.of(text(data, "zone", 80));
-        regional = "region".equals(data.optString("scope"));
-        general = "city-general".equals(data.optString("scope"));
-        if (slot < 0 || slot > 3 || !id.equals(date + "-" + slot) || window != expectedWindow)
-            throw new JSONException("Wrong edition window");
-        expiresMs = integer(data, "expiresMs");
+        super(data, expectedWindow);
+        String scope = data.optString("scope", "city");
+        regional = "region".equals(scope);
+        general = "city-general".equals(scope);
+        if (!regional && !general && !"city".equals(scope)) throw new JSONException("Unknown coverage");
         publishedMs = integer(data, "publishedMs");
-        if (expiresMs <= System.currentTimeMillis() || publishedMs <= 0 || publishedMs >= expiresMs)
+        if (publishedMs <= 0 || publishedMs >= expiresMs)
             throw new JSONException("Expired edition");
         publisher = text(data, "publisher", 100);
         url = text(data, "url", 2048);
         URI link = URI.create(url);
         if (!"https".equalsIgnoreCase(link.getScheme()) || link.getHost() == null ||
                 link.getUserInfo() != null || link.getPort() != -1) throw new JSONException("Invalid link");
-        if (!(data.get("sensitive") instanceof Boolean)) throw new JSONException("Missing sensitivity");
-        sensitive = data.getBoolean("sensitive");
         String topic = text(data, "topic", 32);
         int index = -1;
         for (int i = 0; i < Edition.topics.length; i++)
             if (topic.equalsIgnoreCase(Edition.topics[i])) index = i;
         if (index < 0) throw new JSONException("Unknown topic");
-        story = new Edition.Story(index, text(data, "headline", 220), text(data, "thought", 320));
+        story = new Edition.Story(index, text(data, "headline", 220), thought);
         JSONObject saved = new JSONObject().put("localDate", date).put("slot", slot).put("editionId", id)
                 .put("topic", topic).put("headline", story.headline).put("thought", story.thought)
                 .put("sensitive", sensitive).put("publishedMs", publishedMs).put("expiresMs", expiresMs)
@@ -101,7 +76,10 @@ final class LiveEdition {
         String saved = prefs.getString(key, null);
         if (saved == null) return null;
         try {
-            if (prefs.getBoolean("remember", true)) return new LiveEdition(new JSONObject(saved), window);
+            if (prefs.getBoolean("remember", true)) {
+                LiveEdition edition = new LiveEdition(new JSONObject(saved), window);
+                if (edition.matches(City.restore(prefs))) return edition;
+            }
         } catch (JSONException | RuntimeException ignored) { /* Discard corrupt or expired records. */ }
         prefs.edit().remove(key).apply();
         return null;

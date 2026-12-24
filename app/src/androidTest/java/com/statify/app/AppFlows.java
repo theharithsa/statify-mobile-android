@@ -27,6 +27,7 @@ public class AppFlows {
         client=(OfflineClient)LiveClient.get(app);
         client.prefs.edit().clear().commit();
         client.cancelled=client.noStory=client.sensitive=client.archiveCapture=client.unregistered=false;
+        client.pending=null;client.newsStatus=null;
         client.events.clear();client.report=null;client.returning=client.failReport=client.failEdition=false;
         screen=ActivityScenario.launch(MainActivity.class);
     }
@@ -107,9 +108,19 @@ public class AppFlows {
         assertNull(City.restore(client.prefs));
         screen.onActivity(a->assertNull(find(a.body,"What moves you?")));
     }
+    private void localThoughtOnly(){
+        screen.onActivity(a->{
+            assertNotNull(find(a.body,LocalThought.forWindow(a.currentWindow(),client.thoughtStyle())));
+            assertNull(find(a.body,"Share thought"));
+            assertNull(find(a.body,"Helpful"));
+            assertNull(find(a.body,"Report a story or thought"));
+            assertNull(find(a.body,"A new walking trail winds beneath Cubbon Park’s rain trees"));
+        });
+    }
+
     @Test public void recoverOffline(){
-        client.failEdition=true;begin();see("Couldn’t refresh this edition");
-        screen.onActivity(a->assertNull(find(a.body,"Share thought")));
+        client.failEdition=true;begin();see("Couldn’t refresh local news");
+        localThoughtOnly();
         client.failEdition=false;tap("Try again");see("Share thought");
         see("A new walking trail winds beneath Cubbon Park’s rain trees");
         assertTrue(client.active());assertTrue(client.sync());
@@ -120,7 +131,48 @@ public class AppFlows {
     }
     @Test public void noContentDoesNotDisplayFixtures(){
         client.noStory=true;begin();see("No verified story yet");see("Try again");
-        screen.onActivity(a->assertNull(find(a.body,"Share thought")));
+        localThoughtOnly();
+        screen.recreate();see("No verified story yet");localThoughtOnly();
+        client.noStory=false;tap("Try again");see("A new walking trail winds beneath Cubbon Park’s rain trees");
+    }
+    @Test public void slowNewsNeverHidesTheThought(){
+        client.pending=new com.google.android.gms.tasks.TaskCompletionSource<>();
+        begin();see("Checking local news…");localThoughtOnly();
+        client.pending.setResult(java.util.Collections.singletonMap("edition",null));
+        see("No verified story yet");localThoughtOnly();
+    }
+    @Test public void standaloneReflectionHasNoFeedbackHistoryOrTraining(){
+        client.noStory=true;client.newsStatus="quiet";
+        topics();tap("Nature");tap("Continue with my interests");tap("Learn from my activity");
+        tap("See my edition");see(OfflineClient.REFLECTION);see("Share thought");see("No verified story yet");
+        screen.onActivity(a->{
+            assertNull(find(a.body,"Helpful"));assertNull(find(a.body,"Report a story or thought"));
+            assertFalse(client.prefs.contains(LiveEdition.CACHE+a.currentWindow()));
+            assertTrue(client.events.isEmpty());
+        });
+        client.sensitive=true;client.newsStatus="unavailable";tap("Try again");
+        see("Couldn’t refresh local news");see(OfflineClient.REFLECTION);
+        screen.onActivity(a->{
+            assertNull(find(a.body,"Share thought"));assertTrue(client.events.isEmpty());
+        });
+        client.sensitive=client.noStory=false;client.newsStatus=null;
+        tap("Try again");see("A new walking trail winds beneath Cubbon Park’s rain trees");see("Helpful");
+    }
+    @Test public void currentCacheSurvivesOutageButExpiredAndOtherCityCopiesAreDiscarded() throws Exception {
+        begin();see("Helpful");screen.close();client.failEdition=true;
+        screen=ActivityScenario.launch(MainActivity.class);see("Saved copy  ·  Tap to retry");
+        see("A new walking trail winds beneath Cubbon Park’s rain trees");
+        tap("Saved copy  ·  Tap to retry");see("Saved copy  ·  Tap to retry");see("Helpful");
+        for (String field:new String[]{"expiresMs","city"}) {
+            screen.close();
+            long window=LiveEdition.now(java.time.ZoneId.of("Asia/Kolkata"));
+            String key=LiveEdition.CACHE+window;
+            org.json.JSONObject invalid=new org.json.JSONObject(client.edition(false));
+            invalid.put(field,field.equals("city")?"London":1L);
+            client.prefs.edit().putString(key,invalid.toString()).commit();
+            screen=ActivityScenario.launch(MainActivity.class);see("Couldn’t refresh local news");
+            localThoughtOnly();assertFalse(client.prefs.contains(key));
+        }
     }
     @Test public void sensitiveEditionSuppressesFeedbackAndShare(){
         client.sensitive=true;begin();see("Take the long way if it gives you room to think.");

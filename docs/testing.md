@@ -1,5 +1,17 @@
 # Foundation checks
 
+## Android news and thought recovery
+
+Use the [Android prerequisites](../README.md#run-locally). Run the following on a clean checkout without Google services configuration.
+
+```sh
+./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:bundleRelease :app:lintRelease
+```
+
+`LocalThoughtTest` covers rotation across dates, time zones, slots and writing styles. `EditionResultTest` covers legacy and new response shapes, sensitivity, regional sources and rejected metadata. On an isolated disposable emulator, run `./gradlew :app:connectedDebugAndroidTest`. The offline runner resets the test account. Its `AppFlows` cases cover a pending request, empty coverage, a standalone reflection, no feedback or training, offline recovery, a valid cached story and invalidated copies. Check the [installed Play build](live-android.md#verify-a-play-installation) separately.
+
+## Repository checks
+
 Use the [supported Python version](../pyproject.toml) and a POSIX shell (Git Bash or WSL on Windows). The foundation scripts use the standard library. CI checks the minimum and latest stable Python on Windows and Linux, and runs pinned Ruff and actionlint.
 Git is needed for revision diagnostics and their tests. The required `foundation`
 check aggregates Linux and Windows jobs; both must pass. Each job runs with

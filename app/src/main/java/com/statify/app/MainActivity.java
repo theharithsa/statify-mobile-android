@@ -100,6 +100,7 @@ public class MainActivity extends Surface {
     @Override protected void onStart(){
         super.onStart();live.listen(this::liveChanged);
         if(live.client.active())live.client.flush();
+        if(HOME.equals(page))live.returning();
         if(HOME.equals(page)&&prefs.getBoolean("automatic",false)&&permitted()&&!locatedOnce)locate(true);
     }
     @Override protected void onStop(){
@@ -125,12 +126,16 @@ public class MainActivity extends Surface {
         clock.removeCallbacks(tick);
         ZonedDateTime now=ZonedDateTime.now(zone());
         ZonedDateTime next=now.toLocalDate().atStartOfDay().plusHours(6L*(slot(now.getHour())+1)).atZone(zone());
-        clock.postDelayed(tick,Math.max(100,Duration.between(now,next).toMillis()+100));
+        long delay=Duration.between(now,next).toMillis();
+        EditionThought shown=live.current!=null?live.current:live.reflection;
+        if(HOME.equals(page)&&shown!=null)delay=Math.min(delay,shown.expiresMs-now.toInstant().toEpochMilli());
+        clock.postDelayed(tick,Math.max(100,delay+100));
     }
     @Override protected void onResume(){
         super.onResume();
         if(READER.equals(page)&&article!=null&&article.live.expiresMs<=System.currentTimeMillis())back();
-        if(ALERTS.equals(page)||(HOME.equals(page)&&shownWindow!=currentWindow()))draw(0);
+        if(ALERTS.equals(page)||(HOME.equals(page)&&
+                (shownWindow!=currentWindow()||live.needsRefresh(currentWindow()))))draw(0);
         schedule();
     }
     @Override protected void onPause(){clock.removeCallbacks(tick);super.onPause();}
@@ -169,7 +174,7 @@ public class MainActivity extends Surface {
             }
         }
         if(!live.message.isEmpty()&&!WELCOME.equals(page))label(live.message,15,MUTED,16);
-        if(live.busy&&!WELCOME.equals(page)){
+        if(live.busy&&!WELCOME.equals(page)&&!HOME.equals(page)){
             space();artwork(1,120,true);center("One moment…",18,MUTED,12);space();
         }else switch(page){
             case WELCOME:welcome();break;
@@ -188,12 +193,14 @@ public class MainActivity extends Surface {
             default:throw new IllegalStateException(page);
         }
         mount(direction,HOME.equals(page)?homeOffset:0);
+        if(HOME.equals(page)&&getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+            schedule();
     }
     void welcome(){
         mark(row(22),33);
         space();artwork(1,Math.max(200,Math.min(310,height()/3)),false);space();
         rise(label("A moment\njust for you.",44,INK,12),50);
-        label("One local story and a thought to take with you, four times a day.",18,MUTED,14);
+        label("A thought every six hours, alongside one local story when it’s ready.",18,MUTED,14);
         space();
         if(!live.message.isEmpty())label(live.message,15,MUTED,14);
         if(live.busy)center("Signing in…",17,MUTED,24);
@@ -357,13 +364,12 @@ public class MainActivity extends Surface {
         }
         artwork(s,Math.min(255,Math.max(173,height()/3-45)),false);
         label(period[s]+" edition",14,MUTED,8);
+        EditionThought shown=remote!=null?remote:live.reflection;
+        String thought=shown==null?LocalThought.forWindow(shownWindow,live.client.thoughtStyle()):shown.thought;
+        TextView quote=label(thought,34,INK,10);rise(quote,65);
         if(entry==null){
-            label(live.loading?"Finding your edition…":live.failed?"Couldn’t refresh this edition":"No verified story yet",30,INK,12);
-            label(live.loading?"Checking "+confirmed.city+" for a local story.":live.failed?
-                    "Check your connection and try again.":"We’ll wait for a reliable local update.",16,MUTED,13);
-            if(!live.loading)button("Try again",false,22,live::retry);
+            reflectionNews(shown);
         }else{
-            TextView quote=label(entry.story.thought,34,INK,10);rise(quote,65);
             quote.post(()->{
                 if(quote.isShown()&&HOME.equals(page)&&entry.live.eligible()&&
                         quote.getGlobalVisibleRect(new android.graphics.Rect()))
@@ -380,7 +386,8 @@ public class MainActivity extends Surface {
             divider(entry.sensitive()?28:13);
             headline(entry);
             if(live.failed){
-                TextView cached=label("Saved copy  ·  Tap to retry",14,MUTED,12);click(cached,live::retry);
+                TextView cached=label("Saved copy  ·  Tap to retry",14,MUTED,12);
+                cached.setMinHeight(dp(48));click(cached,live::retry);
             }
         }
         LinearLayout end=row(21);flex(end,type("Next edition at "+new String[]{"6 am","noon","6 pm","midnight"}[s],14,MUTED,false));
@@ -411,6 +418,22 @@ public class MainActivity extends Surface {
         root.addView(panel,-1,-2);
         historyIndex=Math.min(historyIndex,past.size()-1);
         history(panel,past,0);
+    }
+    void reflectionNews(EditionThought reflection){
+        // A server safety decision is required to share. No standalone thought
+        // has a story ID for feedback, learning, reporting or notification tests.
+        if(reflection!=null&&!reflection.sensitive){
+            LinearLayout actions=row(0);actions.setPadding(dp(12),dp(8),dp(12),0);
+            flex(actions,new View(this));
+            icon(actions,"Share thought",Glyph.SHARE,()->{
+                if(reflection!=live.reflection||live.needsRefresh(currentWindow())){draw(0);return;}
+                ThoughtShare.open(this,reflection.thought,reflection.slot,dark,null);
+            });
+        }
+        divider(18);
+        label(live.loading?"Checking local news…":live.failed?"Couldn’t refresh local news":"No verified story yet",
+                16,MUTED,18);
+        if(!live.loading)button("Try again",false,14,live::retry);
     }
     void history(LinearLayout panel,List<EditionBook.Entry> entries,int direction){
         LinearLayout main=body;
@@ -583,7 +606,7 @@ public class MainActivity extends Surface {
         option(ALERTS,live.client.notifications()?"On":"Off",()->open(ALERTS));
         option(PRIVACY,"",()->open(PRIVACY));
         option("Privacy & account deletion","",()->openSource(POLICY));
-        option("Report a story or thought","",()->openReport(live.current));
+        if(live.current!=null)option("Report a story or thought","",()->openReport(live.current));
         option("Contact Statify","",()->openSource(POLICY+"#contact"));
         option("News by The GDELT Project","",()->openSource("https://www.gdeltproject.org/"));
         option("City data by GeoNames · CC BY 4.0","",()->openSource("https://www.geonames.org/"));
@@ -614,7 +637,7 @@ public class MainActivity extends Surface {
         reminders();
         option("Android notifications",EditionMessagingService.permitted(this)?"Allowed":"Off",this::systemNotifications);
         button("Save reminders",true,24,this::save);
-        if(live.client.notifications()&&live.reminders&&EditionMessagingService.permitted(this)){
+        if(live.current!=null&&live.client.notifications()&&live.reminders&&EditionMessagingService.permitted(this)){
             button("Send test notification",false,14,live::testPush);
             label("One test per edition, only if a reminder hasn’t been sent.",14,MUTED,12);
         }

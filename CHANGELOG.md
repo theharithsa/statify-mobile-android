@@ -2,6 +2,10 @@
 
 The current template version and migration history are recorded in [docs/template-changelog.md](docs/template-changelog.md). Generated applications may use this root file for their own releases; keep template provenance separate.
 
+## Android 0.3.1 candidate · build 4
+
+Today shows a time-appropriate thought while news loads, when there is no verified story and when the service is unreachable. The app accepts standalone reflections, keeps valid stories during temporary outages and discards expired or mismatched copies. You can retry news without losing the thought.
+
 ## Android 0.3.0 candidate
 
 The Play package is `com.theharithsa.statify`. An explicit Play build verifies the Firebase client and web OAuth configuration before bundling.

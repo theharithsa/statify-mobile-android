@@ -8,7 +8,7 @@ import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseAuthUserCollisionException;
 import com.google.firebase.functions.FirebaseFunctionsException;
-import org.json.JSONObject;
+import android.os.SystemClock;
 import java.util.*;
 
 /** Session-bound state survives activity recreation. No Activity is stored here. */
@@ -23,6 +23,8 @@ public final class LiveState extends ViewModel {
     enum Destination { HOME, WELCOME, CITY, REVIEW, TOPICS, SETUP }
     Destination destination;
     LiveEdition current, reportTarget;
+    EditionThought reflection;
+    private long lastCheck;
     String reportReason = "";
     boolean reported;
     private Runnable listener;
@@ -71,6 +73,8 @@ public final class LiveState extends ViewModel {
         generation++;
         requested = -1;
         current = null;
+        reflection = null;
+        lastCheck = 0;
         chooseReport(null);
         loading = failed = false;
     }
@@ -249,38 +253,54 @@ public final class LiveState extends ViewModel {
                 });
     }
 
+    private boolean valid(EditionThought item, City city, long window) {
+        return item.window == window && item.matches(city) && item.expiresMs > System.currentTimeMillis();
+    }
+
+    boolean needsRefresh(long window) {
+        City city = City.restore(prefs);
+        return (current != null && !valid(current, city, window)) ||
+                (reflection != null && !valid(reflection, city, window));
+    }
+
+    void returning() {
+        // Check again on a later foreground visit. No background polls or new alarms.
+        if (!busy && !loading && (failed || current == null) && lastCheck != 0 &&
+                SystemClock.elapsedRealtime() - lastCheck >= (failed ? 60000L : 600000L)) retry();
+    }
+
     LiveEdition get(long window) {
-        if (current != null && (current.window != window || current.expiresMs <= System.currentTimeMillis()))
-            current = null;
         if (!client.active()) return null;
-        if (requested == window) return current;
+        if (needsRefresh(window)) clear();
+        if (requested == window || busy) return current;
         requested = window;
-        current = LiveEdition.cached(prefs, window);
+        if (current == null && reflection == null) current = LiveEdition.cached(prefs, window);
         loading = true;
         failed = false;
         int request = ++generation;
         client.currentEdition().addOnCompleteListener(task -> {
             if (request != generation || !client.active()) return;
             loading = false;
+            lastCheck = SystemClock.elapsedRealtime();
             if (!task.isSuccessful()) failed = true;
             else {
                 try {
-                    Object value = task.getResult().get("edition");
-                    if (value == null) {
-                        current = null;
-                        prefs.edit().remove(LiveEdition.CACHE + window).apply();
-                    } else {
-                        LiveEdition next = new LiveEdition(new JSONObject((Map<?,?>)value), window);
-                        City saved = City.restore(prefs);
-                        if (saved == null || !saved.city.equals(next.city) || !saved.country.equals(next.country))
-                            throw new IllegalArgumentException("City changed");
-                        current = next;
+                    EditionResult result = new EditionResult(task.getResult(), City.restore(prefs), window);
+                    // A sensitivity hold supersedes any cached copy. A transient
+                    // outage alone should not erase a valid edition.
+                    if (result.edition != null) {
+                        current = result.edition;
+                        reflection = null;
                         current.cache(prefs);
+                    } else if (!result.retryable || current == null ||
+                            (result.reflection != null && result.reflection.sensitive)) {
+                        current = null;
+                        if (result.reflection != null || !result.retryable) reflection = result.reflection;
+                        prefs.edit().remove(LiveEdition.CACHE + window).apply();
                     }
-                } catch (Exception invalid) {
-                    current = null;
+                    failed = result.retryable;
+                } catch (org.json.JSONException | RuntimeException invalid) {
                     failed = true;
-                    prefs.edit().remove(LiveEdition.CACHE + window).apply();
                 }
             }
             changed();
@@ -326,6 +346,13 @@ public final class LiveState extends ViewModel {
         });
     }
 
-    void refresh() { if (!busy) clear(); }
-    void retry() { refresh(); changed(); }
+    void refresh() {
+        if (!busy && !loading) requested = -1;
+    }
+
+    void retry() {
+        if (busy || loading) return;
+        refresh();
+        changed();
+    }
 }
