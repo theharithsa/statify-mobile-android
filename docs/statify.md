@@ -2,7 +2,9 @@
 
 ## Android 0.3
 
-Follow the [Google account and live edition guide](live-android.md). This build requires Google authentication. It pairs worldwide city search and weather with a thought, an optional verified headline, an optional Firestore model and opt-in reminders. From 0.3.1 a thought appears immediately after setup. From 0.3.2 a nearby story identifies its own city and estimated distance on Today, in the article and in history. The reader’s city still determines the weather and six-hour window. [Reading an edition](live-android.md#read-an-edition) explains how the app handles missing news and offline use. In-app reports use a preset reason and expire with the edition. Use the historical notes below for visual intent only.
+Follow the [Google account and live edition guide](live-android.md). This build requires Google authentication. It pairs worldwide city search and weather with a thought, an optional verified story, an optional Firestore model and opt-in reminders. From 0.3.1 a thought appears immediately after setup. From 0.3.2 a nearby story identifies its own city and estimated distance on Today, in the article and in history. The reader’s city still determines the weather and six-hour window. [Reading an edition](live-android.md#read-an-edition) explains how the app handles missing news and offline use. In-app reports use a preset reason and expire with the edition. Use the historical notes below for visual intent only.
+
+In 0.3.3, opening a headline keeps the reader inside Statify. The [native reading page](live-android.md#read-inside-statify) presents an original, source-based AI-assisted brief with publisher credit, selectable paragraphs, the thought and reporting controls. The top bar contracts from 68 dp to 48 dp as content moves. Navigation remains reachable, and closing the reader restores the previous scroll position.
 
 ## Android 0.2 design review archive
 

@@ -6,6 +6,8 @@ import android.content.res.*;
 import android.graphics.*;
 import android.graphics.drawable.*;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.*;
 import android.view.animation.PathInterpolator;
 import android.widget.*;
@@ -16,7 +18,8 @@ abstract class Surface extends androidx.activity.ComponentActivity {
     int PAPER,INK,MUTED,SOFT,GRAY;
     boolean dark;
     SharedPreferences prefs;
-    FrameLayout stage;
+    FrameLayout stage, content;
+    PinnedNavigation navigation;
     ScrollView scroll;
     LinearLayout body;
     Typeface display, regular;
@@ -59,6 +62,8 @@ abstract class Surface extends androidx.activity.ComponentActivity {
 
     void begin(){
         palette();
+        content=new FrameLayout(this);
+        navigation=null;
         scroll=new ScrollView(this);
         scroll.setBackgroundColor(PAPER);
         scroll.setFillViewport(true);
@@ -67,6 +72,33 @@ abstract class Surface extends androidx.activity.ComponentActivity {
         body=column();
         body.setPadding(0,0,0,dp(22));
         scroll.addView(body);
+        content.addView(scroll);
+    }
+
+    LinearLayout pinHeader(String title,Runnable back){
+        boolean brand=back==null;
+        LinearLayout controls=new LinearLayout(this);
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+        controls.setPadding(dp(brand?21:8),0,dp(brand?12:18),0);
+        View heading;
+        TextView text;
+        if(brand){
+            LinearLayout logo=new LinearLayout(this);
+            logo.setGravity(Gravity.CENTER_VERTICAL);
+            text=mark(logo,31);
+            heading=logo;
+        }else{
+            icon(controls,"Back",Glyph.BACK,back);
+            text=type(title,21,INK,true);
+            heading=text;
+        }
+        text.setMaxLines(1);
+        text.setEllipsize(TextUtils.TruncateAt.END);
+        text.setGravity(Gravity.CENTER_VERTICAL);
+        text.setAutoSizeTextTypeUniformWithConfiguration(14,brand?27:21,1,TypedValue.COMPLEX_UNIT_SP);
+        controls.addView(heading,new LinearLayout.LayoutParams(0,-1,1));
+        navigation=new PinnedNavigation(this,controls,heading,brand);
+        return controls;
     }
 
     void mount(int direction,int offset){
@@ -76,9 +108,12 @@ abstract class Surface extends androidx.activity.ComponentActivity {
             previous.animate().cancel();
             previous.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         }
-        stage.addView(scroll);
-        ScrollView incoming=scroll;
-        if(offset>0)incoming.post(()->incoming.scrollTo(0,offset));
+        stage.addView(content);
+        FrameLayout incoming=content;
+        if(offset>0){
+            ScrollView host=scroll;
+            OneShotPreDrawListener.add(host,()->host.scrollTo(0,offset));
+        }
         if(previous==null)return;
         if(direction==0||!motion()){stage.removeView(previous);return;}
         previous.animate().translationX(-direction*dp(36)).alpha(.15f).setInterpolator(EASE)
@@ -161,10 +196,11 @@ abstract class Surface extends androidx.activity.ComponentActivity {
         v.setTranslationY(dp(16));v.setAlpha(0);
         v.animate().alpha(1).translationY(0).setDuration(405).setInterpolator(EASE).setStartDelay(delay);
     }
-    void mark(LinearLayout l,int size){
+    TextView mark(LinearLayout l,int size){
         l.addView(new Mark(this,INK),dp(size),dp(size));
         TextView word=type("Statify",size-4,INK,true);
         word.setLetterSpacing(-.058f);word.setPadding(dp(6),0,0,dp(2));flex(l,word);
+        return word;
     }
     void artwork(int s,int size,boolean ribbon){
         Orbit o=new Orbit(this,s,INK,ribbon);

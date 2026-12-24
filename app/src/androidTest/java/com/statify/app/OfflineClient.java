@@ -14,6 +14,12 @@ final class OfflineClient extends LiveClient {
     Map<String,Object> report;
     TaskCompletionSource<Map<String,Object>> pending;
     String newsStatus;
+    boolean noArticle, failArticle, embeddedArticle;
+    String articleStatus;
+    int articleRequests;
+    TaskCompletionSource<Map<String,Object>> pendingArticle;
+    private final long publishedMs = System.currentTimeMillis() - 900000;
+    static final String FIRST_PARAGRAPH = "The new trail gives walkers a shaded route away from the main road.";
     static final String REFLECTION = "A pause can be a place to start.";
 
     OfflineClient(StatifyApp context) { super(context); }
@@ -67,6 +73,19 @@ final class OfflineClient extends LiveClient {
                     reply.put("newsStatus", newsStatus);
                 }
                 break;
+            case "readArticle":
+                if (body.size() != 1 || !(body.get("editionId") instanceof String))
+                    throw new AssertionError("Only the requested edition ID may leave the phone");
+                articleRequests++;
+                if (pendingArticle != null) return pendingArticle.getTask();
+                if (failArticle) return Tasks.forException(new java.io.IOException("Offline"));
+                if (noArticle || articleStatus != null || archiveCapture) {
+                    reply.put("article", null);
+                    reply.put("status", articleStatus == null ? "unavailable" : articleStatus);
+                } else {
+                    reply.put("article", article());
+                }
+                break;
             case "reportEdition":
                 if (failReport) return Tasks.forException(new java.io.IOException("Offline"));
                 report = new HashMap<>(body);reply.put("accepted", true);break;
@@ -83,6 +102,15 @@ final class OfflineClient extends LiveClient {
         return Tasks.forResult(reply);
     }
 
+    private static Map<String,Object> article() {
+        Map<String,Object> article = new HashMap<>();
+        article.put("url", "https://news.example/garden");
+        article.put("paragraphs", Arrays.asList(FIRST_PARAGRAPH,
+                "Benches sit beneath the trees at the halfway point. A second path leads back to the entrance.",
+                "The route is open to pedestrians from dawn until dusk."));
+        return article;
+    }
+
     Map<String,Object> edition(boolean sensitive) {
         Map<String,Object> item = new HashMap<>();
         ZonedDateTime now = ZonedDateTime.now(ZoneId.of(prefs.getString("zone","Asia/Kolkata")));
@@ -97,7 +125,7 @@ final class OfflineClient extends LiveClient {
         item.put("headline", "A new walking trail winds beneath Cubbon Park’s rain trees");
         item.put("thought", "Take the long way if it gives you room to think.");
         item.put("publisher", "City Journal");item.put("url", "https://news.example/garden");
-        item.put("publishedMs", System.currentTimeMillis() - 900000);
+        item.put("publishedMs", publishedMs);
         item.put("expiresMs", System.currentTimeMillis() + 3600000);
         Map<String,Object> weather = new HashMap<>();
         weather.put("category", "mist");weather.put("temperatureC", 21);
@@ -108,6 +136,7 @@ final class OfflineClient extends LiveClient {
             item.put("distanceKm", 128);
             item.put("headline", "Mysuru opens a riverside trail");
         }
+        if (embeddedArticle && !archiveCapture) item.put("article", article());
         if (archiveCapture) {
             // Prior Android live capture, rendered offline solely for product screenshots.
             item.put("topic", "culture");

@@ -2,6 +2,12 @@
 
 The current template version and migration history are recorded in [docs/template-changelog.md](docs/template-changelog.md). Generated applications may use this root file for their own releases; keep template provenance separate.
 
+## Android 0.3.3 candidate · build 6
+
+Open a headline on Today or in History to read an original, AI-assisted Statify summary inside the app. The reader shows the publisher, publication time and edition thought. If the source cannot be verified, the thought stays visible and you can retry.
+
+The header shrinks as you scroll and expands at the top. Profile and Settings stay in reach on Today, and Back stays visible while reading. Returning from the reader restores your place.
+
 ## Android 0.3.2 candidate · build 5
 
 When local news is unavailable, the story card, article and history can show the nearest covered city and its approximate distance. Your selected city still sets the weather and edition times. Original publisher credits and the thought remain visible.
