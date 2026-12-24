@@ -5,6 +5,8 @@ import android.app.Application;
 public class StatifyApp extends Application {
     private LiveClient client;
 
+    Usage.Sink usageSink() { return new UsageSdk(this); }
+
     LiveClient createClient() { return new LiveClient(this); }
 
     synchronized LiveClient client() {
@@ -14,6 +16,7 @@ public class StatifyApp extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
+        client().restoreUsage();
         client().resume();
     }
 }

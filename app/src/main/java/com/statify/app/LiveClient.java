@@ -28,6 +28,8 @@ class LiveClient {
     private Task<?> tail = Tasks.forResult(null);
     private boolean historySending;
     final PauseHistory history;
+    final Usage usage;
+    private final SharedPreferences device;
 
     static LiveClient get(Context context) {
         return ((StatifyApp) context.getApplicationContext()).client();
@@ -37,6 +39,19 @@ class LiveClient {
         app = context;
         prefs = app.getSharedPreferences(STORE, Context.MODE_PRIVATE);
         history = new PauseHistory(prefs);
+        usage = new Usage(context.usageSink());
+        // Separate from account state. Signing out or deleting an account must
+        // never turn usage collection back on for this installation.
+        device = app.getSharedPreferences("statify-device", Context.MODE_PRIVATE);
+    }
+
+    void restoreUsage() {
+        usage.consent(device.getBoolean("usage", true));
+    }
+
+    void setUsage(boolean enabled) {
+        device.edit().putBoolean("usage", enabled).apply();
+        usage.consent(enabled);
     }
 
     boolean configured() {
@@ -66,6 +81,7 @@ class LiveClient {
         if (functions != null) return;
         if (!configured() || FirebaseApp.initializeApp(app) == null)
             throw new IllegalStateException("Google sign-in is unavailable in this build.");
+        usage.firebaseReady();
         CheckProvider.install();
         auth = FirebaseAuth.getInstance();
         functions = FirebaseFunctions.getInstance();
@@ -127,7 +143,8 @@ class LiveClient {
     }
 
     Task<Map<String,Object>> call(StatifyEndpoint endpoint, Map<String,Object> body) {
-        return functions.getHttpsCallableFromUrl(endpoint.url)
+        Usage.Span measured = usage.begin(Usage.Action.request(endpoint));
+        return measured.observe(functions.getHttpsCallableFromUrl(endpoint.url)
                 .withTimeout(endpoint == StatifyEndpoint.PAUSE_PRESENCE ? 10 : 120, TimeUnit.SECONDS).call(body)
                 .onSuccessTask(result -> {
                     if (!(result.getData() instanceof Map)) return failure("Invalid response.");
@@ -136,7 +153,7 @@ class LiveClient {
                         if (field.getKey() instanceof String) parsed.put((String) field.getKey(), field.getValue());
                     }
                     return Tasks.forResult(parsed);
-                });
+                }));
     }
 
     Task<Map<String,Object>> getProfile() {
@@ -339,6 +356,7 @@ class LiveClient {
     }
 
     synchronized void clearReader() {
+        if (prefs.contains("uid")) usage.endSession();
         // Finish the account boundary before showing sign-in, even on immediate process exit.
         boolean erased = prefs.edit().clear().commit();
         clearNoticesAndShares();

@@ -1,5 +1,37 @@
 # Foundation checks
 
+## Usage analytics checks
+
+Use a disposable emulator without accounts. Ordinary debug builds and the offline test runner send no measurements. Run the regular Android checks and confirm that `UsageTest` covers the fixed field list, private operation exclusions, coarse errors, repeated completion, withdrawal and cross-session callbacks. `AppFlows.deviceAnalyticsChoiceSurvivesRecreationAndSignOut` exercises the actual controls with an in-memory recorder. Recheck sign-in and both states under **Settings → Privacy & history**. A fresh installation starts on. Turn it off and verify no new events after recreation, sign-out or a subsequent account. Re-enabling must not replay earlier actions.
+
+Inspect the instrumented release manifest. Advertising ID permissions and automatic Firebase initialization should be absent. Automatic analytics collection, ad storage, ad targeting, advertising ID access and automatic screen events must stay disabled. Verify [provider behavior](live-android.md#usage-analytics) with a configured release before distribution.
+
+### Optional synthetic checks
+
+These two manual checks send test data to real services. They are excluded from normal builds. Use a newly created emulator only, select its serial explicitly and keep all logs and configuration outside Git. Each invocation requests one custom operation with fixed values. The service SDKs may also emit session metadata. Run only the authorized check.
+
+```sh
+export ANDROID_SERIAL=emulator-5592  # substitute the disposable emulator serial
+./gradlew -PstatifyApplicationId=com.theharithsa.statify.synthetic \
+  -PstatifySyntheticTelemetry=true \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.statify.app.SyntheticUsage \
+  connectedDebugAndroidTest
+```
+
+Check for `com.statify.mobile.synthetic_check` with synthetic environment, Android platform, `event.authority=client-observed`, `schema.version=1` and an OK outcome. Verify the `statify.synthetic_check` user action separately on the `synthetic_check` view. A green instrumentation test alone establishes only that the SDK path ran.
+
+For Google Analytics, use the ignored, matching `app/google-services.json`. The check installs the registered package on the selected emulator. Never use a personal or enrolled test device.
+
+```sh
+adb shell setprop debug.firebase.analytics.app com.theharithsa.statify
+trap 'adb shell setprop debug.firebase.analytics.app .none.' EXIT
+./gradlew -PstatifySyntheticAnalytics=true \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.statify.app.SyntheticUsage \
+  connectedDebugAndroidTest
+```
+
+Verify `statify_synthetic_check` in the intended stream’s DebugView. Record SDK dispatch, successful upload and destination read-back separately. Do not publish raw device logs. Use a fresh emulator for the next run.
+
 ## Android news and thought recovery
 
 Use the [Android prerequisites](../README.md#run-locally). Run the following on a clean checkout without Google services configuration.

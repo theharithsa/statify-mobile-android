@@ -1,0 +1,29 @@
+// Pin the plugin so CI and Play run the same instrumentation transformer.
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.dynatrace.tools.android:gradle-plugin:8.353.1.1007' }
+}
+plugins {
+    id 'com.android.application' version '9.1.1' apply false
+}
+apply plugin: 'com.dynatrace.instrumentation'
+
+dynatrace {
+    configurations {
+        statify {
+            // User consent gates SDK startup itself. Do not instrument the
+            // private editor, arbitrary URLs, location or crash messages.
+            autoStart.enabled false
+            userOptIn true
+            userActions.enabled false
+            lifecycle.enabled false
+            webRequests.enabled false
+            locationMonitoring false
+            crashReporting false
+            nativeCrashReporting false
+            anrReporting false
+            sessionReplay.enabled false
+            behavioralEvents.detectRageTaps false
+        }
+    }
+}
