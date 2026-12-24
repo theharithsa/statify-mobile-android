@@ -22,6 +22,10 @@ Before rollout, verify the Play signing certificate’s SHA-1 registration for G
 
 ## Internal testing snapshot
 
+**24 December 2026 · 0.3.4 candidate (7)**
+
+[Issue #14](https://github.com/theharithsa/statify-mobile-android/issues/14) covers the summary and direct publisher link. Run the [reader checks](testing.md#native-reader-and-navigation), then verify the signed bundle, Play installation, account recovery and publisher destination separately. Earlier builds used different reader formats.
+
 **24 December 2026 · 0.3.3 candidate (6)**
 
 [Issue #12](https://github.com/theharithsa/statify-mobile-android/issues/12) covers the native reader and compact navigation. Verify the [reader journeys](testing.md#native-reader-and-navigation), signed bundle, Play-installed version and account recovery for this candidate. The earlier record below applies only to build 3.
@@ -49,17 +53,19 @@ If sign-in fails, keep wider distribution on hold and leave enforcement enabled.
 
 Choose approximate foreground location or search manually. The city resolver rejects stale fixes, looks up nearby populated places on the phone and sends a city name and country for matching. It discards the coordinates. Confirm the result or correct it manually, particularly near borders. Automatic mode checks again while using the app. A closed app uses the last selected city. No background tracking. The public directory is adapted from [GeoNames cities500](https://download.geonames.org/export/dump/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rebuild the compact name, country, population and centre file with python3 scripts/prepare_city_centres.py cities500.zip and coordinate directory revisions with the backend.
 
-Interests and preferred thought style are optional. The service checks recent local headlines discovered through [GDELT](https://www.gdeltproject.org/) and additional publisher feeds. The reader credits the publisher and keeps the story inside Statify. Regional or general local matches are labelled. [Open-Meteo](https://open-meteo.com/) supplies city-centre conditions with rounded temperatures and grouped codes under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for non-commercial testing. Thoughts are currently in English.
+Interests and preferred thought style are optional. The service checks recent local headlines discovered through [GDELT](https://www.gdeltproject.org/) and additional publisher feeds. With interest sync on, a new story must match at least one selected category. Changes apply to the next unissued edition. Without selected interests, the service can offer general news. [Open-Meteo](https://open-meteo.com/) supplies city-centre conditions with rounded temperatures and grouped codes under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for non-commercial testing. Thoughts are currently in English.
 
 ### Read inside Statify
 
-Tap a headline on **Today** or in **History**. Build 6 opens a native page showing the publisher and publication time. **In brief** gives one or two sentences explaining what happened, who it affects and a useful detail beyond the headline. **The story** follows immediately. Scroll to read the full account, including the evidence, background and next steps the source reports. No second tap or browser is needed.
+Tap a headline on **Today** or in **History**. Build 7 opens the summary in Statify. Check the publisher and publication time, then read **In brief** for what happened, who is affected and a useful detail beyond the headline. You can select the text.
 
-The text is selectable. **AI-assisted reporting by Statify** identifies the original English account prepared from the accessible report. Statify credits the original report without reproducing its full text or media. Stories discovered through GDELT also credit The GDELT Project. The thought and **Report a story or thought** follow the article.
+Look for **AI-assisted summary by Statify** and, where applicable, **News data by The GDELT Project**. The thought and **Report a story or thought** remain available in Statify.
+
+For the full report, tap **Read on** followed by the publisher’s name. Only this tap opens the original article in a compatible app or browser. The publisher controls access to its site. If Statify shows **No browser available**, enable a browser and try again. If you see **This edition is no longer available**, return to Today and open a current headline.
 
 As you scroll, the header shrinks from 68 dp to 48 dp. Scroll to the top to expand it. **Profile** and **Settings** stay visible on Today. In the reader, **Back** returns you to your previous position.
 
-A prepared article opens with the edition. With **Remember editions** enabled, you can reopen a saved article offline until the edition expires. An earlier edition with only a short summary may need a connection the first time you open it. If the service cannot verify a complete story or the connection fails, the reader keeps the thought visible and offers **Try again**. Clearing history removes the locally saved text with its edition.
+With **Remember editions** enabled, you can reopen a saved summary offline until the edition expires. Opening the publisher page generally requires a connection. If the summary cannot load or has yet to be verified, the thought and publisher link stay visible. Reconnect and tap **Try again** to check for the summary. Clearing history removes locally saved summaries with their editions.
 
 ### When the story comes from another city
 
@@ -83,17 +89,20 @@ A verified `currentEdition` result carries the existing `edition` object. If `ed
 
 For a nearby story, build 5 accepts `scope: "region"` with both `storyCity` and `distanceKm`. The city is a distinct name of up to 128 characters. The distance is a whole number from 1 to 200. Both fields survive the same cache checks as the story. Keep `publisher` unchanged. The confirmed `city`, `country` and `zone` still identify the reader’s edition. An incomplete pair, invalid distance or pair attached to a local story fails validation. Omitting both fields preserves older editions.
 
-Build 6 accepts an optional `edition.article`. All three fields must be present for the article to display.
+Build 7 accepts an optional `edition.article` with two required fields.
 
 | Field | Requirement |
 | --- | --- |
-| `url` | Exact public HTTPS URL from the edition. Used only to identify the source. |
-| `summary` | A distinct factual lead of 60–340 UTF-16 code units. The backend requests one or two sentences and checks for a concrete detail beyond the headline. |
-| `paragraphs` | Five to ten distinct paragraphs, each 32–650 UTF-16 code units. The body must total at least 750 units, excluding the lead and separators. |
+| `url` | Exactly the HTTPS source URL on the verified edition. Only an explicit tap can open the publisher page. |
+| `summary` | Plain text of 60–600 UTF-16 code units with a concrete detail beyond the headline. |
 
-Reject markup, links in the prose, control characters and repeated text, including a repeated headline. An invalid optional article leaves the edition and thought intact. Discard old summary-only bodies. Reuse a saved article only for the same source and edition while it remains eligible. Store both sections together under the existing history setting.
+Reject markup, embedded links, control characters and repeated headlines. Ignore legacy `paragraphs` and retain a valid summary from an older payload. An invalid optional summary leaves the edition and thought intact.
 
-When neither the edition nor its saved copy has readable text, the authenticated `readArticle` callable receives only `editionId`. The phone never requests a publisher URL. A successful response contains `article` in the same shape. For a null article with `status` set to `pending`, the reader can check again after two seconds and then four seconds. A `retry` or `unavailable` response offers a manual retry. Ignore late results after navigation, account or city changes, or expiry.
+Use the embedded summary first, then a saved copy for the same unexpired edition and source. **Remember editions** controls the local copy. The service separately stores approved summaries in Firestore so eligible readers of the same report receive the same text. Readers access those summaries through their own authenticated editions. Clearing local history does not remove the shared summary.
+
+If both copies are missing, send only `editionId` to the authenticated `readArticle` callable. Success returns `article` in the same shape. When `article` is null and `status` is `pending`, check again after two seconds and then four seconds. Offer a manual retry on `retry` or `unavailable`. Ignore late results after navigation, an account or city change, or expiry.
+
+Require an HTTPS article path on a public hostname without user information or a custom port. Check the owner, city and expiry again at the time of the tap. For the publisher link, send the verified edition URL via Android `ACTION_VIEW` with `CATEGORY_BROWSABLE`. Never derive a destination from summary text or add account, location or tracking data to the URL.
 
 ## Verify
 

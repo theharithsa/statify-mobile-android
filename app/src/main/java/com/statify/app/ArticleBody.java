@@ -1,53 +1,32 @@
 package com.statify.app;
 
 import android.content.SharedPreferences;
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-import java.net.URI;
-import java.util.*;
+import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
-/** A checked response belongs to exactly one story. No HTML or external navigation. */
+/** The only reusable text in the reader is a plain summary bound to its issued URL. */
 final class ArticleBody {
     private static final Pattern UNSAFE = Pattern.compile(
             "[<>\\p{C}\\p{Zl}\\p{Zp}]|(?:https?:|www\\.|[a-z][a-z0-9+.-]*://)|\\]\\(|\\*\\*|^#",
             Pattern.CASE_INSENSITIVE);
     private final LiveEdition source;
     final String summary;
-    final List<String> paragraphs;
 
-    private static String checkedText(Object value, int min, int max, Set<String> used) throws JSONException {
-        if (!(value instanceof String)) throw new JSONException("Missing article text");
-        String text = (String) value;
-        if (text.length() < min || text.length() > max || !text.equals(text.trim())
+    private ArticleBody(LiveEdition expected, Object url, Object intro) throws JSONException {
+        // LiveEdition already validates the source. A response cannot change its destination.
+        if (!expected.url.equals(url) || expected.expiresMs <= System.currentTimeMillis())
+            throw new JSONException("Invalid summary source");
+        if (!(intro instanceof String)) throw new JSONException("Missing summary");
+        String text = (String) intro;
+        if (text.length() < 60 || text.length() > 600 || !text.equals(text.trim())
                 || UNSAFE.matcher(text).find() || text.codePoints().noneMatch(Character::isLetter)
-                || !used.add(text))
-            throw new JSONException("Invalid article text");
-        return text;
-    }
-
-    private ArticleBody(LiveEdition expected, Object url, Object intro, List<?> input) throws JSONException {
-        // LiveEdition enforces HTTPS and rejects userinfo and custom ports.
-        String host = URI.create(expected.url).getHost().toLowerCase(Locale.ROOT);
-        if (!host.matches("[a-z0-9.-]+\\.[a-z][a-z0-9-]+") || host.endsWith(".internal")
-                || host.endsWith(".local") || host.endsWith(".localhost")
-                || !expected.url.equals(url) || expected.expiresMs <= System.currentTimeMillis()
-                || input.size() < 5 || input.size() > 10)
-            throw new JSONException("Invalid article");
-        Set<String> used = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        used.add(expected.story.headline);
-        summary = checkedText(intro, 60, 340, used);
-        List<String> checked = new ArrayList<>();
-        int length = 0;
-        for (Object paragraph : input) {
-            String text = checkedText(paragraph, 32, 650, used);
-            checked.add(text);
-            length += text.length();
-        }
-        if (length < 750) throw new JSONException("Incomplete article");
+                || expected.story.headline.equalsIgnoreCase(text))
+            throw new JSONException("Invalid summary");
         source = expected;
-        paragraphs = Collections.unmodifiableList(checked);
+        summary = text;
     }
 
     static ArticleBody parse(Map<String,Object> response, LiveEdition expected) throws JSONException {
@@ -60,26 +39,20 @@ final class ArticleBody {
         }
         if (!(value instanceof Map)) throw new JSONException("Invalid article");
         Map<?,?> article = (Map<?,?>) value;
-        Object paragraphs = article.get("paragraphs");
-        if (!(paragraphs instanceof List)) throw new JSONException("Missing paragraphs");
-        return new ArticleBody(expected, article.get("url"), article.get("summary"), (List<?>) paragraphs);
+        return new ArticleBody(expected, article.get("url"), article.get("summary"));
     }
 
     JSONObject json() throws JSONException {
-        return new JSONObject().put("url", source.url).put("summary", summary)
-                .put("paragraphs", new JSONArray(paragraphs));
+        return new JSONObject().put("url", source.url).put("summary", summary);
     }
 
     static ArticleBody restore(JSONObject data, LiveEdition expected) {
         if (data == null) return null;
         try {
-            JSONArray lines = data.getJSONArray("paragraphs");
-            if (lines.length() > 10) return null;
-            List<Object> input = new ArrayList<>();
-            for (int i = 0; i < lines.length(); i++) input.add(lines.get(i));
-            return new ArticleBody(expected, data.get("url"), data.get("summary"), input);
+            // Older editions also carried paragraphs. Keep only their checked lead.
+            return new ArticleBody(expected, data.get("url"), data.get("summary"));
         } catch (JSONException ignored) {
-            // A damaged optional body must not invalidate the edition itself.
+            // Keep the edition and allow a protected summary retry.
             return null;
         }
     }

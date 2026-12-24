@@ -712,6 +712,13 @@ public class MainActivity extends Surface {
         ArticleBody ready=source.article!=null?source.article:ArticleBody.cached(prefs,source);
         if(ready!=null)showArticle(copy,ready);
         else loadArticle(copy,source,0);
+        // Always use the edition URL, never a link supplied inside generated prose.
+        String owner=live.client.uid();
+        TextView read=button("Read on "+source.publisher+"  ↗",true,21,()->{
+            if(stillReading(copy,source,owner))openSource(source.url);
+            else toast("This edition is no longer available");
+        });
+        read.setContentDescription("Read on "+source.publisher+" in another app");
         divider(26);
         label("From this edition",14,MUTED,23);
         label(article.story.thought,24,INK,10);
@@ -719,33 +726,20 @@ public class MainActivity extends Surface {
         divider(26);
         option("Report a story or thought","",()->openReport(source));
     }
-    void articleHeading(LinearLayout copy,String title,int gap){
-        TextView heading=type(title,15,MUTED,true);
-        heading.setPadding(dp(24),dp(gap),dp(24),0);
-        androidx.core.view.ViewCompat.setAccessibilityHeading(heading,true);
-        copy.addView(heading,-1,-2);
-    }
     void showArticle(LinearLayout copy,ArticleBody result){
         copy.removeAllViews();
-        articleHeading(copy,"In brief",21);
-        TextView lead=type(result.summary,19,INK,true);
-        lead.setLineSpacing(0,1.19f);
+        TextView heading=type("In brief",15,MUTED,true);
+        heading.setPadding(dp(24),dp(21),dp(24),0);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(heading,true);
+        copy.addView(heading,-1,-2);
+        TextView lead=type(result.summary,18,INK,false);
+        lead.setLineSpacing(0,1.30f);
+        lead.setLetterSpacing(0);
         lead.setPadding(dp(24),dp(9),dp(24),0);
         lead.setTextIsSelectable(true);
         copy.addView(lead,-1,-2);
-        articleHeading(copy,"The story",28);
-        boolean first=true;
-        for(String text:result.paragraphs){
-            TextView paragraph=type(text,18,INK,false);
-            paragraph.setLineSpacing(0,1.33f);
-            paragraph.setLetterSpacing(0);
-            paragraph.setPadding(dp(24),dp(first?9:19),dp(24),0);
-            first=false;
-            paragraph.setTextIsSelectable(true);
-            copy.addView(paragraph,-1,-2);
-        }
-        TextView credit=type("AI-assisted reporting by Statify",13,MUTED,false);
-        credit.setPadding(dp(24),dp(22),dp(24),0);
+        TextView credit=type("AI-assisted summary by Statify",13,MUTED,false);
+        credit.setPadding(dp(24),dp(17),dp(24),0);
         copy.addView(credit,-1,-2);
         if(!article.live.publisher.equals("Press Information Bureau, Bengaluru")){
             TextView data=type("News data by The GDELT Project",13,MUTED,false);
@@ -758,13 +752,12 @@ public class MainActivity extends Surface {
                 &&copy.getParent()==body&&live.client.active()&&owner.equals(live.client.uid())
                 &&source.matches(City.restore(prefs))&&source.expiresMs>System.currentTimeMillis();
     }
-    // Previously delivered editions may predate embedded articles. Never follow
-    // their URLs. Only the authenticated server can supply a matching body.
+    // Only the authenticated service can supply a missing summary.
     void loadArticle(LinearLayout copy,LiveEdition source,int attempt){
         String owner=live.client.uid();
         if(!stillReading(copy,source,owner))return;
         copy.removeAllViews();
-        TextView state=type("Loading article…",16,MUTED,false);
+        TextView state=type("Loading summary…",16,MUTED,false);
         state.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         state.setPadding(dp(24),dp(24),dp(24),0);
         copy.addView(state,-1,-2);
@@ -791,8 +784,8 @@ public class MainActivity extends Surface {
                 },2000L*(attempt+1));
                 return;
             }
-            state.setText("unavailable".equals(status)?"We couldn’t verify enough of this report to show an article."
-                    :"This article couldn’t load. Please try again.");
+            state.setText("unavailable".equals(status)?"A verified summary isn’t available yet."
+                    :"The summary couldn’t load. Please try again.");
             TextView retry=type("Try again",16,INK,true);
             retry.setGravity(Gravity.CENTER_VERTICAL);
             retry.setMinimumHeight(dp(48));

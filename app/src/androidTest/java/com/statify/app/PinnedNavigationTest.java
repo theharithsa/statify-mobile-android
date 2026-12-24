@@ -90,7 +90,7 @@ public class PinnedNavigationTest {
         flow.see("Helpful");
         flow.tap("A new walking trail winds beneath Cubbon Park’s rain trees");
         flow.see(OfflineClient.SUMMARY);
-        flow.see(OfflineClient.FIRST_PARAGRAPH);
+        flow.see(OfflineClient.READ_ON);
         laidOut(0);
         flow.screen.onActivity(a -> {
             assertTrue(a.dark);
@@ -100,7 +100,7 @@ public class PinnedNavigationTest {
         });
         flow.screen.recreate();
         flow.see(OfflineClient.SUMMARY);
-        flow.see(OfflineClient.FIRST_PARAGRAPH);
+        flow.see(OfflineClient.READ_ON);
         laidOut(90);
         flow.screen.onActivity(a -> assertBar(a, a.dp(48), "Back"));
         flow.tap("Back");

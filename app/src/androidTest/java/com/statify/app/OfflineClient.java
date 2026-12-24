@@ -21,9 +21,11 @@ final class OfflineClient extends LiveClient {
     private final long publishedMs = System.currentTimeMillis() - 900000;
     // Fictional reporting for the isolated Android reader journeys.
     static final String SUMMARY = "A 1.4 km loop now connects the State Central Library and the bandstand in Cubbon Park. "
-            + "Walkers can complete the circuit without crossing a road.";
-    static final String FIRST_PARAGRAPH = "At 6 am on 24 December, park staff lifted a rope between two rain trees. "
-            + "The first walkers followed a line of blue arrows along a path that had ended at a fence for nearly three months.";
+            + "A new 180-metre stretch lets walkers finish the circuit without crossing a road. "
+            + "A turn marked halfway along the path shortens the walk to 800 metres.";
+    static final String NEARBY_SUMMARY = "A 1.4 km walking circuit in Mysuru follows the river and returns through a grove of rain trees. A shorter path is open near the entrance.";
+    static final String SOURCE = "https://news.example/garden?story=24&lang=en";
+    static final String READ_ON = "Read on City Journal  ↗";
     static final String REFLECTION = "A pause can be a place to start.";
 
     OfflineClient(StatifyApp context) { super(context); }
@@ -108,17 +110,8 @@ final class OfflineClient extends LiveClient {
 
     private Map<String,Object> article() {
         Map<String,Object> article = new HashMap<>();
-        article.put("url", "https://news.example/garden");
-        article.put("summary", nearby
-                ? "A 1.4 km walking circuit in Mysuru follows the river and returns through a grove of rain trees. A shorter path is open near the entrance."
-                : SUMMARY);
-        article.put("paragraphs", Arrays.asList(FIRST_PARAGRAPH,
-                nearby ? "The new circuit starts at the north gate of the riverside park in Mysuru. The first stretch follows the bank for 600 metres before turning inland through a grove of rain trees."
-                        : "The trail starts beside the red brick State Central Library in Bengaluru’s Cubbon Park. It curves past the bandstand and doubles back through a grove of rain trees to the library steps.",
-                "Until this week, a gap of just 180 metres forced people to leave the footpath twice and cross a service road. The new stretch joins the two ends on the same side of the road.",
-                "Closing the gap took longer than expected. When work began in October, the crew found thick roots just below the surface. Gardeners marked the roots in chalk, and the builders moved the path a few metres uphill.",
-                "At the halfway point, a sign marks a turn for people who want a shorter walk. That path cuts across the grove and brings the round trip down to 800 metres. Both routes have benches and a drinking water tap.",
-                "The full 1.4 km loop took the first group about 20 minutes. Park staff will count walkers at each entrance through 31 December to decide where to put a second set of signs."));
+        article.put("url", SOURCE);
+        article.put("summary", nearby ? NEARBY_SUMMARY : SUMMARY);
         return article;
     }
 
@@ -135,7 +128,7 @@ final class OfflineClient extends LiveClient {
         item.put("topic", "nature");item.put("sensitive", sensitive);
         item.put("headline", "A new walking trail winds beneath Cubbon Park’s rain trees");
         item.put("thought", "Take the long way if it gives you room to think.");
-        item.put("publisher", "City Journal");item.put("url", "https://news.example/garden");
+        item.put("publisher", "City Journal");item.put("url", SOURCE);
         item.put("publishedMs", publishedMs);
         item.put("expiresMs", System.currentTimeMillis() + 3600000);
         Map<String,Object> weather = new HashMap<>();

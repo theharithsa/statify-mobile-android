@@ -2,6 +2,10 @@
 
 The current template version and migration history are recorded in [docs/template-changelog.md](docs/template-changelog.md). Generated applications may use this root file for their own releases; keep template provenance separate.
 
+## Android 0.3.4 candidate · build 7
+
+Tap a headline to see the publisher, publication time and a short, selectable summary. The original article opens only when you tap the publisher link. Statify reuses the same verified summary across readers. With **Remember editions** enabled, the summary remains available offline until the edition expires.
+
 ## Android 0.3.3 candidate · build 6
 
 Tap a headline on Today or in History to read a short, factual lead followed by a complete original article in Statify. The reader shows the publisher, publication time, AI disclosure and edition thought. The story opens entirely inside the app. If an older edition lacks a verified article, you can retry while the thought stays visible.

@@ -52,7 +52,12 @@ public class LiveEditionTest {
 
     @Test public void requireHttpsPublisherWithoutCredentialsOrCustomPort() throws JSONException {
         for (String url : new String[]{"http://news.example/item", "file:///tmp/story",
-                "https://name@news.example/item", "https://news.example:8080/item"}) {
+                "https://name@news.example/item", "https://news.example:8080/item",
+                "javascript:alert(0)", "intent://news.example/item", "https://name%40news.example/item",
+                "https://news.example:/item", "https://news.example/", "https://news.example",
+                "https://news.example/invalid path", "https://localhost/item", "https://127.0.0.1/item",
+                "https://[::1]/item", "https://foo.local/item", "https://foo.internal/item",
+                "https://demo.localhost/item"}) {
             assertThrows(url, JSONException.class, () -> new LiveEdition(fixture().put("url", url), WINDOW));
         }
     }
