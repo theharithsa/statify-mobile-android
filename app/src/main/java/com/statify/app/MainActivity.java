@@ -69,12 +69,13 @@ public class MainActivity extends Surface {
             if(live.reportTarget==null)stack.remove(REPORT);
             if(stack.contains(LINE))live.client.takeWriting(saved.getString("writingKey"),live);
             if(live.writing==null)stack.remove(LINE);
-
             if(live.chosen==null&&stack.contains(CITY)){stack.clear();stack.add(CITY);}
             homeOffset=saved.getInt("offset");historyIndex=saved.getInt("history");
         }
         if(stack.isEmpty())stack.add(active&&City.restore(prefs)!=null?HOME:WELCOME);
         draw(0);
+        if(saved==null&&active&&HOME.equals(page)&&currentReminder(getIntent()))
+            usage(Usage.Action.OPEN_REMINDER);
         if(saved==null)addContentView(new Splash(this),new ViewGroup.LayoutParams(-1,-1));
         if(active && WELCOME.equals(page) && !live.busy)live.loadProfile();
     }
@@ -86,6 +87,7 @@ public class MainActivity extends Surface {
         super.onNewIntent(intent);
         if(live.busy||LINE.equals(page)||!currentReminder(intent))return;
         // An exported launch intent may request navigation, never supply Today’s thought.
+        usage(Usage.Action.OPEN_REMINDER);
         if(VisibleThought.id(prefs,currentWindow())==null)live.refresh();
         reset(HOME);
     }
@@ -185,8 +187,26 @@ public class MainActivity extends Surface {
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(stage.getWindowToken(),0);
         stack.remove(stack.size()-1);draw(closingLine?0:-1);
     }
+    private void usage(Usage.Action action){live.client.usage.event(action);}
+    private void trackScreen(String screen){
+        // No screen names, view text or back-stack values go to a provider.
+        switch(screen){
+            case WELCOME:usage(Usage.Action.SCREEN_WELCOME);break;
+            case CITY:usage(Usage.Action.SCREEN_CITY);break;
+            case INTRO:usage(Usage.Action.SCREEN_INTRO);break;
+            case HOME:usage(Usage.Action.SCREEN_TODAY);break;
+            case PROFILE:usage(Usage.Action.SCREEN_PROFILE);break;
+            case SAVED:usage(Usage.Action.SCREEN_SAVED);break;
+            case OPTIONS:usage(Usage.Action.SCREEN_SETTINGS);break;
+            case LOOK:usage(Usage.Action.SCREEN_APPEARANCE);break;
+            case PRIVACY:usage(Usage.Action.SCREEN_PRIVACY);break;
+            case ALERTS:usage(Usage.Action.SCREEN_NOTIFICATIONS);break;
+        }
+    }
     void draw(int direction){
+        String previous=page;
         page=stack.get(stack.size()-1);
+        if(!page.equals(previous))trackScreen(page);
         if(LINE.equals(page))getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(!LINE.equals(page));
         joinButton=sharedCount=joinHint=null;
@@ -248,7 +268,8 @@ public class MainActivity extends Surface {
             lp.setMargins(dp(24),dp(32),dp(24),0);body.addView(google,lp);
             click(google,()->live.signIn(this));
         }
-        TextView policy=center("Privacy & account deletion",14,MUTED,18);
+        usageOption();
+        TextView policy=center("Privacy & account deletion",14,MUTED,10);
         policy.setMinimumHeight(dp(52));click(policy,()->openSource(StatifyEndpoint.PRIVACY));
     }
     boolean permitted(){return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;}
@@ -304,6 +325,7 @@ public class MainActivity extends Surface {
         TextView go=type("Search",16,INK,true);go.setMinWidth(dp(75));go.setMinHeight(dp(52));line.addView(go,-2,-2);go.setGravity(Gravity.CENTER);click(go,search);
         for(City city:live.results){
             option(city.display(),city.zone.replace('_',' '),()->{
+                usage(Usage.Action.CHOOSE_CITY);
                 live.chosen=city;
                 open(City.restore(prefs)==null?TOPICS:INTRO);
             });
@@ -392,6 +414,13 @@ public class MainActivity extends Surface {
         flex(local,type(confirmed.city+"  ·  "+date(recorded),14,MUTED,false));
         click(local,()->open(CITY));
         local.setMinimumHeight(dp(48));
+        if(live.client.needsUsageNotice()){
+            label("Usage analytics is on. Basic activity and performance help improve Statify. Your writing stays private.",14,MUTED,8);
+            LinearLayout actions=row(6);
+            flex(actions,pill("Turn off analytics",false,()->{live.client.setUsage(false);draw(0);}));
+            actions.addView(new View(this),dp(8),1);
+            flex(actions,pill("Dismiss",false,()->{live.client.dismissUsageNotice();draw(0);}));
+        }
         artwork(s,Math.min(216,Math.max(130,height()/4-14)),false);
         label(period[s]+" edition",14,MUTED,8);
         if(shown==null&&(live.waiting||live.busy)){
@@ -427,6 +456,7 @@ public class MainActivity extends Surface {
         more.addView(new Glyph(this,DOWN,MUTED,16),dp(20),dp(22));
         ScrollView host=scroll;
         click(more,()->{
+            usage(Usage.Action.OPEN_ARCHIVE);
             int anchor=panel.getTop()+host.getPaddingTop();
             if(motion())host.smoothScrollTo(0,anchor);else host.scrollTo(0,anchor);
         });
@@ -498,6 +528,7 @@ public class MainActivity extends Surface {
         Glyph mark=icon(row,item.saved?"Remove saved thought":"Save thought",Glyph.SAVE,()->{
             boolean save=!item.saved;
             pauses.store(item.bookmark(save));
+            usage(save?Usage.Action.SAVE_THOUGHT:Usage.Action.REMOVE_BOOKMARK);
             if(item.issued()){
                 if(!save)live.syncedSaves.remove(item.edition);
                 live.client.remember(item.edition,save?"save":"unsave");
@@ -514,10 +545,10 @@ public class MainActivity extends Surface {
         flex(header,type("History",28,INK,true));
         header.addView(type((historyIndex+1)+" / "+entries.size(),14,MUTED,false));
         icon(header,"More recent",Glyph.BACK,()->{
-            if(historyIndex>0){historyIndex--;history(panel,entries,-1);}
+            if(historyIndex>0){usage(Usage.Action.NEWER_EDITION);historyIndex--;history(panel,entries,-1);}
         }).setAlpha(historyIndex>0?1f:.25f);
         icon(header,"Older edition",RIGHT,()->{
-            if(historyIndex+1<entries.size()){historyIndex++;history(panel,entries,1);}
+            if(historyIndex+1<entries.size()){usage(Usage.Action.OLDER_EDITION);historyIndex++;history(panel,entries,1);}
         }).setAlpha(historyIndex+1<entries.size()?1f:.25f);
         EditionThought entry=entries.get(historyIndex);
         artwork(entry.slot,175,true);
@@ -536,7 +567,7 @@ public class MainActivity extends Surface {
         if(reportable(entry))option("Report earlier thought","",()->openReport(entry));
         LinearLayout up=row(0);up.setMinimumHeight(dp(72));
         up.addView(type("Back to today",15,INK,true));
-        click(up,()->{if(motion())scroll.smoothScrollTo(0,0);else scroll.scrollTo(0,0);});
+        click(up,()->{usage(Usage.Action.RETURN_TODAY);if(motion())scroll.smoothScrollTo(0,0);else scroll.scrollTo(0,0);});
         if(direction!=0&&motion()){
             details.setTranslationX(dp(32)*direction);details.setAlpha(.2f);
             details.animate().alpha(1).translationX(0).setDuration(315).setInterpolator(EASE);
@@ -578,16 +609,26 @@ public class MainActivity extends Surface {
     }
     void openDirectory(){openSource("https://findahelpline.com/");}
     void openSource(String url){
-        try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));}
-        catch(ActivityNotFoundException | SecurityException unavailable){toast("No browser available");}
+        Usage.Action action=null;
+        if(StatifyEndpoint.PRIVACY.equals(url))action=Usage.Action.OPEN_PRIVACY_NOTICE;
+        if("https://www.geonames.org/".equals(url)||"https://creativecommons.org/licenses/by/4.0/".equals(url))
+            action=Usage.Action.OPEN_ATTRIBUTION;
+        Usage.Span attempt=action==null?null:live.client.usage.begin(action);
+        try{
+            startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
+            if(attempt!=null)attempt.finish(Usage.Result.OK);
+        }catch(ActivityNotFoundException | SecurityException unavailable){
+            if(attempt!=null)attempt.finish(Usage.Result.FAILED);
+            toast("No browser available");
+        }
     }
     void appearance(){
         artwork(2,180,false);
-        choice("Match device",!prefs.contains("dark"),()->{prefs.edit().remove("dark").apply();draw(0);});
+        choice("Match device",!prefs.contains("dark"),()->{prefs.edit().remove("dark").apply();usage(Usage.Action.CHANGE_THEME);draw(0);});
         for(boolean night:new boolean[]{false,true})
-            choice(night?"Dark":"Light",prefs.contains("dark")&&dark==night,()->{prefs.edit().putBoolean("dark",night).apply();draw(0);});
+            choice(night?"Dark":"Light",prefs.contains("dark")&&dark==night,()->{prefs.edit().putBoolean("dark",night).apply();usage(Usage.Action.CHANGE_THEME);draw(0);});
         label("Movement",21,INK,32);divider(14);
-        option("Animate artwork",prefs.getBoolean("motion",true)?"On":"Off",()->toggle("motion"));
+        option("Animate artwork",prefs.getBoolean("motion",true)?"On":"Off",()->{toggle("motion");usage(Usage.Action.CHANGE_MOTION);});
         label("Turning animations off in Android also stops the artwork.",15,MUTED,14);
     }
     void toggle(String key){prefs.edit().putBoolean(key,!prefs.getBoolean(key,true)).apply();draw(0);}
@@ -617,7 +658,7 @@ public class MainActivity extends Surface {
         return live.style.isEmpty()?"Auto":live.style.substring(0,1).toUpperCase(Locale.ROOT)+live.style.substring(1);
     }
     void reminders(){
-        option("Edition reminders",live.reminders?"On":"Off",()->{live.reminders=!live.reminders;draw(0);});
+        option("Edition reminders",live.reminders?"On":"Off",()->{live.reminders=!live.reminders;usage(Usage.Action.CHANGE_REMINDERS);draw(0);});
         label(live.reminders?"Up to two reminders at 6 am and 6 pm. A thought may appear on your lock screen. Sensitive editions use a neutral alert. This sends a device token to Statify.":
                 "Read in the app without push notifications.",14,MUTED,10);
     }
@@ -678,7 +719,7 @@ public class MainActivity extends Surface {
             int count=0;
             for(PauseBook.Item item:items.values()){
                 if(++count>savedLimit){
-                    button("Show earlier thoughts",false,16,()->{savedLimit+=20;draw(0);});
+                    button("Show earlier thoughts",false,16,()->{usage(Usage.Action.SHOW_EARLIER);savedLimit+=20;draw(0);});
                     break;
                 }
                 divider(20);
@@ -834,7 +875,15 @@ public class MainActivity extends Surface {
         space();
         center("Statify   /   "+BuildConfig.VERSION_NAME,13,MUTED,40);
     }
+    private void usageOption(){
+        option("Usage analytics",live.client.usage.enabled()?"On":"Off",()->{
+            live.client.setUsage(!live.client.usage.enabled());
+            draw(0);
+        });
+        label("Send basic app activity, performance and app identifiers. Your writing, categories and city stay out of analytics. Tap to change anytime.",14,MUTED,8);
+    }
     void privacy(){
+        usageOption();divider(20);
         PauseHistory history=live.client.history;
         if(!history.removal().isEmpty()){
             label("Sync is paused. Reconnect to finish removing your cloud history.",15,MUTED,14);
@@ -861,11 +910,11 @@ public class MainActivity extends Surface {
         boolean keep=prefs.getBoolean("remember",true);
         option("Remember editions",keep?"On":"Off",()->{
             if(keep)book.clearHistory();
-            toggle("remember");
+            toggle("remember");usage(Usage.Action.CHANGE_ARCHIVE);
         });
         label("Keep earlier editions on this device until they expire. Turning this off clears the local archive.",15,MUTED,10);
         if(keep)option("Clear history","",()->{
-            book.clearHistory();toast("History cleared");
+            book.clearHistory();usage(Usage.Action.CLEAR_ARCHIVE);toast("History cleared");
         });
         label("“I’m here” is optional. The count has no names. A separate marker on your account prevents double counting. Both expire after two days.",14,MUTED,14);
         if(live.client.learning()||prefs.getBoolean("withdrawing",false)){
@@ -890,6 +939,7 @@ public class MainActivity extends Surface {
     }
     void systemNotifications(){
         startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));
+        usage(Usage.Action.OPEN_SYSTEM_SETTINGS);
     }
     void openReport(EditionThought source){
         live.chooseReport(source);

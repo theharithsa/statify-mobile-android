@@ -14,6 +14,12 @@ Readers now get their own order of thoughts. One in three editions looks for a n
 
 **Let it go** records a pause without marking writing as kept. A failed **I’m here** tap needs a fresh tap in the current edition. Signing out clears reminders, temporary share images, local history, writing and saved thoughts before the next sign-in.
 
+### Usage analytics · review draft
+
+Readers who skip sign-in on upgrade can turn analytics off on Today. The app drops offline measurements and rejects callbacks from a previous connection. Release is on hold while we verify how the SDKs handle previously accepted events.
+
+[Issue #26](https://github.com/theharithsa/statify-mobile-android/issues/26) adds basic usage and performance measurement to configured releases. Turn it off at sign-in or in **Settings → Privacy & history**. This preference survives signing out. Analytics excludes private writing, support actions, presence, reactions, report details and category choices. See the [measurement and disclosure guide](docs/live-android.md#usage-analytics) before rollout.
+
 ## Android 0.4.1 candidate · build 9
 
 Statify API calls, privacy, account deletion guidance and contact links move to [statify.today](https://statify.today/). Google sign-in, app verification and push delivery still use Google services. Links to original articles still open the publisher's site.

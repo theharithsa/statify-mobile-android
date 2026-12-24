@@ -87,5 +87,6 @@ public final class EditionMessagingService extends FirebaseMessagingService {
                 .setTimeoutAfter(3_600_000L)
                 .build();
         getSystemService(NotificationManager.class).notify(TAG, 0, notification);
+        LiveClient.get(this).usage.event(Usage.Action.POST_REMINDER);
     }
 }

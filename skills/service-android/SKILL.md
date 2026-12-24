@@ -1,6 +1,6 @@
 ---
 name: service-android
-description: Maintain Statify Android sign-in, city clocks, statify.today routing, thought categories, private writing, anonymous presence, support links, reminders and device tests.
+description: Maintain Statify Android sign-in, city clocks, statify.today routing, thought categories, private writing, anonymous presence, support links, reminders, usage analytics and device tests.
 ---
 
 # Android
@@ -26,6 +26,12 @@ Read the [experience contract](../../docs/statify.md) and [continuation](continu
 - `PauseBook` owns account-local bookmarks and private writing. Preserve existing keys, full paragraphs and the UTF-16 limit. Never persist drafts or send writing outside the device. Keep secure display flags and both backup exclusions. Both explicit choices count as a pause. Use `wrote` only on Keep it, `pause` on discarding a fresh draft, and `eraseLine` on releasing a kept note. Suppress saved state, personalized keyboard learning, autofill, content capture and Recents. Check `ReaderRestartTest` across fresh processes, including notices and cached exports. `PauseHistory` can queue only grant-scoped metadata for issued editions after consent. Test clearing, stale queues, sign-out and deletion with [synthetic cases](../../docs/testing.md#two-editions-and-privacy).
 - Orbit draws one closed contour or a ribbon. Stop hidden animation. ThoughtShare exports only artwork, branding and the thought. Restrict FileProvider to the dedicated cache directory. Test all image ratios, Android chooser, denied permissions and the old file picker. Suppress share and feedback for sensitive entries.
 - Run `./gradlew assembleDebug bundleRelease lintRelease testDebugUnitTest connectedDebugAndroidTest` on an isolated emulator. Install using `./gradlew installDebug`. Check the splash, scrolling, theme and exports manually with motion enabled too. Update the design walkthrough when the visible journey changes. Validate Play signing, data disclosures and tester access before rollout. For rollback, retain the multiline reader and local note format. An older client truncates paragraphs. Restore the prior experience only behind a compatible server.
+
+## Usage analytics
+
+Require validated connectivity at SDK start and action completion. Invalidate unfinished operations and cancel dedicated transmissions on network loss or withdrawal. Preserve the returning-reader notice on Today, the two standing controls and the device setting across all accounts. Check measured provider arrival separately from action timestamps. Do not treat a connection check or a clean restart as proof that a provider erased its queue.
+
+Read the [usage contract](../../docs/live-android.md#usage-analytics) and [verification guide](../../docs/testing.md#usage-analytics-checks). Restore the installation choice before SDK startup. Keep both opt-out controls, the fixed operation allowlist and grant checks at start and completion. Keep private writing, support, presence, feedback and category selections outside telemetry. Never export account fields, device IDs, free-form attributes, raw errors, coordinates, advertising data or URLs. Manual synthetic checks require an authorized, disposable emulator. Verify delivery separately and review the signed build’s disclosures before distribution.
 
 This checkout is [statify-mobile-android](https://github.com/theharithsa/statify-mobile-android). Keep public guides and landing pages in [statify](https://github.com/theharithsa/statify). Coordinate visual changes there when the C3 mark, typography, edition samples or Orbit changes.
 
