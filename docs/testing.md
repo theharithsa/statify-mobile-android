@@ -10,6 +10,8 @@ Use the [Android prerequisites](../README.md#run-locally). Run the following on 
 
 `LocalThoughtTest` covers rotation across dates, time zones, slots and writing styles. `EditionResultTest` covers legacy and new response shapes, sensitivity, regional sources and rejected metadata. On an isolated disposable emulator, run `./gradlew :app:connectedDebugAndroidTest`. The offline runner resets the test account. Its `AppFlows` cases cover a pending request, empty coverage, a standalone reflection, no feedback or training, offline recovery, a valid cached story and invalidated copies. Check the [installed Play build](live-android.md#verify-a-play-installation) separately.
 
+For build 5, `EditionResultTest` also checks a nearby city across a cache round trip, the 1 and 200 km boundaries and invalid or incomplete metadata. Run `AppFlows#nearbyCreditFollowsTheStoryWithoutMovingTheReader` in the isolated suite. Confirm that the city and distance appear in Today, the article and a saved copy after a failed refresh. When local coverage returns, the new story should say **Around you** and the previous story should retain its own city in history. A real backend check must separately verify that an eligible local story wins and that the next choice is the nearest city with eligible coverage.
+
 ## Repository checks
 
 Use the [supported Python version](../pyproject.toml) and a POSIX shell (Git Bash or WSL on Windows). The foundation scripts use the standard library. CI checks the minimum and latest stable Python on Windows and Linux, and runs pinned Ruff and actionlint.

@@ -1,3 +1,11 @@
+# Android 0.3.2 candidate · build 5
+
+[Issue #10](https://github.com/theharithsa/statify-mobile-android/issues/10), based on `8e7b6bdfdc87cac87dcfd4456701193e18deff30`. LiveEdition validates the optional pair in the [response contract](../../docs/live-android.md#response-contract) and preserves it in the story cache. MainActivity shows the city and approximate distance separately from the original publisher. The backend selects the story. Android needs no new location access.
+
+24 December 2026. A clean unconfigured checkout with JBR 25 and SDK 37.0 passed all 20 local JVM tests and built the debug APK, instrumentation APK and unsigned release bundle. Release lint found seven warnings in unchanged resources and drawing classes and zero errors. All 62 foundation checks and four isolated sample Functions tests passed. Reviewed project-implementation, project-testing, project-documentation, project-deployment and project-handoff. Updated service-android, its continuation and the catalog. The sample Functions service is unchanged.
+
+Verify the [emulator journey and live selection](../../docs/testing.md#android-news-and-thought-recovery), required PR jobs and signed Play installation against the current candidate. Run offline instrumentation only on a disposable emulator. For rollback, the backend can omit both new fields to restore the generic regional label. Preserve existing city and history preferences.
+
 # Android 0.3.1 candidate · build 4
 
 [Issue #8](https://github.com/theharithsa/statify-mobile-android/issues/8), based on `ce3c12997f582d9f56153f86e78b340078907de2`. A signed-in reader with a confirmed city sees a thought as soon as Today opens. Pending, quiet and unavailable news each have their own presentation. The existing article and the optional standalone reflection use the same city, slot and expiry guards. Only an unexpired verified story enters history. See the [response contract](../../docs/live-android.md#response-contract).

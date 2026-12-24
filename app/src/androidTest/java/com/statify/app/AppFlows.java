@@ -27,7 +27,7 @@ public class AppFlows {
         client=(OfflineClient)LiveClient.get(app);
         client.prefs.edit().clear().commit();
         client.cancelled=client.noStory=client.sensitive=client.archiveCapture=client.unregistered=false;
-        client.pending=null;client.newsStatus=null;
+        client.pending=null;client.newsStatus=null;client.nearby=false;
         client.events.clear();client.report=null;client.returning=client.failReport=client.failEdition=false;
         screen=ActivityScenario.launch(MainActivity.class);
     }
@@ -173,6 +173,31 @@ public class AppFlows {
             screen=ActivityScenario.launch(MainActivity.class);see("Couldn’t refresh local news");
             localThoughtOnly();assertFalse(client.prefs.contains(key));
         }
+    }
+    @Test public void nearbyCreditFollowsTheStoryWithoutMovingTheReader() throws Exception {
+        client.nearby=true;begin();
+        String credit="Mysuru  ·  about 128 km away";
+        see(credit);see("Nature  ·  City Journal");see(" 21°  Mist");
+        assertEquals("Bengaluru",City.restore(client.prefs).city);
+        tap("Mysuru opens a riverside trail");see(credit);see("Read full article  ↗");
+        tap("Back");screen.close();
+        client.failEdition=true;
+        screen=ActivityScenario.launch(MainActivity.class);
+        see("Saved copy  ·  Tap to retry");see(credit);screen.close();
+
+        // Move the cached item one slot back and restore a local story for Today.
+        long current=LiveEdition.now(java.time.ZoneId.of("Asia/Kolkata"));
+        String previousDate=java.time.LocalDate.ofEpochDay(Math.floorDiv(current-1,4)).toString();
+        int slot=Math.floorMod(current-1,4);
+        org.json.JSONObject older=new org.json.JSONObject(client.prefs.getString(LiveEdition.CACHE+current,null));
+        older.put("localDate",previousDate).put("slot",slot).put("editionId",previousDate+"-"+slot);
+        client.prefs.edit().remove(LiveEdition.CACHE+current)
+                .putString(LiveEdition.CACHE+(current-1),older.toString()).commit();
+        client.failEdition=client.nearby=false;
+        screen=ActivityScenario.launch(MainActivity.class);
+        see("Around you  ·  Nature  ·  City Journal");
+        tap("Earlier editions  ");see("History");see(credit);
+        tap("Mysuru opens a riverside trail");see(credit);see("Read full article  ↗");
     }
     @Test public void sensitiveEditionSuppressesFeedbackAndShare(){
         client.sensitive=true;begin();see("Take the long way if it gives you room to think.");

@@ -10,7 +10,7 @@ import java.util.*;
 /** Instrumentation only. Neither the app nor its debug variant contains this client. */
 final class OfflineClient extends LiveClient {
     final List<String> events = new ArrayList<>();
-    boolean cancelled, noStory, sensitive, archiveCapture, unregistered, returning, failReport, failEdition;
+    boolean nearby, cancelled, noStory, sensitive, archiveCapture, unregistered, returning, failReport, failEdition;
     Map<String,Object> report;
     TaskCompletionSource<Map<String,Object>> pending;
     String newsStatus;
@@ -102,6 +102,12 @@ final class OfflineClient extends LiveClient {
         Map<String,Object> weather = new HashMap<>();
         weather.put("category", "mist");weather.put("temperatureC", 21);
         item.put("weather", weather);
+        if (nearby) {
+            item.put("scope", "region");
+            item.put("storyCity", "Mysuru");
+            item.put("distanceKm", 128);
+            item.put("headline", "Mysuru opens a riverside trail");
+        }
         if (archiveCapture) {
             // Prior Android live capture, rendered offline solely for product screenshots.
             item.put("topic", "culture");

@@ -4,14 +4,14 @@ A monochrome Android app with a thought every six hours and one verified story w
 
 [Statify website and guides](https://theharithsa.github.io/statify/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Logo files](output/brand) · [Project board](https://github.com/users/theharithsa/projects/10)
 
-## Android 0.3.1 test candidate
+## Android 0.3.2 test candidate
 
 Google Play uses `com.theharithsa.statify`. For an upload candidate, follow the [Play build checks](docs/live-android.md#prepare-a-play-build). The public CI bundle is unsigned and lacks the private configuration.
 
 1. Sign in with Google. A working internet connection and a configured Firebase app are required. The unconfigured build stops at sign-in.
 2. Allow foreground approximate location to find your city, or choose a city by name. You can change it when you travel.
 3. Select interests, a writing style and optional reminders. Decide separately whether Statify can learn from your activity.
-4. Read a thought immediately, even if the news is still loading or the phone is offline. The four windows follow your city’s clock. Tap **Try again** to check for news. When a verified story appears, open it to see the source and report an issue. Eligible thoughts can be saved as share cards.
+4. Read a thought immediately, even if the news is still loading or the phone is offline. The four windows follow your city’s clock. If your city has no eligible story, Statify can show one from the nearest covered city within 200 km. Look for the city name and approximate distance above the headline. Tap **Try again** when no story is available. When a verified story appears, open it to see the source and report an issue. Eligible thoughts can be saved as share cards.
 
 See [setup, attribution and verification](docs/live-android.md). The PDF and walkthrough above show the earlier design prototype. The public website has its own sample content.
 
