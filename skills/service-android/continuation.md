@@ -1,3 +1,9 @@
+# Android 0.3.3 candidate · build 6
+
+[Issue #12](https://github.com/theharithsa/statify-mobile-android/issues/12) starts from `b8c9cf0a837bc6509efffe0cf133be78485b72b5`. MainActivity and Surface keep navigation pinned and restore Today and reader positions. PinnedNavigation compacts the header. LiveEdition and ArticleBody validate the [lead and full article](../../docs/live-android.md#response-contract) together. An older summary alone cannot fill either section. LiveClient requests a complete article by edition ID when a matching copy is unavailable. The existing history setting and expiry apply. No new permission or storage migration is required.
+
+24 December 2026. The complete reader passed 28 JVM tests and 62 foundation checks. The debug APK, release bundle and release lint succeeded. Repeat the [full checks](../../docs/testing.md#native-reader-and-navigation) for the revised article contract, including stale cache recovery and offline reopening of both sections. Verify the signed Play installation separately. Track publication, live source checks and account recovery on the issue. Roll back by reverting the reader and header changes together while preserving saved preferences. Reviewed service-android and its catalog entry. The public sample Functions are unchanged.
+
 # Android 0.3.2 candidate · build 5
 
 [Issue #10](https://github.com/theharithsa/statify-mobile-android/issues/10), based on `8e7b6bdfdc87cac87dcfd4456701193e18deff30`. LiveEdition validates the optional pair in the [response contract](../../docs/live-android.md#response-contract) and preserves it in the story cache. MainActivity shows the city and approximate distance separately from the original publisher. The backend selects the story. Android needs no new location access.

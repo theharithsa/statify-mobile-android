@@ -27,6 +27,8 @@ public class AppFlows {
         client=(OfflineClient)LiveClient.get(app);
         client.prefs.edit().clear().commit();
         client.cancelled=client.noStory=client.sensitive=client.archiveCapture=client.unregistered=false;
+        client.embeddedArticle=client.noArticle=client.failArticle=false;client.pendingArticle=null;
+        client.articleStatus=null;client.articleRequests=0;
         client.pending=null;client.newsStatus=null;client.nearby=false;
         client.events.clear();client.report=null;client.returning=client.failReport=client.failEdition=false;
         screen=ActivityScenario.launch(MainActivity.class);
@@ -53,7 +55,7 @@ public class AppFlows {
         AtomicBoolean found=new AtomicBoolean();
         long until=SystemClock.elapsedRealtime()+4000;
         while(SystemClock.elapsedRealtime()<until){
-            screen.onActivity(a->found.set(find(a.body,name)!=null));
+            screen.onActivity(a->found.set(find(a.content,name)!=null));
             if(found.get())return;
             SystemClock.sleep(40);
         }
@@ -62,7 +64,7 @@ public class AppFlows {
     void tap(String name){
         see(name);
         screen.onActivity(a->{
-            View v=find(a.body,name);
+            View v=find(a.content,name);
             while(!v.isClickable())v=(View)v.getParent();
             assertTrue(v.isEnabled());assertTrue(v.performClick());
         });
@@ -87,9 +89,58 @@ public class AppFlows {
     }
     @Test public void navigate(){
         begin();tap("Helpful");tap("A new walking trail winds beneath Cubbon Park’s rain trees");
-        see("Read full article  ↗");tap("Back");see("Share thought");
+        see(OfflineClient.FIRST_PARAGRAPH);tap("Back");see("Share thought");
         tap("Settings");tap("Privacy & history");see("Remember editions");
         tap("Back");tap("Back");see("Share thought");assertTrue(client.events.isEmpty());
+    }
+    @Test public void preparedReaderShowsNativeParagraphsWithoutAnotherRequest() throws Exception {
+        boolean capture="true".equals(InstrumentationRegistry.getArguments().getString("captureReader"));
+        client.embeddedArticle=true;
+        begin();see("Helpful");
+        if(capture)shot("today");
+        tap("A new walking trail winds beneath Cubbon Park’s rain trees");
+        see("In brief");see(OfflineClient.SUMMARY);see("The story");see(OfflineClient.FIRST_PARAGRAPH);
+        assertEquals(0,client.articleRequests);
+        screen.onActivity(a->{
+            View lead=find(a.content,OfflineClient.SUMMARY);
+            View start=find(a.content,OfflineClient.FIRST_PARAGRAPH);
+            assertNotSame(lead,start);
+            assertEquals(6,a.article.live.article.paragraphs.size());
+            for(String paragraph:a.article.live.article.paragraphs)assertNotNull(find(a.content,paragraph));
+            assertNull(find(a.content,a.article.live.url));
+        });
+        if(capture){
+            shot("native");
+            screen.onActivity(a->a.scroll.scrollTo(0,a.dp(440)));shot("compact");
+            tap("Back");tap("Settings");tap("Appearance");tap("Dark");tap("Back");tap("Back");
+            tap("A new walking trail winds beneath Cubbon Park’s rain trees");see(OfflineClient.FIRST_PARAGRAPH);
+            shot("native-dark");
+        }
+    }
+    @Test public void readsInsideStatifyAndReopensWithoutNetwork(){
+        String headline="A new walking trail winds beneath Cubbon Park’s rain trees";
+        begin();tap(headline);see(OfflineClient.FIRST_PARAGRAPH);see("AI-assisted reporting by Statify");
+        screen.onActivity(a->{
+            assertNull(find(a.content,"Read full article  ↗"));
+            assertTrue(find(a.content,OfflineClient.FIRST_PARAGRAPH) instanceof TextView);
+        });
+        assertEquals(1,client.articleRequests);
+        tap("Back");client.failArticle=true;tap(headline);see(OfflineClient.FIRST_PARAGRAPH);
+        screen.recreate();see(OfflineClient.FIRST_PARAGRAPH);assertEquals(1,client.articleRequests);
+    }
+    @Test public void readerRetriesAndKeepsTheThoughtWhenTheSourceIsUnavailable(){
+        client.noArticle=true;begin();tap("A new walking trail winds beneath Cubbon Park’s rain trees");
+        see("We couldn’t verify enough of this report to show an article.");see("From this edition");
+        client.noArticle=false;client.failArticle=true;tap("Try again");
+        see("This article couldn’t load. Please try again.");
+        client.failArticle=false;tap("Try again");see(OfflineClient.FIRST_PARAGRAPH);tap("Back");see("Helpful");
+    }
+    @Test public void lateArticleCannotReopenReaderOrModifyHome(){
+        client.pendingArticle=new com.google.android.gms.tasks.TaskCompletionSource<>();
+        begin();tap("A new walking trail winds beneath Cubbon Park’s rain trees");see("Loading article…");
+        tap("Back");client.pendingArticle.setException(new IOException("Offline"));
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();see("Helpful");
+        screen.onActivity(a->{assertEquals(MainActivity.HOME,a.page);assertNull(find(a.content,"Try again"));});
     }
     @Test public void createEditSaveReopen(){
         begin();see("Helpful");tap("Settings");tap("Personalisation");tap("Interests");
@@ -179,7 +230,7 @@ public class AppFlows {
         String credit="Mysuru  ·  about 128 km away";
         see(credit);see("Nature  ·  City Journal");see(" 21°  Mist");
         assertEquals("Bengaluru",City.restore(client.prefs).city);
-        tap("Mysuru opens a riverside trail");see(credit);see("Read full article  ↗");
+        tap("Mysuru opens a riverside trail");see(credit);see(OfflineClient.FIRST_PARAGRAPH);
         tap("Back");screen.close();
         client.failEdition=true;
         screen=ActivityScenario.launch(MainActivity.class);
@@ -197,7 +248,7 @@ public class AppFlows {
         screen=ActivityScenario.launch(MainActivity.class);
         see("Around you  ·  Nature  ·  City Journal");
         tap("Earlier editions  ");see("History");see(credit);
-        tap("Mysuru opens a riverside trail");see(credit);see("Read full article  ↗");
+        tap("Mysuru opens a riverside trail");see(credit);see(OfflineClient.FIRST_PARAGRAPH);
     }
     @Test public void sensitiveEditionSuppressesFeedbackAndShare(){
         client.sensitive=true;begin();see("Take the long way if it gives you room to think.");
@@ -273,7 +324,7 @@ public class AppFlows {
         client.failReport=true;tap("Send report");see("We couldn’t send the report. Please try again.");
         assertNull(client.report);client.failReport=false;tap("Send report");see("Report received");
         assertEquals(2,client.report.size());assertEquals("incorrect",client.report.get("reason"));
-        tap("Done");see("Read full article  ↗");
+        tap("Done");see(OfflineClient.FIRST_PARAGRAPH);
     }
     @Test public void settingsReportsDoNotRequireConsent(){
         begin();see("Helpful");tap("Settings");tap("Report a story or thought");

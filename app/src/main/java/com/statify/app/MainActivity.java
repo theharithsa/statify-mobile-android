@@ -34,7 +34,7 @@ public class MainActivity extends Surface {
     EditionBook.Entry article;
     Set<String> selection;
     String page;
-    int historyIndex,homeOffset;
+    int historyIndex,homeOffset,readerOffset;
     long shownWindow;
     CityLocator locator;
     boolean locatedOnce;
@@ -68,6 +68,7 @@ public class MainActivity extends Surface {
             if(live.reportTarget==null)stack.remove(REPORT);
             if(live.chosen==null&&stack.contains(CITY)){stack.clear();stack.add(CITY);}
             homeOffset=saved.getInt("offset");historyIndex=saved.getInt("history");
+            readerOffset=saved.getInt("readerOffset");
             if(saved.containsKey("article")){
                 LiveEdition old=LiveEdition.cached(prefs,saved.getLong("article"));
                 if(old==null)stack.remove(READER);
@@ -89,6 +90,7 @@ public class MainActivity extends Surface {
         out.putString("owner",live.client.uid());
         out.putStringArrayList("pages",new ArrayList<>(stack));
         out.putInt("offset",HOME.equals(page)?scroll.getScrollY():homeOffset);
+        out.putInt("readerOffset",READER.equals(page)?scroll.getScrollY():readerOffset);
         out.putInt("history",historyIndex);
         if(article!=null&&stack.contains(READER))out.putLong("article",article.window);
     }
@@ -120,6 +122,7 @@ public class MainActivity extends Surface {
             }
         }
         if(HOME.equals(page))homeOffset=scroll.getScrollY();
+        if(READER.equals(page))readerOffset=scroll.getScrollY();
         draw(0);
     }
     void schedule(){
@@ -143,12 +146,14 @@ public class MainActivity extends Surface {
         if(live.busy)return;
         live.message="";
         if(HOME.equals(page))homeOffset=scroll.getScrollY();
+        if(READER.equals(page))readerOffset=scroll.getScrollY();
+        if(READER.equals(target))readerOffset=0;
         if(CITY.equals(target)||CUSTOM.equals(target)||ALERTS.equals(target))live.restore();
         stack.add(target);draw(1);
     }
     void reset(String target){
         cancelLocation();
-        stack.clear();stack.add(target);homeOffset=historyIndex=0;article=null;draw(1);
+        stack.clear();stack.add(target);homeOffset=readerOffset=historyIndex=0;article=null;draw(1);
     }
     void back(){
         if(live.busy)return;
@@ -163,9 +168,7 @@ public class MainActivity extends Surface {
         page=stack.get(stack.size()-1);
         begin();
         if(!HOME.equals(page)&&!WELCOME.equals(page)){
-            LinearLayout bar=row(0);bar.setPadding(dp(8),dp(9),dp(18),0);
-            if(stack.size()>1)icon(bar,"Back",Glyph.BACK,this::back);else mark(bar,31);
-            if(stack.size()>1)flex(bar,type(page,19,INK,true));
+            LinearLayout bar=pinHeader(page,stack.size()>1?this::back:null);
             if(City.restore(prefs)==null){
                 if(stack.size()==1){
                     TextView out=type("Sign out",15,INK,true);out.setGravity(Gravity.CENTER);
@@ -192,7 +195,7 @@ public class MainActivity extends Surface {
             case CUSTOM:personalisation();break;
             default:throw new IllegalStateException(page);
         }
-        mount(direction,HOME.equals(page)?homeOffset:0);
+        mount(direction,HOME.equals(page)?homeOffset:READER.equals(page)?readerOffset:0);
         if(HOME.equals(page)&&getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
             schedule();
     }
@@ -340,7 +343,8 @@ public class MainActivity extends Surface {
         root.addView(today,-1,-2);
         body=today;
         scroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
-            if(today.getMinimumHeight()!=b-t)today.setMinimumHeight(b-t);
+            int viewport=b-t-v.getPaddingTop();
+            if(today.getMinimumHeight()!=viewport)today.setMinimumHeight(viewport);
         });
         shownWindow=currentWindow();
         City confirmed=City.restore(prefs);
@@ -348,9 +352,7 @@ public class MainActivity extends Surface {
         LiveEdition remote=live.get(shownWindow);
         EditionBook.Entry entry=remote==null?null:new EditionBook.Entry(remote);
         int s=Math.floorMod(shownWindow,4);
-        LinearLayout top=row(0);
-        top.setPadding(dp(21),dp(8),dp(12),0);
-        mark(top,31);
+        LinearLayout top=pinHeader(null,null);
         icon(top,"Profile",Glyph.USER,()->open(PROFILE));icon(top,"Settings",Glyph.SETTINGS,()->open(OPTIONS));
         LinearLayout local=row(10);
         LocalDate recorded=LocalDate.ofEpochDay(Math.floorDiv(shownWindow,4));
@@ -408,12 +410,18 @@ public class MainActivity extends Surface {
         List<EditionBook.Entry> past=LiveEdition.earlier(prefs,shownWindow);
         if(past.isEmpty()){body=root;return;}
 
-        LinearLayout panel=column();panel.setBackgroundColor(GRAY);panel.setMinimumHeight(dp(height()-65));
+        LinearLayout panel=column();panel.setBackgroundColor(GRAY);
+        scroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            if(panel.getMinimumHeight()!=b-t)panel.setMinimumHeight(b-t);
+        });
         LinearLayout more=row(0);more.setGravity(Gravity.CENTER);more.setMinimumHeight(dp(72));
         more.addView(type("Earlier editions  ",14,MUTED,true));
         more.addView(new Glyph(this,DOWN,MUTED,16),dp(20),dp(22));
         ScrollView host=scroll;
-        click(more,()->{if(motion())host.smoothScrollTo(0,panel.getTop());else host.scrollTo(0,panel.getTop());});
+        click(more,()->{
+            int anchor=panel.getTop()+host.getPaddingTop();
+            if(motion())host.smoothScrollTo(0,anchor);else host.scrollTo(0,anchor);
+        });
         body=root;
         root.addView(panel,-1,-2);
         historyIndex=Math.min(historyIndex,past.size()-1);
@@ -469,7 +477,7 @@ public class MainActivity extends Surface {
     String topic(EditionBook.Entry e){return e.live.general?"Other local news":topics[e.story.topic];}
     void storyCredit(EditionBook.Entry entry,String detail,boolean reader){
         LiveEdition source=entry.live;
-        int gap=reader?33:20;
+        int gap=reader?16:20;
         String credit=topic(entry)+"  ·  "+detail;
         if(source.storyCity!=null){
             label(source.storyCity+"  ·  about "+source.distanceKm+" km away",14,MUTED,gap);
@@ -690,17 +698,108 @@ public class MainActivity extends Surface {
     void read(){
         LiveEdition source=article.live;
         storyCredit(article,date(article.date),true);
-        rise(label(article.story.headline,32,INK,12),50);
+        TextView headline=label(article.story.headline,30,INK,12);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(headline,true);
+        headline.setLineSpacing(0,1.07f);
+        rise(headline,40);
         String published=Instant.ofEpochMilli(source.publishedMs).atZone(source.zone)
                 .format(DateTimeFormatter.ofPattern("d MMM, h:mm a z",Locale.ENGLISH));
-        label(source.publisher+"  ·  "+published,14,MUTED,18);
-        button("Read full article  ↗",true,30,()->openSource(source.url));
-        label("The full article opens on the publisher’s website.",14,MUTED,14);
-        option("Report a story or thought","",()->openReport(source));
-        option("News by The GDELT Project","",()->openSource("https://www.gdeltproject.org/"));
-        label("From this edition",14,MUTED,22);
+        TextView byline=label(source.publisher+"  ·  "+published,14,MUTED,16);
+        byline.setLineSpacing(0,1.2f);
+        divider(21);
+        LinearLayout copy=column();
+        body.addView(copy,-1,-2);
+        ArticleBody ready=source.article!=null?source.article:ArticleBody.cached(prefs,source);
+        if(ready!=null)showArticle(copy,ready);
+        else loadArticle(copy,source,0);
+        divider(26);
+        label("From this edition",14,MUTED,23);
         label(article.story.thought,24,INK,10);
-        if(!article.sensitive())button("Share thought",false,24,()->share(article));
+        if(!article.sensitive())button("Share thought",false,22,()->share(article));
+        divider(26);
+        option("Report a story or thought","",()->openReport(source));
+    }
+    void articleHeading(LinearLayout copy,String title,int gap){
+        TextView heading=type(title,15,MUTED,true);
+        heading.setPadding(dp(24),dp(gap),dp(24),0);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(heading,true);
+        copy.addView(heading,-1,-2);
+    }
+    void showArticle(LinearLayout copy,ArticleBody result){
+        copy.removeAllViews();
+        articleHeading(copy,"In brief",21);
+        TextView lead=type(result.summary,19,INK,true);
+        lead.setLineSpacing(0,1.19f);
+        lead.setPadding(dp(24),dp(9),dp(24),0);
+        lead.setTextIsSelectable(true);
+        copy.addView(lead,-1,-2);
+        articleHeading(copy,"The story",28);
+        boolean first=true;
+        for(String text:result.paragraphs){
+            TextView paragraph=type(text,18,INK,false);
+            paragraph.setLineSpacing(0,1.33f);
+            paragraph.setLetterSpacing(0);
+            paragraph.setPadding(dp(24),dp(first?9:19),dp(24),0);
+            first=false;
+            paragraph.setTextIsSelectable(true);
+            copy.addView(paragraph,-1,-2);
+        }
+        TextView credit=type("AI-assisted reporting by Statify",13,MUTED,false);
+        credit.setPadding(dp(24),dp(22),dp(24),0);
+        copy.addView(credit,-1,-2);
+        if(!article.live.publisher.equals("Press Information Bureau, Bengaluru")){
+            TextView data=type("News data by The GDELT Project",13,MUTED,false);
+            data.setPadding(dp(24),dp(5),dp(24),0);
+            copy.addView(data,-1,-2);
+        }
+    }
+    boolean stillReading(LinearLayout copy,LiveEdition source,String owner){
+        return !isFinishing()&&!isDestroyed()&&READER.equals(page)&&article!=null&&article.live==source
+                &&copy.getParent()==body&&live.client.active()&&owner.equals(live.client.uid())
+                &&source.matches(City.restore(prefs))&&source.expiresMs>System.currentTimeMillis();
+    }
+    // Previously delivered editions may predate embedded articles. Never follow
+    // their URLs. Only the authenticated server can supply a matching body.
+    void loadArticle(LinearLayout copy,LiveEdition source,int attempt){
+        String owner=live.client.uid();
+        if(!stillReading(copy,source,owner))return;
+        copy.removeAllViews();
+        TextView state=type("Loading article…",16,MUTED,false);
+        state.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        state.setPadding(dp(24),dp(24),dp(24),0);
+        copy.addView(state,-1,-2);
+        live.client.readArticle(source.id).addOnCompleteListener(task->{
+            if(!stillReading(copy,source,owner)||state.getParent()!=copy)return;
+            Map<String,Object> response=task.isSuccessful()?task.getResult():null;
+            ArticleBody result=null;
+            try{result=ArticleBody.parse(response,source);}
+            catch(org.json.JSONException|RuntimeException ignored){/* Never render unverified content. */}
+            if(result!=null){
+                result.save(prefs,source);
+                showArticle(copy,result);
+                if(readerOffset>0){
+                    ScrollView host=scroll;
+                    int offset=readerOffset;
+                    androidx.core.view.OneShotPreDrawListener.add(host,()->host.scrollTo(0,offset));
+                }
+                return;
+            }
+            Object status=response==null?null:response.get("status");
+            if("pending".equals(status)&&attempt<2){
+                copy.postDelayed(()->{
+                    if(stillReading(copy,source,owner)&&state.getParent()==copy)loadArticle(copy,source,attempt+1);
+                },2000L*(attempt+1));
+                return;
+            }
+            state.setText("unavailable".equals(status)?"We couldn’t verify enough of this report to show an article."
+                    :"This article couldn’t load. Please try again.");
+            TextView retry=type("Try again",16,INK,true);
+            retry.setGravity(Gravity.CENTER_VERTICAL);
+            retry.setMinimumHeight(dp(48));
+            retry.setPadding(dp(24),0,dp(24),0);
+            click(retry,()->loadArticle(copy,source,0));
+            copy.addView(retry,-2,-2);
+        });
     }
     void vote(EditionBook.Entry entry,boolean yes,LinearLayout row){
         if(book.voted(entry)||entry.sensitive())return;

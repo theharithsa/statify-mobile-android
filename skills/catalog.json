@@ -165,6 +165,9 @@
       ],
       "entrypoints": [
         "app/src/main/java/com/statify/app/MainActivity.java",
+        "app/src/main/java/com/statify/app/Surface.java",
+        "app/src/main/java/com/statify/app/PinnedNavigation.java",
+        "app/src/main/java/com/statify/app/ArticleBody.java",
         "app/src/main/java/com/statify/app/ThoughtShare.java",
         "app/src/main/java/com/statify/app/EditionBook.java",
         "app/src/main/java/com/statify/app/Orbit.java",
@@ -185,6 +188,7 @@
       "contracts": [
         "docs/statify.md",
         "docs/live-android.md",
+        "docs/testing.md",
         "app/build.gradle",
         "app/src/main/AndroidManifest.xml"
       ],
@@ -192,7 +196,7 @@
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "8e7b6bdfdc87cac87dcfd4456701193e18deff30"
+      "lastReviewedRevision": "b8c9cf0a837bc6509efffe0cf133be78485b72b5"
     },
     {
       "id": "functions",

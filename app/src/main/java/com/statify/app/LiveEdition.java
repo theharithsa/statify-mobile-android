@@ -16,6 +16,7 @@ final class LiveEdition extends EditionThought {
     final long publishedMs;
     final Edition.Story story;
     final String json;
+    final ArticleBody article;
 
     static long now(ZoneId zone) {
         LocalDateTime local = LocalDateTime.now(zone);
@@ -74,6 +75,8 @@ final class LiveEdition extends EditionThought {
             }
         }
         weather = report;
+        article = ArticleBody.restore(data.optJSONObject("article"), this);
+        if (article != null) saved.put("article", article.json());
         json = saved.toString();
     }
 
@@ -83,7 +86,18 @@ final class LiveEdition extends EditionThought {
     }
 
     void cache(SharedPreferences prefs) {
-        if (prefs.getBoolean("remember", true)) prefs.edit().putString(CACHE + window, json).apply();
+        if (prefs.getBoolean("remember", true)) write(prefs, article == null ? ArticleBody.cached(prefs, this) : article);
+    }
+
+    // An article shares its edition’s storage, opt-out, travel and expiry boundaries.
+    void write(SharedPreferences prefs, ArticleBody body) {
+        String saved = json;
+        if (body != null && body != article) {
+            try {
+                saved = new JSONObject(json).put("article", body.json()).toString();
+            } catch (JSONException ignored) { return; }
+        }
+        prefs.edit().putString(CACHE + window, saved).apply();
     }
 
     static LiveEdition cached(SharedPreferences prefs, long window) {

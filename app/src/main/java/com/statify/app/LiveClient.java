@@ -200,6 +200,10 @@ class LiveClient {
         return submit(() -> call("currentEdition", EMPTY));
     }
 
+    Task<Map<String,Object>> readArticle(String editionId) {
+        return submit(() -> call("readArticle", Collections.singletonMap("editionId", editionId)));
+    }
+
     Task<Map<String,Object>> reportEdition(String editionId, String reason) {
         Map<String,Object> report = new HashMap<>();
         report.put("editionId", editionId);
