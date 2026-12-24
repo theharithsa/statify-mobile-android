@@ -1,3 +1,4 @@
 <resources>
+    <string name="writing_hint">What’s on your mind?</string>
     <string name="line_count">%1$d / %2$d</string>
 </resources>

@@ -702,10 +702,10 @@ public class MainActivity extends Surface {
         if(live.client.history.enabled()&&item.issued())
             label("Only Keep it marks writing in cloud history. Let it go keeps the pause and clears that mark.",14,MUTED,8);
         EditText line=(EditText)getLayoutInflater().inflate(R.layout.private_writing,body,false);
-        line.setHint("What’s on your mind?");line.setTextColor(INK);line.setHintTextColor(MUTED);
+        line.setTextColor(INK);line.setHintTextColor(MUTED);
         android.graphics.drawable.GradientDrawable paper=capsule(GRAY,0);paper.setCornerRadius(dp(20));
         line.setBackground(paper);line.setPadding(dp(18),dp(18),dp(18),dp(18));
-        line.setTextSize(18);line.setTypeface(regular);line.setMinLines(7);line.setMaxLines(10);
+        line.setTextSize(18);line.setTypeface(regular);line.setMinLines(7);
         line.setGravity(Gravity.TOP|Gravity.START);
         line.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|
                 InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS|InputType.TYPE_TEXT_FLAG_MULTI_LINE);

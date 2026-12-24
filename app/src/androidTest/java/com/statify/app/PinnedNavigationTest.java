@@ -105,6 +105,11 @@ public class PinnedNavigationTest {
             assertTrue(support.getTop()>=a.scroll.getBottom());
         });
         flow.tap("Back");
+        flow.screen.onActivity(a->{
+            assertTrue(a.leaveWriting.isShowing());
+            assertTrue(a.live.draft.endsWith("Last line"));
+            a.leaveWriting.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        });
         flow.see("Helpful");
         laidOut(0);
         flow.screen.onActivity(a -> assertBar(a, a.dp(48)+a.dp(20), "Settings"));
