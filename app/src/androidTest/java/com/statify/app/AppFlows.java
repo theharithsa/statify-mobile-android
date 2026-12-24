@@ -99,10 +99,19 @@ public class AppFlows {
         begin();see("Helpful");
         if(capture)shot("today");
         tap("A new walking trail winds beneath Cubbon Park’s rain trees");
-        see(OfflineClient.FIRST_PARAGRAPH);assertEquals(0,client.articleRequests);
+        see("In brief");see(OfflineClient.SUMMARY);see("The story");see(OfflineClient.FIRST_PARAGRAPH);
+        assertEquals(0,client.articleRequests);
+        screen.onActivity(a->{
+            View lead=find(a.content,OfflineClient.SUMMARY);
+            View start=find(a.content,OfflineClient.FIRST_PARAGRAPH);
+            assertNotSame(lead,start);
+            assertEquals(6,a.article.live.article.paragraphs.size());
+            for(String paragraph:a.article.live.article.paragraphs)assertNotNull(find(a.content,paragraph));
+            assertNull(find(a.content,a.article.live.url));
+        });
         if(capture){
             shot("native");
-            screen.onActivity(a->a.scroll.scrollTo(0,a.dp(140)));shot("compact");
+            screen.onActivity(a->a.scroll.scrollTo(0,a.dp(440)));shot("compact");
             tap("Back");tap("Settings");tap("Appearance");tap("Dark");tap("Back");tap("Back");
             tap("A new walking trail winds beneath Cubbon Park’s rain trees");see(OfflineClient.FIRST_PARAGRAPH);
             shot("native-dark");
@@ -110,7 +119,7 @@ public class AppFlows {
     }
     @Test public void readsInsideStatifyAndReopensWithoutNetwork(){
         String headline="A new walking trail winds beneath Cubbon Park’s rain trees";
-        begin();tap(headline);see(OfflineClient.FIRST_PARAGRAPH);see("AI-assisted summary by Statify");
+        begin();tap(headline);see(OfflineClient.FIRST_PARAGRAPH);see("AI-assisted reporting by Statify");
         screen.onActivity(a->{
             assertNull(find(a.content,"Read full article  ↗"));
             assertTrue(find(a.content,OfflineClient.FIRST_PARAGRAPH) instanceof TextView);

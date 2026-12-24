@@ -16,12 +16,12 @@ For build 5, `EditionResultTest` also checks a nearby city across a cache round 
 
 Use the [isolated Android setup](#android-news-and-thought-recovery). For [build 6](live-android.md#read-inside-statify), check these paths in the JVM and instrumentation suites.
 
-- `ArticleBodyTest` covers embedded and separately fetched text, invalid responses, the exact source URL, opt-out, expiry, travel and replacement of an edition in the same slot.
-- In `AppFlows`, run `preparedReaderShowsNativeParagraphsWithoutAnotherRequest` and `readsInsideStatifyAndReopensWithoutNetwork`. Confirm the first path makes no extra article request and the second restores the brief after activity recreation. Check that the paragraphs are native text and opening the story leaves the browser closed.
+- Run `ArticleBodyTest` for embedded and separately fetched articles, exact URL matching, opt-out, expiry, travel and replacement within a slot. Test the 60–340 character lead and five to ten paragraphs of 32–650 characters each. Ensure a 749-character body fails even with a long lead. Check that a lead alone, an old short brief or a repeated headline cannot appear as the story.
+- In `AppFlows`, run `preparedReaderShowsNativeParagraphsWithoutAnotherRequest` and `readsInsideStatifyAndReopensWithoutNetwork`. Confirm the first path makes no extra article request and the second restores both sections after activity recreation. Check the publisher, publication time and **AI-assisted reporting by Statify**. Verify **In brief** is followed by **The story** with every paragraph selectable and no browser handoff.
 - Run `readerRetriesAndKeepsTheThoughtWhenTheSourceIsUnavailable` and `lateArticleCannotReopenReaderOrModifyHome`. Confirm unavailable and offline states show the thought, retry can recover, and a late response cannot replace Today.
 - Run `PinnedNavigationTest`. Check the 68 dp header at the top, the 48 dp compact row, the History jump and return, and the reader position after activity recreation with motion disabled in dark mode.
 
-On a configured installation, compare the brief with its source for factual accuracy and attribution. Check both themes, large text, selectable paragraphs and the report flow. Confirm that returning from an earlier edition preserves the selected story and scroll position. Keep device logs, account details and source text out of public evidence.
+On a configured installation, compare the lead and complete article with an accessible source. Verify a concrete takeaway, accurate attribution, all material facts, relevant caveats and original wording. Flag padding and unsupported context. Check both themes, large text, selectable paragraphs and the report flow. Confirm that returning from an earlier edition preserves the selected story and scroll position. Keep device logs, account details and source text out of public evidence.
 
 ## Repository checks
 

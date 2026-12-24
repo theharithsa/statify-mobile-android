@@ -188,6 +188,7 @@
       "contracts": [
         "docs/statify.md",
         "docs/live-android.md",
+        "docs/testing.md",
         "app/build.gradle",
         "app/src/main/AndroidManifest.xml"
       ],

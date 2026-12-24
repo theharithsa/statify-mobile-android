@@ -2,13 +2,8 @@ package com.statify.app;
 
 import android.os.SystemClock;
 import android.view.View;
-import com.google.android.gms.tasks.TaskCompletionSource;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 import org.json.JSONObject;
@@ -89,19 +84,12 @@ public class PinnedNavigationTest {
     }
 
     @Test public void readerRetainsCompactBackButtonAndPositionAfterRecreation() {
+        flow.client.embeddedArticle = true;
         flow.client.prefs.edit().putBoolean("motion",false).putBoolean("dark",true).commit();
         flow.begin();
         flow.see("Helpful");
-        Map<String,Object> article = new HashMap<>();
-        article.put("url", flow.client.edition(false).get("url"));
-        // A long offline fixture exercises scrolling even with small system type.
-        String trail = String.join(" ", Collections.nCopies(8,
-                "The path passes through the garden and follows the river."));
-        article.put("paragraphs", Arrays.asList(OfflineClient.FIRST_PARAGRAPH,
-                "At the entrance. " + trail, "At the halfway point. " + trail, "At the far gate. " + trail));
-        flow.client.pendingArticle = new TaskCompletionSource<>();
-        flow.client.pendingArticle.setResult(Collections.singletonMap("article", article));
         flow.tap("A new walking trail winds beneath Cubbon Park’s rain trees");
+        flow.see(OfflineClient.SUMMARY);
         flow.see(OfflineClient.FIRST_PARAGRAPH);
         laidOut(0);
         flow.screen.onActivity(a -> {
@@ -111,6 +99,7 @@ public class PinnedNavigationTest {
             assertBar(a, a.dp(48), "Back");
         });
         flow.screen.recreate();
+        flow.see(OfflineClient.SUMMARY);
         flow.see(OfflineClient.FIRST_PARAGRAPH);
         laidOut(90);
         flow.screen.onActivity(a -> assertBar(a, a.dp(48), "Back"));

@@ -4,7 +4,7 @@ The current template version and migration history are recorded in [docs/templat
 
 ## Android 0.3.3 candidate · build 6
 
-Open a headline on Today or in History to read an original, AI-assisted Statify summary inside the app. The reader shows the publisher, publication time and edition thought. If the source cannot be verified, the thought stays visible and you can retry.
+Tap a headline on Today or in History to read a short, factual lead followed by a complete original article in Statify. The reader shows the publisher, publication time, AI disclosure and edition thought. The story opens entirely inside the app. If an older edition lacks a verified article, you can retry while the thought stays visible.
 
 The header shrinks as you scroll and expands at the top. Profile and Settings stay in reach on Today, and Back stays visible while reading. Returning from the reader restores your place.
 

@@ -19,7 +19,11 @@ final class OfflineClient extends LiveClient {
     int articleRequests;
     TaskCompletionSource<Map<String,Object>> pendingArticle;
     private final long publishedMs = System.currentTimeMillis() - 900000;
-    static final String FIRST_PARAGRAPH = "The new trail gives walkers a shaded route away from the main road.";
+    // Fictional reporting for the isolated Android reader journeys.
+    static final String SUMMARY = "A 1.4 km loop now connects the State Central Library and the bandstand in Cubbon Park. "
+            + "Walkers can complete the circuit without crossing a road.";
+    static final String FIRST_PARAGRAPH = "At 6 am on 24 December, park staff lifted a rope between two rain trees. "
+            + "The first walkers followed a line of blue arrows along a path that had ended at a fence for nearly three months.";
     static final String REFLECTION = "A pause can be a place to start.";
 
     OfflineClient(StatifyApp context) { super(context); }
@@ -102,12 +106,19 @@ final class OfflineClient extends LiveClient {
         return Tasks.forResult(reply);
     }
 
-    private static Map<String,Object> article() {
+    private Map<String,Object> article() {
         Map<String,Object> article = new HashMap<>();
         article.put("url", "https://news.example/garden");
+        article.put("summary", nearby
+                ? "A 1.4 km walking circuit in Mysuru follows the river and returns through a grove of rain trees. A shorter path is open near the entrance."
+                : SUMMARY);
         article.put("paragraphs", Arrays.asList(FIRST_PARAGRAPH,
-                "Benches sit beneath the trees at the halfway point. A second path leads back to the entrance.",
-                "The route is open to pedestrians from dawn until dusk."));
+                nearby ? "The new circuit starts at the north gate of the riverside park in Mysuru. The first stretch follows the bank for 600 metres before turning inland through a grove of rain trees."
+                        : "The trail starts beside the red brick State Central Library in Bengaluru’s Cubbon Park. It curves past the bandstand and doubles back through a grove of rain trees to the library steps.",
+                "Until this week, a gap of just 180 metres forced people to leave the footpath twice and cross a service road. The new stretch joins the two ends on the same side of the road.",
+                "Closing the gap took longer than expected. When work began in October, the crew found thick roots just below the surface. Gardeners marked the roots in chalk, and the builders moved the path a few metres uphill.",
+                "At the halfway point, a sign marks a turn for people who want a shorter walk. That path cuts across the grove and brings the round trip down to 800 metres. Both routes have benches and a drinking water tap.",
+                "The full 1.4 km loop took the first group about 20 minutes. Park staff will count walkers at each entrance through 31 December to decide where to put a second set of signs."));
         return article;
     }
 

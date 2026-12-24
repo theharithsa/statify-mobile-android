@@ -14,26 +14,38 @@ final class ArticleBody {
             "[<>\\p{C}\\p{Zl}\\p{Zp}]|(?:https?:|www\\.|[a-z][a-z0-9+.-]*://)|\\]\\(|\\*\\*|^#",
             Pattern.CASE_INSENSITIVE);
     private final LiveEdition source;
+    final String summary;
     final List<String> paragraphs;
 
-    private ArticleBody(LiveEdition expected, Object url, List<?> input) throws JSONException {
+    private static String checkedText(Object value, int min, int max, Set<String> used) throws JSONException {
+        if (!(value instanceof String)) throw new JSONException("Missing article text");
+        String text = (String) value;
+        if (text.length() < min || text.length() > max || !text.equals(text.trim())
+                || UNSAFE.matcher(text).find() || text.codePoints().noneMatch(Character::isLetter)
+                || !used.add(text))
+            throw new JSONException("Invalid article text");
+        return text;
+    }
+
+    private ArticleBody(LiveEdition expected, Object url, Object intro, List<?> input) throws JSONException {
         // LiveEdition enforces HTTPS and rejects userinfo and custom ports.
         String host = URI.create(expected.url).getHost().toLowerCase(Locale.ROOT);
         if (!host.matches("[a-z0-9.-]+\\.[a-z][a-z0-9-]+") || host.endsWith(".internal")
                 || host.endsWith(".local") || host.endsWith(".localhost")
                 || !expected.url.equals(url) || expected.expiresMs <= System.currentTimeMillis()
-                || input.size() < 2 || input.size() > 4)
+                || input.size() < 5 || input.size() > 10)
             throw new JSONException("Invalid article");
+        Set<String> used = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        used.add(expected.story.headline);
+        summary = checkedText(intro, 60, 340, used);
         List<String> checked = new ArrayList<>();
+        int length = 0;
         for (Object paragraph : input) {
-            if (!(paragraph instanceof String)) throw new JSONException("Invalid paragraph");
-            String text = (String) paragraph;
-            if (text.length() < 32 || text.length() > 650 || !text.equals(text.trim())
-                    || text.equals(expected.story.headline) || UNSAFE.matcher(text).find()
-                    || text.codePoints().noneMatch(Character::isLetter) || checked.stream().anyMatch(text::equalsIgnoreCase))
-                throw new JSONException("Invalid paragraph");
+            String text = checkedText(paragraph, 32, 650, used);
             checked.add(text);
+            length += text.length();
         }
+        if (length < 750) throw new JSONException("Incomplete article");
         source = expected;
         paragraphs = Collections.unmodifiableList(checked);
     }
@@ -50,21 +62,22 @@ final class ArticleBody {
         Map<?,?> article = (Map<?,?>) value;
         Object paragraphs = article.get("paragraphs");
         if (!(paragraphs instanceof List)) throw new JSONException("Missing paragraphs");
-        return new ArticleBody(expected, article.get("url"), (List<?>) paragraphs);
+        return new ArticleBody(expected, article.get("url"), article.get("summary"), (List<?>) paragraphs);
     }
 
     JSONObject json() throws JSONException {
-        return new JSONObject().put("url", source.url).put("paragraphs", new JSONArray(paragraphs));
+        return new JSONObject().put("url", source.url).put("summary", summary)
+                .put("paragraphs", new JSONArray(paragraphs));
     }
 
     static ArticleBody restore(JSONObject data, LiveEdition expected) {
         if (data == null) return null;
         try {
             JSONArray lines = data.getJSONArray("paragraphs");
-            if (lines.length() > 4) return null;
+            if (lines.length() > 10) return null;
             List<Object> input = new ArrayList<>();
             for (int i = 0; i < lines.length(); i++) input.add(lines.get(i));
-            return new ArticleBody(expected, data.get("url"), input);
+            return new ArticleBody(expected, data.get("url"), data.get("summary"), input);
         } catch (JSONException ignored) {
             // A damaged optional body must not invalidate the edition itself.
             return null;

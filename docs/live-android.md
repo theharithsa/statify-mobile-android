@@ -53,11 +53,13 @@ Interests and preferred thought style are optional. The service checks recent lo
 
 ### Read inside Statify
 
-Tap a headline on **Today** or in **History**. Build 6 opens a separate native page with the publication time, original publisher and selectable paragraphs. **AI-assisted summary by Statify** identifies an original brief based on the source report. The reader presents this brief without republishing the full article or opening a browser. Stories discovered through GDELT also credit The GDELT Project. The edition thought and **Report a story or thought** follow the brief.
+Tap a headline on **Today** or in **History**. Build 6 opens a native page showing the publisher and publication time. **In brief** gives one or two sentences explaining what happened, who it affects and a useful detail beyond the headline. **The story** follows immediately. Scroll to read the full account, including the evidence, background and next steps the source reports. No second tap or browser is needed.
+
+The text is selectable. **AI-assisted reporting by Statify** identifies the original English account prepared from the accessible report. Statify credits the original report without reproducing its full text or media. Stories discovered through GDELT also credit The GDELT Project. The thought and **Report a story or thought** follow the article.
 
 As you scroll, the header shrinks from 68 dp to 48 dp. Scroll to the top to expand it. **Profile** and **Settings** stay visible on Today. In the reader, **Back** returns you to your previous position.
 
-A prepared brief opens with the edition. With **Remember editions** enabled, a saved brief can reopen offline until the edition expires. An older edition may need a connection to load its text the first time. If the service cannot verify enough of the report or the connection fails, the reader keeps the thought visible and offers **Try again**. Clearing history removes the locally saved text with its edition.
+A prepared article opens with the edition. With **Remember editions** enabled, you can reopen a saved article offline until the edition expires. An earlier edition with only a short summary may need a connection the first time you open it. If the service cannot verify a complete story or the connection fails, the reader keeps the thought visible and offers **Try again**. Clearing history removes the locally saved text with its edition.
 
 ### When the story comes from another city
 
@@ -81,7 +83,15 @@ A verified `currentEdition` result carries the existing `edition` object. If `ed
 
 For a nearby story, build 5 accepts `scope: "region"` with both `storyCity` and `distanceKm`. The city is a distinct name of up to 128 characters. The distance is a whole number from 1 to 200. Both fields survive the same cache checks as the story. Keep `publisher` unchanged. The confirmed `city`, `country` and `zone` still identify the reader’s edition. An incomplete pair, invalid distance or pair attached to a local story fails validation. Omitting both fields preserves older editions.
 
-Build 6 accepts an optional `edition.article` with the same `url` as the edition and a `paragraphs` array. Each of the two to four paragraphs contains 32 to 650 UTF-16 code units. Reject mismatched URLs, markup, links, control characters, repeated paragraphs and the headline repeated as body text. A malformed optional brief leaves the edition intact. Only validated text enters the existing local edition cache.
+Build 6 accepts an optional `edition.article`. All three fields must be present for the article to display.
+
+| Field | Requirement |
+| --- | --- |
+| `url` | Exact public HTTPS URL from the edition. Used only to identify the source. |
+| `summary` | A distinct factual lead of 60–340 UTF-16 code units. The backend requests one or two sentences and checks for a concrete detail beyond the headline. |
+| `paragraphs` | Five to ten distinct paragraphs, each 32–650 UTF-16 code units. The body must total at least 750 units, excluding the lead and separators. |
+
+Reject markup, links in the prose, control characters and repeated text, including a repeated headline. An invalid optional article leaves the edition and thought intact. Discard old summary-only bodies. Reuse a saved article only for the same source and edition while it remains eligible. Store both sections together under the existing history setting.
 
 When neither the edition nor its saved copy has readable text, the authenticated `readArticle` callable receives only `editionId`. The phone never requests a publisher URL. A successful response contains `article` in the same shape. For a null article with `status` set to `pending`, the reader can check again after two seconds and then four seconds. A `retry` or `unavailable` response offers a manual retry. Ignore late results after navigation, account or city changes, or expiry.
 

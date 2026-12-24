@@ -719,17 +719,32 @@ public class MainActivity extends Surface {
         divider(26);
         option("Report a story or thought","",()->openReport(source));
     }
+    void articleHeading(LinearLayout copy,String title,int gap){
+        TextView heading=type(title,15,MUTED,true);
+        heading.setPadding(dp(24),dp(gap),dp(24),0);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(heading,true);
+        copy.addView(heading,-1,-2);
+    }
     void showArticle(LinearLayout copy,ArticleBody result){
         copy.removeAllViews();
+        articleHeading(copy,"In brief",21);
+        TextView lead=type(result.summary,19,INK,true);
+        lead.setLineSpacing(0,1.19f);
+        lead.setPadding(dp(24),dp(9),dp(24),0);
+        lead.setTextIsSelectable(true);
+        copy.addView(lead,-1,-2);
+        articleHeading(copy,"The story",28);
+        boolean first=true;
         for(String text:result.paragraphs){
             TextView paragraph=type(text,18,INK,false);
             paragraph.setLineSpacing(0,1.33f);
             paragraph.setLetterSpacing(0);
-            paragraph.setPadding(dp(24),dp(19),dp(24),0);
+            paragraph.setPadding(dp(24),dp(first?9:19),dp(24),0);
+            first=false;
             paragraph.setTextIsSelectable(true);
             copy.addView(paragraph,-1,-2);
         }
-        TextView credit=type("AI-assisted summary by Statify",13,MUTED,false);
+        TextView credit=type("AI-assisted reporting by Statify",13,MUTED,false);
         credit.setPadding(dp(24),dp(22),dp(24),0);
         copy.addView(credit,-1,-2);
         if(!article.live.publisher.equals("Press Information Bureau, Bengaluru")){

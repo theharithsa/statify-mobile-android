@@ -12,7 +12,7 @@ Google Play uses `com.theharithsa.statify`. For an upload candidate, follow the 
 2. Allow foreground approximate location to find your city, or choose a city by name. You can change it when you travel.
 3. Select interests, a writing style and optional reminders. Decide separately whether Statify can learn from your activity.
 4. Read a thought immediately, even if the news is still loading or the phone is offline. The four windows follow your city’s clock. If your city has no eligible story, Statify can show one from the nearest covered city within 200 km. Look for the city name and approximate distance above the headline. Tap **Try again** when no story is available. Eligible thoughts can be saved as share cards.
-5. Tap a headline on **Today** or in **History** to [read inside Statify](docs/live-android.md#read-inside-statify). Each AI-assisted brief credits the original publisher. The header shrinks as you scroll and keeps **Back** visible. Return to your previous position or report a problem from the reader.
+5. Tap a headline on **Today** or in **History** to [read inside Statify](docs/live-android.md#read-inside-statify). **In brief** gives you a key fact beyond the headline. **The story** follows immediately with the full account, publisher credit and publication time. The header shrinks as you scroll. **Back** stays visible and returns you to your previous position.
 
 See [setup, attribution and verification](docs/live-android.md). The PDF and walkthrough above show the earlier design prototype. The public website has its own sample content.
 
