@@ -41,3 +41,7 @@ Owner: theharithsa. Scope: Python standard-library repository tooling; no applic
 Verify PR skill maintenance against the base in Foundation. Validate active sprint intake, the Pipeline onboarding comparison and the Android check example using the corresponding regression fixtures.
 
 Statify includes the Android verification matrix. Keep .github/android-pr.json aligned with the app variants, build tools and AppFlows. Recheck Project 10 through scripts/github_project.py verify after project setup changes.
+
+## Service ownership in pull requests
+
+Check the committed pull request against its base with `python3 scripts/check_foundation.py --pr-base origin/main`. Every matching service in either inventory needs a substantive change to both its skill and its continuation. A rename touches both sides. Unmapped work still requires a registered skill. Reject spacing or line ending changes alone. Run `python3 -m unittest discover -s tests -p test_service_gate.py` in a Git checkout for regression coverage.

@@ -30,3 +30,7 @@ StatifyApp defers Firebase initialization. LiveState owns the UI request lifecyc
 Use isolated fixtures to compare category choices and offline rotation with the service. Confirm that reading without reminders leaves no messaging token. Verify the six required checks on main against the current PR head. Do not rely on a previous design revision’s check results.
 
 Keep all five journey identifiers in .github/android-pr.json aligned with AppFlows. The default city test covers denied permission. Run the explicit coarse provider cases on a disposable emulator separately.
+
+## Retiring a window
+
+Keep a reviewed thought’s ID, slots, category and original wording for old records. Set `active` to false when none of its slots is still offered. Count only active thoughts for coverage. Review the Android and backend changes together, check at least 60 ordinary lines at both 6 am and 6 pm, and compare the two library files before releasing.
