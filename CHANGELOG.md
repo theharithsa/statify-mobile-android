@@ -2,6 +2,10 @@
 
 The current template version and migration history are recorded in [docs/template-changelog.md](docs/template-changelog.md). Generated applications may use this root file for their own releases; keep template provenance separate.
 
+## Android 0.3.2 candidate · build 5
+
+When local news is unavailable, the story card, article and history can show the nearest covered city and its approximate distance. Your selected city still sets the weather and edition times. Original publisher credits and the thought remain visible.
+
 ## Android 0.3.1 candidate · build 4
 
 Today shows a time-appropriate thought while news loads, when there is no verified story and when the service is unreachable. The app accepts standalone reflections, keeps valid stories during temporary outages and discards expired or mismatched copies. You can retry news without losing the thought.

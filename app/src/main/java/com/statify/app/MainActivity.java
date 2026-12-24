@@ -467,10 +467,22 @@ public class MainActivity extends Surface {
         body=main;
     }
     String topic(EditionBook.Entry e){return e.live.general?"Other local news":topics[e.story.topic];}
+    void storyCredit(EditionBook.Entry entry,String detail,boolean reader){
+        LiveEdition source=entry.live;
+        int gap=reader?33:20;
+        String credit=topic(entry)+"  ·  "+detail;
+        if(source.storyCity!=null){
+            label(source.storyCity+"  ·  about "+source.distanceKm+" km away",14,MUTED,gap);
+            label(credit,14,MUTED,4);
+        }else{
+            String area=source.regional?"Regional  ·  ":reader?"":"Around you  ·  ";
+            label(area+credit,14,MUTED,gap);
+        }
+    }
     void headline(EditionBook.Entry entry){
         LinearLayout primary=body;
         body=column();primary.addView(body,-1,-2);
-        label((entry.live.regional?"Regional":"Around you")+"  ·  "+topic(entry)+"  ·  "+entry.live.publisher,14,MUTED,20);
+        storyCredit(entry,entry.live.publisher,false);
         LinearLayout link=row(8);link.setMinimumHeight(dp(52));
         TextView title=type(entry.story.headline,19,INK,true);
         title.setPadding(0,0,dp(15),dp(5));flex(link,title);
@@ -677,7 +689,7 @@ public class MainActivity extends Surface {
     }
     void read(){
         LiveEdition source=article.live;
-        label((source.regional?"Regional  ·  ":"")+topic(article)+"  ·  "+date(article.date),14,MUTED,33);
+        storyCredit(article,date(article.date),true);
         rise(label(article.story.headline,32,INK,12),50);
         String published=Instant.ofEpochMilli(source.publishedMs).atZone(source.zone)
                 .format(DateTimeFormatter.ofPattern("d MMM, h:mm a z",Locale.ENGLISH));

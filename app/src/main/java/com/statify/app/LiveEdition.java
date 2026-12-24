@@ -10,7 +10,8 @@ import java.util.*;
 /** Only verified display fields are cached, scoped to the signed-in local profile. */
 final class LiveEdition extends EditionThought {
     static final String CACHE = "edition.cached.";
-    final String publisher, url, weather;
+    final String publisher, url, weather, storyCity;
+    final int distanceKm;
     final boolean regional, general;
     final long publishedMs;
     final Edition.Story story;
@@ -27,6 +28,19 @@ final class LiveEdition extends EditionThought {
         regional = "region".equals(scope);
         general = "city-general".equals(scope);
         if (!regional && !general && !"city".equals(scope)) throw new JSONException("Unknown coverage");
+        // A regional item may carry a public city credit. Never use it as the user's city.
+        if (data.has("storyCity") || data.has("distanceKm")) {
+            storyCity = text(data, "storyCity", 128);
+            long km = integer(data, "distanceKm");
+            if (!regional || km < 1 || km > 200 || city.equalsIgnoreCase(storyCity)
+                    || !storyCity.equals(storyCity.trim())
+                    || !storyCity.matches(".*\\p{L}.*") || storyCity.chars().anyMatch(Character::isISOControl))
+                throw new JSONException("Invalid nearby city");
+            distanceKm = (int) km;
+        } else {
+            storyCity = null;
+            distanceKm = 0;
+        }
         publishedMs = integer(data, "publishedMs");
         if (publishedMs <= 0 || publishedMs >= expiresMs)
             throw new JSONException("Expired edition");
@@ -47,6 +61,7 @@ final class LiveEdition extends EditionThought {
                 .put("publisher", publisher).put("url", url);
         saved.put("city", city).put("country", country).put("zone", zone.getId())
                 .put("scope", regional ? "region" : general ? "city-general" : "city");
+        if (storyCity != null) saved.put("storyCity", storyCity).put("distanceKm", distanceKm);
         String report = "";
         JSONObject conditions = data.optJSONObject("weather");
         if (conditions != null) {

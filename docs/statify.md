@@ -2,7 +2,7 @@
 
 ## Android 0.3
 
-Follow the [Google account and live edition guide](live-android.md). This build requires Google authentication. It pairs worldwide city search and weather with a thought, an optional verified headline, an optional Firestore model and opt-in reminders. From 0.3.1 a thought appears immediately after setup. [Reading an edition](live-android.md#read-an-edition) explains how the app handles missing news and offline use. In-app reports use a preset reason and expire with the edition. Use the historical notes below for visual intent only.
+Follow the [Google account and live edition guide](live-android.md). This build requires Google authentication. It pairs worldwide city search and weather with a thought, an optional verified headline, an optional Firestore model and opt-in reminders. From 0.3.1 a thought appears immediately after setup. From 0.3.2 a nearby story identifies its own city and estimated distance on Today, in the article and in history. The reader’s city still determines the weather and six-hour window. [Reading an edition](live-android.md#read-an-edition) explains how the app handles missing news and offline use. In-app reports use a preset reason and expire with the edition. Use the historical notes below for visual intent only.
 
 ## Android 0.2 design review archive
 

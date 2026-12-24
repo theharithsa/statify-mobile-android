@@ -72,7 +72,7 @@ public class EditionResultTest {
                 new EditionResult(response(reflection(), "quiet"), CITY, WINDOW + 1));
     }
 
-    @Test public void verifiedStoryWinsAndRetainsPublisherAndRegion() throws JSONException {
+    private Map<String,Object> regionalStory() {
         Map<String,Object> item = reflection();
         item.put("topic", "nature");
         item.put("scope", "region");
@@ -80,10 +80,52 @@ public class EditionResultTest {
         item.put("url", "https://news.example/garden");
         item.put("headline", "A garden opens");
         item.put("publishedMs", System.currentTimeMillis() - 60000);
+        return item;
+    }
+
+    @Test public void nearbyCityAndDistanceSurviveCacheWithoutChangingTheHomeEdition() throws JSONException {
+        for (int distance : new int[]{1, 20, 200}) {
+            Map<String,Object> item = regionalStory();
+            item.put("storyCity", "大津市");
+            item.put("distanceKm", (double) distance);
+            item.put("weather", Map.of("category", "mist", "temperatureC", 21));
+            LiveEdition current = new EditionResult(Collections.singletonMap("edition", item), CITY, WINDOW).edition;
+            for (LiveEdition story : new LiveEdition[]{current, new LiveEdition(new JSONObject(current.json), WINDOW)}) {
+                assertTrue(story.matches(CITY));
+                assertEquals("21°  Mist", story.weather);
+                assertEquals("Newsroom", story.publisher);
+                assertTrue(story.regional);
+                assertEquals("大津市", story.storyCity);
+                assertEquals(distance, story.distanceKm);
+            }
+        }
+    }
+
+    @Test public void nearbyMetadataMustBeCompleteAndValidOnRegionalStoriesOnly() {
+        for (Object[] bad : new Object[][]{
+                {"storyCity", null}, {"distanceKm", null}, {"storyCity", JSONObject.NULL},
+                {"storyCity", "  "}, {"storyCity", "Kyoto"}, {"storyCity", "Osaka\nKyoto"},
+                {"storyCity", 5}, {"storyCity", "x".repeat(129)}, {"distanceKm", "20"},
+                {"distanceKm", 0}, {"distanceKm", 201}, {"distanceKm", 1.5},
+                {"scope", "city"}, {"scope", "city-general"}, {"scope", null}}) {
+            Map<String,Object> item = regionalStory();
+            item.put("storyCity", "Otsu");
+            item.put("distanceKm", 10);
+            if (bad[1] == null) item.remove(bad[0]);
+            else item.put((String) bad[0], bad[1]);
+            assertThrows(Arrays.toString(bad), JSONException.class, () ->
+                    new EditionResult(Collections.singletonMap("edition", item), CITY, WINDOW));
+        }
+    }
+
+    @Test public void verifiedStoryWinsAndRetainsPublisherAndRegion() throws JSONException {
+        Map<String,Object> item = regionalStory();
         Map<String,Object> data = response(reflection(), "retry");
         data.put("edition", item);
         EditionResult result = new EditionResult(data, CITY, WINDOW);
         assertTrue(result.edition.regional);
+        assertNull(result.edition.storyCity);
+        assertFalse(new JSONObject(result.edition.json).has("distanceKm"));
         assertEquals("Newsroom", result.edition.publisher);
         assertNull(result.reflection);
         assertFalse(result.retryable);

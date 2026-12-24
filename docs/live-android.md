@@ -47,6 +47,10 @@ Choose approximate foreground location or search manually. The city resolver rej
 
 Interests and preferred thought style are optional. The service checks recent local headlines discovered through [GDELT](https://www.gdeltproject.org/) and additional publisher feeds. It credits the original publisher and links out from the native article view. Regional or general local matches are labelled. [Open-Meteo](https://open-meteo.com/) supplies city-centre conditions with rounded temperatures and grouped codes under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for non-commercial testing. Thoughts are currently in English.
 
+### When the story comes from another city
+
+Starting with build 5, a nearby story shows a label such as **Mysuru · about 128 km away** above the topic and original publisher. If your city has no eligible article, the service can select the nearest city with a suitable story within 200 km. The distance is an estimate between cities. Statify keeps your city, local time and weather at the top and asks for no additional location access. The same label follows the story into its reader and saved history. A broader regional story without a specific city still says **Regional**.
+
 ### When news is missing
 
 After sign-in and city setup, **Today** offers a thought immediately. Each six-hour window starts at midnight, 6 am, noon or 6 pm in the saved city. While the app checks news, it can select a line on the device using the date, time and saved writing style. The thought stays visible even without a network connection.
@@ -62,6 +66,8 @@ The user can report a verified story or its accompanying thought in the app. The
 ### Response contract
 
 A verified `currentEdition` result carries the existing `edition` object. If `edition` is null, build 4 also understands an optional sibling `reflection` with `localDate`, `slot`, `editionId`, `city`, `country`, `zone`, `expiresMs`, `sensitive` and `thought`. Validate the city and slot, sensitivity, expiry and text before display. Standalone reflections stay in memory. A `newsStatus` of `quiet` or a legacy null edition is an empty result. `retry` and `unavailable` indicate temporary failure. Local copy covers absent or invalid data, including earlier servers. The client never synthesizes a headline or a publisher.
+
+For a nearby story, build 5 accepts `scope: "region"` with both `storyCity` and `distanceKm`. The city is a distinct name of up to 128 characters. The distance is a whole number from 1 to 200. Both fields survive the same cache checks as the story. Keep `publisher` unchanged. The confirmed `city`, `country` and `zone` still identify the reader’s edition. An incomplete pair, invalid distance or pair attached to a local story fails validation. Omitting both fields preserves older editions.
 
 ## Verify
 
