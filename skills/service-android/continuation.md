@@ -69,3 +69,7 @@ Review the [Android pilot](../../docs/live-android.md). The same PR adds the con
 Configured Android 17 testing also verified practical versus reflective selection on separate installations, background FCM, notification opening, duplicate suppression, preference sync, opt-out at onboarding and removal of the disposable second account. Temporary debug registrations are revoked. Refer to [the Android verification record](../../docs/live-android.md). Six required main-branch status contexts were verified through the GitHub rules API. The rest of onboarding remains tracked separately in issue #2.
 
 The Android CI verifier rejects skipped tests. The candidate adds explicit launch, navigation, preferences, denied-input and offline recovery journeys. Local API 37 ran all 23 instrumentation tests. Verify GitHub API 35 independently.
+
+## Review for #23
+
+The candidate changes only active flags for [eleven noon-only IDs](../../docs/noon-retirement.md). Compared both mirrored libraries with the proposed content checker. All eleven were classified as retirements, with zero text edits and zero additions. The two candidate JSON files are byte-identical. The Android debug JVM task passed offline. The local foundation suite passed 62 tests. Reconcile pending reviewed additions and the two mobile and service copies before publishing. Approval and deployment are separate.

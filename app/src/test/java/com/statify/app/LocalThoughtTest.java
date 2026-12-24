@@ -18,12 +18,13 @@ public class LocalThoughtTest {
         for (int i = 0; i < items.length(); i++) {
             JSONObject item = items.getJSONObject(i);
             assertTrue(item.getBoolean("reviewed"));
-            assertTrue(item.getBoolean("active"));
+
             String id = item.getString("id"), line = item.getString("text");
             assertTrue(EditionThought.validId(id));
             assertTrue(ids.add(id));
             assertTrue(texts.add(line));
             assertTrue(line.length() > 0 && line.length() <= 320 && !line.contains("http"));
+            if (!item.getBoolean("active")) continue;
             JSONArray slots = item.getJSONArray("slots");
             boolean quiet = item.getString("tone").equals("gentle");
             assertEquals(id.startsWith("gentle-"), quiet);
