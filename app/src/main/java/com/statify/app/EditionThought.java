@@ -7,7 +7,7 @@ import java.time.ZoneId;
 
 /** Fields shared by a live story and a standalone, server-supplied reflection. */
 class EditionThought {
-    final String id, city, country, date, thought;
+    final String id, city, country, date, thought, thoughtId;
     final int slot;
     final ZoneId zone;
     final long expiresMs, window;
@@ -28,7 +28,15 @@ class EditionThought {
         sensitive = data.getBoolean("sensitive");
         if (expiresMs <= System.currentTimeMillis()) throw new JSONException("Expired thought");
         thought = text(data, "thought", 320);
+        String key = data.optString("thoughtId", "");
+        thoughtId = validId(key) ? key : "";
     }
+
+    static boolean validId(String key) {
+        return key != null && key.matches("[a-z][a-z0-9-]{0,55}-[0-9]{3,6}");
+    }
+
+    boolean eligible() { return false; } // Only ordinary, eligible stories train a profile.
 
     boolean matches(City saved) {
         return saved != null && city.equals(saved.city) && country.equals(saved.country)

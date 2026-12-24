@@ -8,13 +8,21 @@ Use the [Android prerequisites](../README.md#run-locally). Run the following on 
 ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:bundleRelease :app:lintRelease
 ```
 
-`LocalThoughtTest` covers rotation across dates, time zones, slots and writing styles. `EditionResultTest` covers legacy and new response shapes, sensitivity, regional sources and rejected metadata. On an isolated disposable emulator, run `./gradlew :app:connectedDebugAndroidTest`. The offline runner resets the test account. Its `AppFlows` cases cover a pending request, empty coverage, a standalone reflection, no feedback or training, offline recovery, a valid cached story and invalidated copies. Check the [installed Play build](live-android.md#verify-a-play-installation) separately.
+`EditionTest` covers local morning and evening boundaries, year rollover and daylight saving changes. `LocalThoughtTest` checks the reviewed asset, unique IDs, coverage and city clocks. `EditionResultTest` covers legacy and new response shapes, sensitivity, regional sources and rejected metadata. On an isolated disposable emulator, run `./gradlew :app:connectedDebugAndroidTest`. The offline runner resets the test account. Its `AppFlows` cases cover a pending request, empty coverage, a standalone reflection with feedback but no training, offline recovery, a valid cached story and invalidated copies. Check the [installed Play build](live-android.md#verify-a-play-installation) separately.
 
 For build 5, `EditionResultTest` also checks a nearby city across a cache round trip, the 1 and 200 km boundaries and invalid or incomplete metadata. Run `AppFlows#nearbyCreditFollowsTheStoryWithoutMovingTheReader` in the isolated suite. Confirm that the city and distance appear in Today, the article and a saved copy after a failed refresh. When local coverage returns, the new story should say **Around you** and the previous story should retain its own city in history. A real backend check must separately verify that an eligible local story wins and that the next choice is the nearest city with eligible coverage.
 
+## Two editions and privacy
+
+- Run `PauseHistoryTest`. A saved thought can lose its bookmark and keep its private line. Check line length, invalid dates, unknown actions, wrong slots and the four-field history request. An invalid cloud row must never create a bookmark.
+- In `AppFlows`, check `offlineGentleLinesDoNotRepeatUntilTheirSlotIsExhausted` against the bundled JSON. Check ordinary rotation separately in the service suite. Match at least 60 unique ordinary lines per active slot. Do not broaden the release set to hit a target.
+- Use `optionalCloudHistoryDoesNotUploadWordsOrRequireLearning` and `clearingRotatesGrantAndDiscardsOfflineSavesWithoutTouchingLearning`. Save, edit and delete a synthetic local line. Check account isolation on sign-out, device deletion, failed network recovery, revocation and stale grants. Try **Profile → Saved thoughts** without a connection.
+- Check foreground previews for reviewed ordinary IDs and neutral fallback for unknown or gentle IDs. Test actual background and lock-screen behavior separately. Recovery from a missing story should require no error prompt. Verify **Settings → Refresh edition** remains available for a manual check.
+- Validate the [two-window contract](live-android.md#morning-and-evening) against a deployed service with selected-city time distinct from device time. Confirm the pre-6 am evening uses the prior date and retains the same private line. Check legacy history remains readable until it expires.
+
 ## Native reader and navigation
 
-Use the [isolated Android setup](#android-news-and-thought-recovery). For [build 7](live-android.md#read-inside-statify), check these paths in the JVM and instrumentation suites.
+Use the [isolated Android setup](#android-news-and-thought-recovery). From [build 7](live-android.md#read-inside-statify), check these paths in the JVM and instrumentation suites.
 
 - Run `ArticleBodyTest` for embedded and fetched summaries, exact URL matching, opt-out, expiry, travel and replacement within a slot. Check the 60 and 600 UTF-16 unit limits and reject invalid text. A valid legacy summary must survive without rendering or caching the former paragraphs.
 - In `AppFlows`, run `preparedReaderShowsSummaryWithoutAnotherRequest` and `readsInsideStatifyAndReopensWithoutNetwork`. Verify the embedded summary opens without a second request and the saved summary survives recreation offline. Check the publisher, publication time, **In brief**, **AI-assisted summary by Statify** and applicable news attribution.

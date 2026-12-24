@@ -176,7 +176,10 @@
         "app/src/main/java/com/statify/app/LiveEdition.java",
         "app/src/main/java/com/statify/app/EditionThought.java",
         "app/src/main/java/com/statify/app/EditionResult.java",
-        "app/src/main/java/com/statify/app/LocalThought.java",
+        "app/src/main/java/com/statify/app/Edition.java",
+        "app/src/main/java/com/statify/app/PauseBook.java",
+        "app/src/main/java/com/statify/app/PauseHistory.java",
+        "app/src/main/java/com/statify/app/ThoughtLibrary.java",
         "app/src/main/java/com/statify/app/EditionMessagingService.java",
         "app/src/main/java/com/statify/app/GoogleLogin.java",
         "app/src/main/java/com/statify/app/CityLocator.java",
@@ -196,7 +199,7 @@
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "ec41d3520d4c8df044cd7cb4f51f70a0126d0854"
+      "lastReviewedRevision": "c3e1762f9f190d0c54871454bee54e8c55a689ed"
     },
     {
       "id": "functions",

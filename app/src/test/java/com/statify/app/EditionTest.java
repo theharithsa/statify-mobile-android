@@ -1,6 +1,6 @@
 package com.statify.app;
 
-import java.time.LocalDate;
+import java.time.*;
 import java.util.Arrays;
 import java.util.HashSet;
 import org.junit.Test;
@@ -8,8 +8,29 @@ import static org.junit.Assert.*;
 
 public class EditionTest {
     @Test public void boundaries(){
-        for(int s=0;s<4;s++){
-            assertEquals(s,Edition.slot(6*s));assertEquals(s,Edition.slot(6*s+5));
+        for (int hour = 0; hour < 24; hour++) {
+            ZonedDateTime t = ZonedDateTime.of(2027,1,1,hour,59,59,0,ZoneId.of("Asia/Kathmandu"));
+            int expected = hour >= 6 && hour < 18 ? 1 : 3;
+            assertEquals(expected, Edition.slot(hour));
+            LocalDate date = LocalDate.parse(hour < 6 ? "2026-12-31" : "2027-01-01");
+            assertEquals(EditionBook.window(date, expected), Edition.windowAt(t));
+            ZonedDateTime next = Edition.nextAt(t);
+            assertEquals(expected == 1 ? 18 : 6, next.getHour());
+            assertEquals(Edition.windowAt(t), Edition.windowAt(next.minusNanos(1)));
+            assertEquals(Edition.windowAt(t) + 2, Edition.windowAt(next));
+        }
+    }
+
+    @Test public void overnightWindowSpansBothDaylightSavingChanges() {
+        ZoneId zone = ZoneId.of("America/New_York");
+        for (int month : new int[]{3,11}) {
+            ZonedDateTime start = ZonedDateTime.of(2026,month,month == 3 ? 7 : 1,18,0,0,0,zone);
+            if (month == 11) start = start.minusDays(1);
+            ZonedDateTime end = Edition.nextAt(start);
+            assertEquals(month == 3 ? 11 : 13, Duration.between(start,end).toHours());
+            assertEquals(6, end.getHour());
+            assertEquals(Edition.windowAt(start), Edition.windowAt(end.minusMinutes(1)));
+            assertEquals(Edition.windowAt(start) + 2, Edition.windowAt(end));
         }
     }
     @Test public void contiguousAcrossNewYear(){

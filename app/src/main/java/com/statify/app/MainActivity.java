@@ -24,13 +24,14 @@ import static com.statify.app.Edition.*;
 public class MainActivity extends Surface {
     static final String WELCOME="Welcome", CITY="Your city", TOPICS="Interests", INTRO="Your day",
             HOME="Today", PROFILE="Profile", OPTIONS="Settings", READER="Around you", REPORT="Report an edition",
-            LOOK="Appearance", PRIVACY="Privacy & history", ALERTS="Notifications", CUSTOM="Personalisation";
+            SAVED="Saved thoughts", LINE="Private line", LOOK="Appearance", PRIVACY="Privacy & history", ALERTS="Notifications", CUSTOM="Personalisation";
     static final String POLICY="https://theharithsa.github.io/statify/docs/privacy.html";
     final Handler clock=new Handler(Looper.getMainLooper());
     final Runnable tick=()->{if(HOME.equals(this.page))draw(0);schedule();};
     final ArrayList<String> stack=new ArrayList<>();
     LiveState live;
     EditionBook book;
+    PauseBook pauses;
     EditionBook.Entry article;
     Set<String> selection;
     String page;
@@ -57,6 +58,7 @@ public class MainActivity extends Surface {
         live.bind(LiveClient.get(this));
         prefs=live.prefs;
         book=new EditionBook(prefs);
+        pauses=new PauseBook(prefs);
         selection=live.selected;
         getOnBackPressedDispatcher().addCallback(this,new androidx.activity.OnBackPressedCallback(true){
             @Override public void handleOnBackPressed(){back();}
@@ -66,6 +68,7 @@ public class MainActivity extends Surface {
             ArrayList<String> pages=saved.getStringArrayList("pages");
             if(pages!=null)stack.addAll(pages);
             if(live.reportTarget==null)stack.remove(REPORT);
+            if(live.writing==null)stack.remove(LINE);
             if(live.chosen==null&&stack.contains(CITY)){stack.clear();stack.add(CITY);}
             homeOffset=saved.getInt("offset");historyIndex=saved.getInt("history");
             readerOffset=saved.getInt("readerOffset");
@@ -82,7 +85,7 @@ public class MainActivity extends Surface {
     }
     @Override protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);
-        if(!live.client.active()||!intent.hasExtra("editionId")||City.restore(prefs)==null||live.busy)return;
+        if(!live.client.active()||!intent.hasExtra("editionId")||City.restore(prefs)==null||live.busy||LINE.equals(page))return;
         setIntent(intent);live.refresh();reset(HOME);
     }
     @Override protected void onSaveInstanceState(Bundle out){
@@ -121,6 +124,8 @@ public class MainActivity extends Surface {
                 case SETUP:open(INTRO);return;
             }
         }
+        // Never replace private writing because a story arrived in the background.
+        if(LINE.equals(page))return;
         if(HOME.equals(page))homeOffset=scroll.getScrollY();
         if(READER.equals(page))readerOffset=scroll.getScrollY();
         draw(0);
@@ -128,7 +133,7 @@ public class MainActivity extends Surface {
     void schedule(){
         clock.removeCallbacks(tick);
         ZonedDateTime now=ZonedDateTime.now(zone());
-        ZonedDateTime next=now.toLocalDate().atStartOfDay().plusHours(6L*(slot(now.getHour())+1)).atZone(zone());
+        ZonedDateTime next=Edition.nextAt(now);
         long delay=Duration.between(now,next).toMillis();
         EditionThought shown=live.current!=null?live.current:live.reflection;
         if(HOME.equals(page)&&shown!=null)delay=Math.min(delay,shown.expiresMs-now.toInstant().toEpochMilli());
@@ -160,12 +165,15 @@ public class MainActivity extends Surface {
         if(stack.size()<2){finish();return;}
         if(CITY.equals(page))cancelLocation();
         if(REPORT.equals(page))live.chooseReport(null);
+        boolean closingLine=LINE.equals(page);
+        if(closingLine){live.writing=null;live.draft=null;}
         live.message="";
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(stage.getWindowToken(),0);
-        stack.remove(stack.size()-1);draw(-1);
+        stack.remove(stack.size()-1);draw(closingLine?0:-1);
     }
     void draw(int direction){
         page=stack.get(stack.size()-1);
+        if(LINE.equals(page))getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         begin();
         if(!HOME.equals(page)&&!WELCOME.equals(page)){
             LinearLayout bar=pinHeader(page,stack.size()>1?this::back:null);
@@ -188,6 +196,8 @@ public class MainActivity extends Surface {
             case READER:read();break;
             case REPORT:report();break;
             case PROFILE:profile();break;
+            case SAVED:savedThoughts();break;
+            case LINE:writeLine();break;
             case OPTIONS:settings();break;
             case LOOK:appearance();break;
             case PRIVACY:privacy();break;
@@ -196,6 +206,7 @@ public class MainActivity extends Surface {
             default:throw new IllegalStateException(page);
         }
         mount(direction,HOME.equals(page)?homeOffset:READER.equals(page)?readerOffset:0);
+        if(!LINE.equals(page))getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if(HOME.equals(page)&&getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
             schedule();
     }
@@ -203,7 +214,7 @@ public class MainActivity extends Surface {
         mark(row(22),33);
         space();artwork(1,Math.max(200,Math.min(310,height()/3)),false);space();
         rise(label("A moment\njust for you.",44,INK,12),50);
-        label("A thought every six hours, alongside one local story when it’s ready.",18,MUTED,14);
+        label("A thought each morning and evening, with one local story when it’s ready.",18,MUTED,14);
         space();
         if(!live.message.isEmpty())label(live.message,15,MUTED,14);
         if(live.busy)center("Signing in…",17,MUTED,24);
@@ -367,24 +378,10 @@ public class MainActivity extends Surface {
         artwork(s,Math.min(255,Math.max(173,height()/3-45)),false);
         label(period[s]+" edition",14,MUTED,8);
         EditionThought shown=remote!=null?remote:live.reflection;
-        String thought=shown==null?LocalThought.forWindow(shownWindow,live.client.thoughtStyle()):shown.thought;
+        String thought=shown==null?ThoughtLibrary.forWindow(this,shownWindow,live.client.thoughtStyle()):shown.thought;
         TextView quote=label(thought,34,INK,10);rise(quote,65);
-        if(entry==null){
-            reflectionNews(shown);
-        }else{
-            quote.post(()->{
-                if(quote.isShown()&&HOME.equals(page)&&entry.live.eligible()&&
-                        quote.getGlobalVisibleRect(new android.graphics.Rect()))
-                    live.client.event(entry.live.id,"shown");
-            });
-            if(!entry.sensitive()){
-                LinearLayout l=row(0);l.setPadding(dp(12),dp(12),dp(12),0);
-                if(!book.voted(entry)){
-                    icon(l,"Helpful",Glyph.HEART,()->vote(entry,true,l));
-                    icon(l,"Less like this",Glyph.LESS,()->vote(entry,false,l));
-                }else if(book.voted(entry))l.addView(type("   Feedback saved",14,MUTED,false));
-                flex(l,new View(this));icon(l,"Share thought",Glyph.SHARE,()->share(entry));
-            }
+        todayActions(shown,thought,quote);
+        if(entry!=null){
             divider(entry.sensitive()?28:13);
             headline(entry);
             if(live.failed){
@@ -392,19 +389,19 @@ public class MainActivity extends Surface {
                 cached.setMinHeight(dp(48));click(cached,live::retry);
             }
         }
-        LinearLayout end=row(21);flex(end,type("Next edition at "+new String[]{"6 am","noon","6 pm","midnight"}[s],14,MUTED,false));
-        for(int n=0;n<4;n++){
+        LinearLayout end=row(21);flex(end,type("Next edition at "+(s==1?"6 pm":"6 am"),14,MUTED,false));
+        for(int n=1;n<=3;n+=2){
             View dash=new View(this);dash.setBackground(capsule(n==s?INK:SOFT,0));
             LinearLayout.LayoutParams bar=new LinearLayout.LayoutParams(dp(n==s?22:9),dp(4));bar.leftMargin=dp(4);end.addView(dash,bar);
         }
-        if(remote!=null){
+        if(reportable(shown)){
             LinearLayout attribution=row(0);
             TextView report=type("Report",13,MUTED,false);
             report.setContentDescription("Report a story or thought");
             report.setGravity(Gravity.CENTER_VERTICAL);report.setMinHeight(dp(48));report.setMinWidth(dp(58));
-            attribution.addView(report);click(report,()->openReport(remote));
+            attribution.addView(report);click(report,()->openReport(shown));
             flex(attribution,new View(this));
-            if(!remote.weather.isEmpty())weatherCredit(attribution);
+            if(remote!=null&&!remote.weather.isEmpty())weatherCredit(attribution);
         }
         space();
         List<EditionBook.Entry> past=LiveEdition.earlier(prefs,shownWindow);
@@ -427,21 +424,53 @@ public class MainActivity extends Surface {
         historyIndex=Math.min(historyIndex,past.size()-1);
         history(panel,past,0);
     }
-    void reflectionNews(EditionThought reflection){
-        // A server safety decision is required to share. No standalone thought
-        // has a story ID for feedback, learning, reporting or notification tests.
-        if(reflection!=null&&!reflection.sensitive){
-            LinearLayout actions=row(0);actions.setPadding(dp(12),dp(8),dp(12),0);
-            flex(actions,new View(this));
-            icon(actions,"Share thought",Glyph.SHARE,()->{
-                if(reflection!=live.reflection||live.needsRefresh(currentWindow())){draw(0);return;}
-                ThoughtShare.open(this,reflection.thought,reflection.slot,dark,null);
-            });
+    boolean reportable(EditionThought shown){
+        return shown!=null&&(shown instanceof LiveEdition||!shown.thoughtId.isEmpty());
+    }
+    void todayActions(EditionThought shown,String text,TextView quote){
+        if(shown!=null&&shown.eligible())quote.post(()->{
+            if(quote.isShown()&&HOME.equals(page)&&quote.getGlobalVisibleRect(new android.graphics.Rect()))
+                live.client.event(shown.id,"shown");
+        });
+        String edition=LocalDate.ofEpochDay(Math.floorDiv(shownWindow,4))+"-"+Math.floorMod(shownWindow,4);
+        PauseBook.Item local=pauses.item(edition,shown==null?"":shown.thoughtId,text);
+        PauseBook.Item item=live.client.history.enabled()&&local.thoughtId.equals(live.syncedSaves.get(edition))
+                ? local.bookmark(true) : local;
+        LinearLayout actions=row(4);actions.setPadding(dp(12),dp(6),dp(12),0);
+        if(reportable(shown)&&!shown.sensitive){
+            if(!book.voted(shown)){
+                icon(actions,"Helpful",Glyph.HEART,()->vote(shown,true,actions));
+                icon(actions,"Less like this",Glyph.LESS,()->vote(shown,false,actions));
+            }else savedVote(actions);
         }
-        divider(18);
-        label(live.loading?"Checking local news…":live.failed?"Couldn’t refresh local news":"No verified story yet",
-                16,MUTED,18);
-        if(!live.loading)button("Try again",false,14,live::retry);
+        flex(actions,new View(this));
+        pauseControls(actions,item,shown!=null&&shown.eligible());
+        if(shown!=null&&!shown.sensitive)icon(actions,"Share thought",Glyph.SHARE,()->{
+            if(live.needsRefresh(currentWindow())){draw(0);return;}
+            ThoughtShare.open(this,text,shown.slot,dark,shown.eligible()?shown.id:null);
+        });
+    }
+    void savedVote(LinearLayout row){
+        TextView receipt=type("  ✓  Rated",13,MUTED,false);
+        receipt.setContentDescription("Feedback saved");
+        row.addView(receipt,0);
+    }
+    void pauseControls(LinearLayout row,PauseBook.Item item,boolean training){
+        icon(row,item.line.isEmpty()?"Write a line":"Edit private line",Glyph.WRITE,()->{
+            live.writing=item;live.draft=null;open(LINE);
+        });
+        Glyph mark=icon(row,item.saved?"Remove saved thought":"Save thought",Glyph.SAVE,()->{
+            boolean save=!item.saved;
+            pauses.store(item.bookmark(save));
+            if(item.issued()){
+                if(!save)live.syncedSaves.remove(item.edition);
+                live.client.remember(item.edition,save?"save":"unsave");
+            }
+            if(save&&training)live.client.event(item.edition,"thought_saved");
+            toast(save?"Thought saved":"Removed from saved thoughts");
+            liveChanged();
+        });
+        if(item.saved)mark.p.setStyle(android.graphics.Paint.Style.FILL_AND_STROKE);
     }
     void history(LinearLayout panel,List<EditionBook.Entry> entries,int direction){
         LinearLayout main=body;
@@ -546,11 +575,13 @@ public class MainActivity extends Surface {
         if(live.chosen==null){button("Choose a city",true,20,this::back);return;}
         artwork(2,120,true);
         label("Your day in "+live.chosen.city,31,INK,10);
-        label("Midnight, 6 am, noon and 6 pm. Each edition follows "+live.chosen.zone.replace('_',' ')+" time.",16,MUTED,14);
+        label("6 am and 6 pm. Each edition follows "+live.chosen.zone.replace('_',' ')+" time.",16,MUTED,14);
         divider(20);
         if(live.sync)option("Thought style",styleLabel(),this::chooseStyle);
         option("Learn from my activity",live.learning?"On":"Off",()->{live.learning=!live.learning;draw(0);});
         learningCopy();
+        if(City.restore(prefs)==null)
+            label("Cloud history starts off. Choose it later in Privacy & history. Private lines stay on this phone.",14,MUTED,12);
         reminders();
         space();
         button("See my edition",true,20,this::save);
@@ -560,7 +591,7 @@ public class MainActivity extends Surface {
     }
     void reminders(){
         option("Edition reminders",live.reminders?"On":"Off",()->{live.reminders=!live.reminders;draw(0);});
-        label(live.reminders?"Send a notification token for up to four reminders daily, including midnight.":
+        label(live.reminders?"Up to two reminders at 6 am and 6 pm. A thought may appear on your lock screen. Sensitive editions use a neutral alert. This sends a device token to Statify.":
                 "Read in the app without push notifications.",14,MUTED,10);
     }
     void save(){
@@ -599,22 +630,120 @@ public class MainActivity extends Surface {
         learningCopy();
         if(prefs.getBoolean("withdrawing",false))button("Retry removing learned preferences",false,15,()->live.changeLearning(false));
     }
+    void savedThoughts(){
+        Map<String,PauseBook.Item> items=new TreeMap<>(Comparator.reverseOrder());
+        if(live.client.history.enabled()){
+            for(Map.Entry<String,String> remote:live.syncedSaves.entrySet()){
+                String text=ThoughtLibrary.text(this,remote.getValue());
+                if(text==null)continue;
+                PauseBook.Item item=pauses.item(remote.getKey(),remote.getValue(),text).bookmark(true);
+                items.put(item.key(),item);
+            }
+        }
+        for(PauseBook.Item item:pauses.items())items.put(item.key(),item);
+        if(items.isEmpty()){
+            space();artwork(1,170,true);
+            center("A place to return to",25,INK,14);
+            center("Tap the bookmark or write a private line on Today. Your saved thoughts will appear here.",16,MUTED,12);
+            space();
+        }else{
+            label(live.client.history.enabled()?"On this phone and the last 31 days of cloud saves. Private lines stay here."
+                    :"Saved on this phone. Private lines appear only when you open them.",14,MUTED,18);
+            int count=0;
+            for(PauseBook.Item item:items.values()){
+                if(++count>savedLimit){
+                    button("Show earlier thoughts",false,16,()->{savedLimit+=20;draw(0);});
+                    break;
+                }
+                divider(20);
+                label(item.edition.substring(0,10)+"  ·  "+period[Integer.parseInt(item.edition.substring(11))],14,MUTED,19);
+                label(item.text,22,INK,8);
+                LinearLayout actions=row(4);
+                flex(actions,type(item.line.isEmpty()?"":"Private line",14,MUTED,false));
+                pauseControls(actions,item,false);
+            }
+        }
+        if(live.listFailed)label("Your cloud saves couldn’t load. Reopen Saved thoughts when connected.",14,MUTED,14);
+        if(live.client.history.next()!=null)
+            label("Your changes are on this phone. Open the app when connected to retry syncing.",14,MUTED,14);
+    }
+    private int savedLimit=20;
+    void writeLine(){
+        PauseBook.Item item=live.writing;
+        label(item.text,25,INK,24);
+        label("Only on this phone. Signing out, deleting device saves or removing Statify erases your line.",14,MUTED,14);
+        if(live.client.history.enabled()&&item.issued())
+            label("Cloud history records that you wrote. The words stay here.",14,MUTED,10);
+        EditText line=new EditText(this);
+        line.setHint("One line for yourself");line.setTextColor(INK);line.setHintTextColor(MUTED);
+        line.setBackgroundColor(GRAY);line.setPadding(dp(16),dp(14),dp(16),dp(14));
+        line.setTextSize(17);line.setTypeface(regular);line.setMinLines(3);line.setMaxLines(7);
+        line.setGravity(Gravity.TOP|Gravity.START);
+        line.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        line.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        if(Build.VERSION.SDK_INT>=30)line.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
+        line.setImeOptions(EditorInfo.IME_ACTION_DONE|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        line.setSaveEnabled(false);
+        line.setFilters(new InputFilter[]{new InputFilter.LengthFilter(240)});
+        line.setText(live.draft==null?item.line:live.draft);
+        line.setSelection(line.length());
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+        lp.setMargins(dp(24),dp(20),dp(24),0);body.addView(line,lp);
+        TextView count=label(getString(R.string.line_count,line.length()),13,MUTED,8);
+        TextView save=button("Save line",true,20,()->{
+            PauseBook.Item updated=item.write(line.getText().toString());
+            if(updated.line.isEmpty())return;
+            pauses.store(updated);
+            if(item.issued()&&item.line.isEmpty())live.client.remember(item.edition,"wrote");
+            back();
+        });
+        Runnable update=()->{
+            boolean ready=!PauseBook.clean(line.getText().toString()).isEmpty();
+            save.setEnabled(ready);save.setAlpha(ready?1f:.4f);
+            count.setText(getString(R.string.line_count,line.length()));
+        };
+        line.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence text,int start,int count,int after){}
+            public void onTextChanged(CharSequence text,int start,int before,int count){}
+            public void afterTextChanged(Editable text){live.draft=text.toString();update.run();}
+        });
+        update.run();
+        line.setOnEditorActionListener((v,action,event)->action==EditorInfo.IME_ACTION_DONE&&save.isEnabled()&&save.performClick());
+        if(!item.line.isEmpty())option("Delete line","",()->confirmRemoval("Delete your private line?",
+                "This permanently removes the line on this phone. Your bookmark is unchanged.",()->{
+                    pauses.store(item.write(""));
+                    if(item.issued())live.client.remember(item.edition,"eraseLine");
+                    back();
+                }));
+    }
+    void confirmRemoval(String title,String explanation,Runnable confirmed){
+        String owner=live.client.uid();
+        new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert)
+                .setTitle(title).setMessage(explanation).setNegativeButton("Cancel",null)
+                .setPositiveButton("Delete",(dialog,index)->{
+                    if(live.client.active()&&owner.equals(live.client.uid()))confirmed.run();
+                }).show();
+    }
     void profile(){
         center(live.client.name(),32,INK,42);
         City current=City.restore(prefs);
         center(current==null?"":current.display(),16,MUTED,12);
         artwork(1,144,true);
         option(CITY,prefs.getBoolean("automatic",false)?"Automatic":"Manual",()->open(CITY));
+        option(SAVED,"",()->{
+            open(SAVED);
+            if(live.client.history.enabled())live.refreshBookmarks();
+        });
         option(CUSTOM,live.client.learning()?"Learning":"",()->open(CUSTOM));
         button("Sign out",false,24,()->confirmAccount(false));
-        center("Signing out removes local history and stops reminders on this device.",14,MUTED,16);
+        center("Signing out erases device saves, private lines and local history. Reminders stop on this device.",14,MUTED,16);
         option("Delete account","",()->confirmAccount(true));
     }
     void confirmAccount(boolean delete){
         new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
                 .setTitle(delete?"Delete your Statify account?":"Sign out of Statify?")
                 .setMessage(delete?"Choose the same Google account again to confirm. Your Statify data, preferences and history will be removed. This cannot be undone.":
-                        "Reminders stop and the saved editions on this device are cleared.")
+                        "This erases your private lines, saved thoughts and recent editions on this device. Reminders stop. Your cloud history is unchanged.")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton(delete?"Verify and delete":"Sign out",(dialog,index)->live.end(this,delete)).show();
     }
@@ -626,7 +755,9 @@ public class MainActivity extends Surface {
         option(ALERTS,live.client.notifications()?"On":"Off",()->open(ALERTS));
         option(PRIVACY,"",()->open(PRIVACY));
         option("Privacy & account deletion","",()->openSource(POLICY));
-        if(live.current!=null)option("Report a story or thought","",()->openReport(live.current));
+        EditionThought shown=live.current!=null?live.current:live.reflection;
+        if(reportable(shown))option("Report a story or thought","",()->openReport(shown));
+        if(live.failed||live.current==null)option("Refresh edition","",()->{live.refresh();reset(HOME);});
         option("Contact Statify","",()->openSource(POLICY+"#contact"));
         option("News by The GDELT Project","",()->openSource("https://www.gdeltproject.org/"));
         option("City data by GeoNames · CC BY 4.0","",()->openSource("https://www.geonames.org/"));
@@ -635,6 +766,29 @@ public class MainActivity extends Surface {
         center("Statify   /   "+BuildConfig.VERSION_NAME,13,MUTED,40);
     }
     void privacy(){
+        PauseHistory history=live.client.history;
+        if(!history.removal().isEmpty()){
+            label("Sync is paused. Reconnect to finish removing your cloud history.",15,MUTED,14);
+            button("Retry removing cloud history",false,12,()->live.history(history.removal()));
+        }else{
+            option("Cloud history",history.enabled()?"On":"Off",()->{
+                if(history.enabled())confirmRemoval("Turn off and delete cloud history?",
+                        "This deletes your synced pauses and bookmarks. Your device saves and learning settings stay unchanged.",
+                        ()->live.history("disable"));
+                else live.history("enable");
+            });
+            if(history.enabled())option("Clear cloud history","",()->confirmRemoval("Clear cloud history?",
+                    "This deletes your synced pauses and bookmarks. New pauses can still sync. Your device saves are unchanged.",
+                    ()->live.history("clear")));
+        }
+        label("Optional. For up to a year, store edition and thought IDs, reactions, saves and whether you wrote. Your words stay on this phone. This is separate from learning.",14,MUTED,12);
+        divider(20);
+        option("Delete device saves","",()->confirmRemoval("Delete device saves?",
+                "This permanently removes bookmarks and private lines on this phone. Synced bookmarks may still appear from your cloud history.",()->{
+                    pauses.clear();liveChanged();toast("Device saves deleted");
+                }));
+        label("Bookmarks and private lines stay on this phone until removed or signed out.",14,MUTED,10);
+        divider(20);
         boolean keep=prefs.getBoolean("remember",true);
         option("Remember editions",keep?"On":"Off",()->{
             if(keep)book.clearHistory();
@@ -650,14 +804,14 @@ public class MainActivity extends Surface {
         option("Delete account","",()->confirmAccount(true));
     }
     void alerts(){
-        label("Four daily editions",26,INK,28);
-        label("Midnight, 6 am, noon and 6 pm in "+prefs.getString("city","your city")+
+        label("Two daily editions",26,INK,28);
+        label("6 am and 6 pm in "+prefs.getString("city","your city")+
                 ". You’ll receive a reminder only when an edition is ready.",16,MUTED,12);
         divider(20);
         reminders();
         option("Android notifications",EditionMessagingService.permitted(this)?"Allowed":"Off",this::systemNotifications);
         button("Save reminders",true,24,this::save);
-        if(live.current!=null&&live.client.notifications()&&live.reminders&&EditionMessagingService.permitted(this)){
+        if((live.current!=null||reportable(live.reflection))&&live.client.notifications()&&live.reminders&&EditionMessagingService.permitted(this)){
             button("Send test notification",false,14,live::testPush);
             label("One test per edition, only if a reminder hasn’t been sent.",14,MUTED,12);
         }
@@ -665,12 +819,12 @@ public class MainActivity extends Surface {
     void systemNotifications(){
         startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));
     }
-    void openReport(LiveEdition source){
+    void openReport(EditionThought source){
         live.chooseReport(source);
         open(REPORT);
     }
     void report(){
-        LiveEdition target=live.reportTarget;
+        EditionThought target=live.reportTarget;
         if(live.reported){
             space();artwork(1,140,true);center("Report received",27,INK,26);
             center("Thank you for helping us review this edition.",16,MUTED,12);
@@ -682,8 +836,8 @@ public class MainActivity extends Surface {
             button("Go back",false,24,this::back);return;
         }
         label("What went wrong?",30,INK,26);
-        label("Report this story or its AI-generated thought. We’ll send the edition ID and your reason for review. You can report an edition for 24 hours after it’s created.",16,MUTED,16);
-        label(target.story.headline,18,INK,24);
+        label("Report this edition or thought. We’ll send the edition ID and your reason for review. You can report an edition for 24 hours after it’s created.",16,MUTED,16);
+        label(target instanceof LiveEdition?((LiveEdition)target).story.headline:target.thought,18,INK,24);
         divider(26);
         String[] labels={"Harmful or inappropriate","Incorrect or misleading","Something else"};
         String[] reasons={"harmful","incorrect","other"};
@@ -794,12 +948,13 @@ public class MainActivity extends Surface {
             copy.addView(retry,-2,-2);
         });
     }
-    void vote(EditionBook.Entry entry,boolean yes,LinearLayout row){
-        if(book.voted(entry)||entry.sensitive())return;
-        book.vote(entry,yes);
-        if(entry.live.eligible())live.client.event(entry.live.id,yes?"heart":"minus");
+    void vote(EditionThought item,boolean yes,LinearLayout row){
+        if(book.voted(item)||item.sensitive||live.needsRefresh(currentWindow()))return;
+        book.vote(item,yes);
+        String action=yes?"heart":"minus";
+        if(item.eligible())live.client.event(item.id,action);
+        if(!item.thoughtId.isEmpty())live.client.remember(item.id,action);
         row.removeViews(0,2);
-        TextView receipt=type("   ✓  Feedback saved",14,INK,false);row.addView(receipt,0);
-        rise(receipt,0);
+        savedVote(row);
     }
 }

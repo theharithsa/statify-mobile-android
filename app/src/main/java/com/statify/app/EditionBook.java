@@ -23,7 +23,7 @@ final class EditionBook {
             story = item.story;
         }
         boolean sensitive() { return live.sensitive; }
-        String voteKey() { return "edition.vote." + window; }
+        String voteKey() { return EditionBook.voteKey(live); }
     }
 
     static long window(LocalDate day, int slot) { return day.toEpochDay() * 4 + slot; }
@@ -41,8 +41,9 @@ final class EditionBook {
         edit.apply();
     }
 
-    boolean voted(Entry entry) { return data.contains(entry.voteKey()); }
-    void vote(Entry entry, boolean yes) {
-        if (!voted(entry) && !entry.sensitive()) data.edit().putBoolean(entry.voteKey(), yes).apply();
+    static String voteKey(EditionThought entry) { return "edition.vote." + entry.window; }
+    boolean voted(EditionThought entry) { return data.contains(voteKey(entry)); }
+    void vote(EditionThought entry, boolean yes) {
+        if (!voted(entry) && !entry.sensitive) data.edit().putBoolean(voteKey(entry), yes).apply();
     }
 }

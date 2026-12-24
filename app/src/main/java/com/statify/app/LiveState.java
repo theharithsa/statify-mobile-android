@@ -22,7 +22,11 @@ public final class LiveState extends ViewModel {
     final List<City> results = new ArrayList<>();
     enum Destination { HOME, WELCOME, CITY, REVIEW, TOPICS, SETUP }
     Destination destination;
-    LiveEdition current, reportTarget;
+    LiveEdition current;
+    EditionThought reportTarget;
+    PauseBook.Item writing;
+    String draft;
+    final Map<String,String> syncedSaves = new HashMap<>();
     EditionThought reflection;
     private long lastCheck;
     String reportReason = "";
@@ -150,6 +154,9 @@ public final class LiveState extends ViewModel {
                     if (!registration.isSuccessful()) { failure(registration.getException()); return; }
                     persist();
                     prefs.edit().putBoolean("learning", learning).apply();
+                    if (client.history.removal().isEmpty())
+                        client.history.restore(Boolean.TRUE.equals(profile.get("historyEnabled"))
+                                ? profile.get("historyGrant") : null);
                     clear();
                     finish(Destination.HOME);
                 });
@@ -238,15 +245,55 @@ public final class LiveState extends ViewModel {
         });
     }
 
+    boolean listFailed;
+    private int bookmarkRequest;
+
+    // Keep device-only saves usable while remote history loads.
+    void refreshBookmarks() {
+        int request = ++bookmarkRequest;
+        String user = client.uid();
+        listFailed = false;
+        client.history("list").addOnCompleteListener(task -> {
+            if (request != bookmarkRequest || !client.active() || !user.equals(client.uid())) return;
+            listFailed = !task.isSuccessful();
+            if (!listFailed) {
+                syncedSaves.clear();
+                if (client.history.enabled()) syncedSaves.putAll(PauseHistory.saved(task.getResult().get("days")));
+            }
+            changed();
+        });
+    }
+
+    void history(String op) {
+        if (busy) return;
+        begin();
+        bookmarkRequest++;
+        listFailed = false;
+        client.history(op).addOnCompleteListener(task -> {
+            if (!task.isSuccessful()) { failure(task.getException()); return; }
+            syncedSaves.clear();
+            if (client.history.enabled()) syncedSaves.putAll(PauseHistory.saved(task.getResult().get("days")));
+            if (op.equals("disable")) message = "Cloud history is off. Your device saves are unchanged.";
+            if (op.equals("clear")) message = "Cloud history cleared. New pauses can still sync.";
+            finish(null);
+        });
+    }
+
     void end(Activity activity, boolean delete) {
         begin();
+        bookmarkRequest++;
         // A deletion request retires consent on the server in the same transaction.
         Task<Map<String,Object>> cleanup = !delete && prefs.getBoolean("withdrawing", false)
                 ? client.consent(false) : Tasks.forResult(LiveClient.EMPTY);
-        cleanup.onSuccessTask(done -> delete ? client.deleteAccount(activity) : client.signOut())
+        cleanup.onSuccessTask(done -> !delete && !client.history.removal().isEmpty()
+                        ? client.history(client.history.removal()) : Tasks.forResult(done))
+                .onSuccessTask(done -> delete ? client.deleteAccount(activity) : client.signOut())
                 .addOnCompleteListener(task -> {
                     if (!task.isSuccessful()) { failure(task.getException()); return; }
                     clear();
+                    syncedSaves.clear();
+                    writing = null;
+                    draft = null;
                     restore();
                     if (delete) message = "Account deletion requested. You’re signed out and local history is cleared.";
                     finish(Destination.WELCOME);
@@ -308,7 +355,7 @@ public final class LiveState extends ViewModel {
         return current;
     }
 
-    void chooseReport(LiveEdition target) {
+    void chooseReport(EditionThought target) {
         reportTarget = target;
         reportReason = "";
         reported = false;

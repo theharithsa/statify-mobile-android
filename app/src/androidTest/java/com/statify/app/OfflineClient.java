@@ -9,6 +9,9 @@ import java.util.*;
 
 /** Instrumentation only. Neither the app nor its debug variant contains this client. */
 final class OfflineClient extends LiveClient {
+    final List<String> historyActions = new ArrayList<>();
+    String historyGrant;
+    boolean failHistory;
     final List<String> events = new ArrayList<>();
     boolean nearby, cancelled, noStory, sensitive, archiveCapture, unregistered, returning, failReport, failEdition;
     Map<String,Object> report;
@@ -53,6 +56,8 @@ final class OfflineClient extends LiveClient {
                 Map<String,Object> profile=new HashMap<>();
                 profile.put("city","London");profile.put("country","GB");profile.put("region","England");
                 profile.put("zone","Europe/London");profile.put("id","london");profile.put("sync",true);
+                profile.put("historyEnabled",historyGrant!=null);
+                profile.put("historyGrant",historyGrant);
                 profile.put("topics",Collections.singletonList("culture"));
                 profile.put("thoughtStyle","practical");profile.put("notifications",true);
                 reply.put("profile", returning ? profile : null); break;
@@ -73,11 +78,30 @@ final class OfflineClient extends LiveClient {
                 if (newsStatus != null) {
                     Map<String,Object> reflection = edition(sensitive);
                     reflection.keySet().retainAll(Arrays.asList("localDate", "slot", "editionId", "city",
-                            "country", "zone", "expiresMs", "sensitive"));
+                            "country", "zone", "expiresMs", "sensitive", "thoughtId"));
                     reflection.put("thought", REFLECTION);
                     reply.put("reflection", reflection);
                     reply.put("newsStatus", newsStatus);
                 }
+                break;
+            case "pauseHistory":
+                if(failHistory)return Tasks.forException(new java.io.IOException("Offline"));
+                String op=(String)body.get("op");
+                if("record".equals(op)){
+                    assertNoWriting(body);
+                    boolean allowed=historyGrant!=null&&historyGrant.equals(body.get("grant"));
+                    reply.put("accepted",allowed);
+                    if(!allowed){reply.put("enabled",false);reply.put("grant",null);return Tasks.forResult(reply);}
+                    historyActions.add((String)body.get("action"));
+                }else{
+                    if(body.size()!=1)throw new AssertionError("Unexpected history field");
+                    if("clear".equals(op)||"enable".equals(op))historyGrant=UUID.randomUUID().toString();
+                    else if("disable".equals(op))historyGrant=null;
+                    else if(!"list".equals(op))throw new AssertionError("Unknown operation");
+                    reply.put("days",Collections.emptyList());
+                }
+                reply.put("enabled",historyGrant!=null);
+                reply.put("grant",historyGrant);
                 break;
             case "readArticle":
                 if (body.size() != 1 || !(body.get("editionId") instanceof String))
@@ -108,6 +132,12 @@ final class OfflineClient extends LiveClient {
         return Tasks.forResult(reply);
     }
 
+    private void assertNoWriting(Map<String,Object> body){
+        if(!body.equals(PauseHistory.record((String)body.get("grant"),
+                (String)body.get("editionId"),(String)body.get("action"))))
+            throw new AssertionError("Only action metadata can leave the phone");
+    }
+
     private Map<String,Object> article() {
         Map<String,Object> article = new HashMap<>();
         article.put("url", SOURCE);
@@ -119,9 +149,10 @@ final class OfflineClient extends LiveClient {
         Map<String,Object> item = new HashMap<>();
         ZonedDateTime now = ZonedDateTime.now(ZoneId.of(prefs.getString("zone","Asia/Kolkata")));
         int slot = Edition.slot(now.getHour());
-        item.put("localDate", now.toLocalDate().toString());
+        item.put("localDate", Edition.dateAt(now).toString());
         item.put("slot", slot);
-        item.put("editionId", now.toLocalDate()+"-"+slot);
+        item.put("thoughtId", sensitive?"gentle-001":"life-001");
+        item.put("editionId", Edition.dateAt(now)+"-"+slot);
         item.put("zone", now.getZone().getId());
         item.put("city", prefs.getString("city","Bengaluru"));
         item.put("country", prefs.getString("country","IN"));
