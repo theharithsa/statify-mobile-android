@@ -15,6 +15,7 @@ public class LiveEditionTest {
         long now = System.currentTimeMillis();
         return new JSONObject()
                 .put("localDate", "2026-12-24").put("slot", 1).put("editionId", "2026-12-24-1")
+                .put("city", "Kyoto").put("zone", "Asia/Tokyo").put("country", "JP")
                 .put("publishedMs", now - 120000).put("expiresMs", now + 3600000)
                 .put("publisher", "Sample Journal").put("url", "https://news.example/events")
                 .put("topic", "nature").put("sensitive", false)
@@ -30,7 +31,8 @@ public class LiveEditionTest {
         assertEquals("22°  Mist", copy.weather);
         assertEquals("Sample Journal", copy.publisher);
         assertEquals("Nature", Edition.topics[copy.story.topic]);
-        assertEquals("", copy.story.body);
+        assertEquals("Kyoto", copy.city);
+        assertEquals("Asia/Tokyo", copy.zone.getId());
         assertFalse(copy.json.contains("private"));
         assertFalse(copy.json.contains("unlicensed"));
         assertEquals(current.story.thought, copy.story.thought);
@@ -55,6 +57,18 @@ public class LiveEditionTest {
         }
     }
 
+    @Test public void coverageScopeSurvivesRoundTripAndRestrictedTopicsDoNotTrain() throws JSONException {
+        for (String scope : new String[]{"city", "city-general", "region"}) {
+            LiveEdition item = new LiveEdition(fixture().put("scope", scope), WINDOW);
+            LiveEdition copy = new LiveEdition(new JSONObject(item.json), WINDOW);
+            assertEquals("region".equals(scope), copy.regional);
+            assertEquals("city-general".equals(scope), copy.general);
+            assertTrue(copy.eligible());
+        }
+        for (String topic : new String[]{"politics", "wellness"})
+            assertFalse(new LiveEdition(fixture().put("topic", topic), WINDOW).eligible());
+    }
+
     @Test public void sensitiveMarkerSurvivesMissingWeatherAndRoundTrip() throws JSONException {
         LiveEdition item = new LiveEdition(fixture().put("sensitive", true)
                 .put("weather", new JSONObject().put("category", "mist").put("temperatureC", 99)), WINDOW);
@@ -62,8 +76,8 @@ public class LiveEditionTest {
         assertFalse(new JSONObject(item.json).has("weather"));
         EditionBook.Entry copy = new EditionBook.Entry(new LiveEdition(new JSONObject(item.json), WINDOW));
         assertTrue(copy.sensitive());
-        assertFalse(copy.example);
+        assertFalse(item.eligible());
         assertEquals(1, copy.slot);
-        assertEquals("pilot.vote." + WINDOW, copy.voteKey());
+        assertEquals("edition.vote." + WINDOW, copy.voteKey());
     }
 }

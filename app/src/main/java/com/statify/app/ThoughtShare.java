@@ -68,9 +68,9 @@ public final class ThoughtShare extends ComponentActivity {
                 if (uri != null) export(false, uri);
             });
 
-    public static void open(Activity activity, String thought, int slot, boolean dark) {
+    public static void open(Activity activity, String thought, int slot, boolean dark, String editionId) {
         activity.startActivity(new Intent(activity, ThoughtShare.class)
-                .putExtra("thought", thought).putExtra("slot", slot).putExtra("dark", dark));
+                .putExtra("editionId", editionId).putExtra("thought", thought).putExtra("slot", slot).putExtra("dark", dark));
     }
 
     @Override protected void onCreate(Bundle state) {
@@ -292,6 +292,10 @@ public final class ThoughtShare extends ComponentActivity {
                 startActivity(Intent.createChooser(send, "Share thought"));
                 return;
             } catch (ActivityNotFoundException unavailable) { ok = false; }
+        }
+        if (ok && card == null) {
+            String editionId = getIntent().getStringExtra("editionId");
+            if (editionId != null) LiveClient.get(this).event(editionId, "thought_saved");
         }
         Toast.makeText(this, ok ? "Image saved" : "Couldn’t export image. Try again.", Toast.LENGTH_SHORT).show();
     }

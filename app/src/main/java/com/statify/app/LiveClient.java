@@ -1,32 +1,31 @@
 package com.statify.app;
 
+import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.SharedPreferences;
-
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.FirebaseApp;
-import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.appcheck.FirebaseAppCheck;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.functions.FirebaseFunctions;
 import com.google.firebase.messaging.FirebaseMessaging;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 
-/** One opted-in local profile and one anonymous identity per installation. */
-final class LiveClient {
-    private static final Map<String,Object> EMPTY = Collections.emptyMap();
+/** One Google account per installation. No callable accepts a client-supplied UID. */
+class LiveClient {
+    static final Map<String,Object> EMPTY = Collections.emptyMap();
+    static final String STORE = "statify-account";
     private final Context app;
-    private final SharedPreferences session, settings;
-    private Task<?> tail = Tasks.forResult(null);
+    final SharedPreferences prefs;
     private FirebaseAuth auth;
     private FirebaseFunctions functions;
+    private Task<?> tail = Tasks.forResult(null);
+    private boolean sending;
 
     static LiveClient get(Context context) {
         return ((StatifyApp) context.getApplicationContext()).client();
@@ -34,219 +33,289 @@ final class LiveClient {
 
     LiveClient(StatifyApp context) {
         app = context;
-        session = app.getSharedPreferences("session", Context.MODE_PRIVATE);
-        settings = app.getSharedPreferences("statify-live", Context.MODE_PRIVATE);
+        prefs = app.getSharedPreferences(STORE, Context.MODE_PRIVATE);
     }
 
-    private String profile() { return session.getString("profile", ""); }
-    boolean configured() { return BuildConfig.FIREBASE_CONFIGURED; }
-    boolean active() {
-        String selected = profile();
-        return configured() && !selected.isEmpty() && selected.equals(settings.getString("profile", ""));
+    boolean configured() {
+        return BuildConfig.FIREBASE_CONFIGURED && !app.getString(R.string.default_web_client_id).isEmpty();
     }
-    boolean notifications() { return active() && settings.getBoolean("notifications", false); }
-    boolean training() { return active() && settings.getBoolean("training", false); }
-    boolean sync() { return active() && settings.getBoolean("sync", false); }
-    String thoughtStyle() { return sync() ? settings.getString("style", "") : ""; }
+
+    String uid() {
+        FirebaseUser user = auth == null ? null : auth.getCurrentUser();
+        if (user == null || user.isAnonymous()) return "";
+        for (com.google.firebase.auth.UserInfo info : user.getProviderData()) {
+            if (GoogleAuthProvider.PROVIDER_ID.equals(info.getProviderId())) return user.getUid();
+        }
+        return "";
+    }
+
+    boolean active() { return !uid().isEmpty() && uid().equals(prefs.getString("uid", "")); }
+    boolean notifications() { return active() && prefs.getBoolean("notifications", false); }
+    boolean learning() { return active() && prefs.getBoolean("learning", false); }
+    boolean sync() { return active() && prefs.getBoolean("sync", false); }
+    String thoughtStyle() { return sync() ? prefs.getString("style", "") : ""; }
+    String name() {
+        FirebaseUser user = auth == null ? null : auth.getCurrentUser();
+        return user == null || user.getDisplayName() == null ? "Your account" : user.getDisplayName();
+    }
 
     private void initialize() {
         if (functions != null) return;
-        if (!configured() || FirebaseApp.initializeApp(app) == null) {
-            throw new IllegalStateException("Cloud configuration is unavailable.");
-        }
+        if (!configured() || FirebaseApp.initializeApp(app) == null)
+            throw new IllegalStateException("Google sign-in is unavailable in this build.");
         CheckProvider.install();
         auth = FirebaseAuth.getInstance();
         functions = FirebaseFunctions.getInstance("us-central1");
     }
 
     void resume() {
-        if (!active()) return;
+        if (!configured()) return;
+        // An older installation may still have an anonymous session. Never use
+        // those credentials for a Google account or inherit its private settings.
+        if (!prefs.contains("uid")) return;
         initialize();
-        if (notifications()) refreshToken();
+        if (!active()) {
+            prefs.edit().clear().apply();
+            auth.signOut();
+        } else if (notifications()) {
+            refreshToken();
+        }
     }
 
-    private interface Operation {
-        Task<Map<String,Object>> run();
+    Task<Map<String,Object>> signIn(Activity activity) {
+        if (!configured()) return failure("Google sign-in is unavailable in this build.");
+        return GoogleLogin.choose(activity).onSuccessTask(credential -> {
+            initialize();
+            return FirebaseAppCheck.getInstance().getAppCheckToken(false)
+                    .onSuccessTask(token -> auth.signInWithCredential(credential))
+                    .onSuccessTask(login -> {
+                        if (uid().isEmpty()) {
+                            auth.signOut();
+                            return failure("Google account required.");
+                        }
+                        if (!active()) prefs.edit().clear().putString("uid", uid()).apply();
+                        return Tasks.forResult(EMPTY);
+                    });
+        });
     }
 
-    // Serialize token changes, feedback, consent and sign-out. The next operation runs
-    // even on failure. Recheck the profile and session at execution time.
-    private synchronized Task<Map<String,Object>> submit(boolean joining, Operation operation) {
-        String selected = profile();
+    private interface Operation { Task<Map<String,Object>> run(); }
+
+    // Serialize account changes and writes. Validate the account again when
+    // work starts, so a queued event can never follow a user across sign-out.
+    private synchronized Task<Map<String,Object>> submit(Operation op) {
+        String user = uid();
         Task<Map<String,Object>> result = tail.continueWithTask(previous -> {
-            if (!configured() || selected.isEmpty() || !selected.equals(profile())) {
-                return failure("Select a profile with the pilot enabled.");
-            }
-            if (joining) {
-                if (settings.contains("profile")) return failure("Disconnect the active profile first.");
-                initialize();
-            } else if (!active() || auth == null || auth.getCurrentUser() == null ||
-                    !auth.getCurrentUser().getUid().equals(settings.getString("uid", ""))) {
-                return failure("The current pilot session is unavailable.");
-            }
-            return operation.run();
+            if (!active() || !uid().equals(user)) return failure("Sign in again.");
+            return op.run();
         });
         tail = result.continueWith(ignored -> null);
         return result;
     }
 
-    private static Task<Map<String,Object>> failure(String message) {
+    static Task<Map<String,Object>> failure(String message) {
         return Tasks.forException(new IllegalStateException(message));
     }
 
-    private Task<Map<String,Object>> call(String method, Map<String,Object> body) {
+    Task<Map<String,Object>> call(String method, Map<String,Object> body) {
         return functions.getHttpsCallable(method).withTimeout(120, TimeUnit.SECONDS).call(body)
-                .onSuccessTask(response -> {
-                    Object raw = response.getData();
-                    if (!(raw instanceof Map)) return failure("Unexpected cloud response.");
+                .onSuccessTask(result -> {
+                    if (!(result.getData() instanceof Map)) return failure("Invalid response.");
                     Map<String,Object> parsed = new HashMap<>();
-                    for (Map.Entry<?,?> pair : ((Map<?,?>) raw).entrySet()) {
-                        if (pair.getKey() instanceof String) parsed.put((String) pair.getKey(), pair.getValue());
+                    for (Map.Entry<?,?> field : ((Map<?,?>) result.getData()).entrySet()) {
+                        if (field.getKey() instanceof String) parsed.put((String) field.getKey(), field.getValue());
                     }
                     return Tasks.forResult(parsed);
                 });
     }
 
-    Task<Map<String,Object>> connect(boolean notifications) {
-        String selected = profile();
-        return submit(true, () -> {
-            if (notifications && !EditionMessagingService.permitted(app)) {
-                return failure("Allow Statify notifications first.");
-            }
-            if (auth.getCurrentUser() != null) auth.signOut();
-            // Fail before provisioning an anonymous user if attestation is unavailable.
-            return FirebaseAppCheck.getInstance().getAppCheckToken(false)
-                    .onSuccessTask(attestation -> auth.signInAnonymously()).onSuccessTask(login -> {
-                if (!selected.equals(profile())) return failure("The local profile changed.");
-                return register(notifications).onSuccessTask(response -> {
-                    settings.edit().putString("profile", selected)
-                            .putString("uid", login.getUser().getUid())
-                            .putBoolean("notifications", notifications).apply();
-                    return Tasks.forResult(response);
-                });
-            }).addOnFailureListener(error -> auth.signOut());
+    Task<Map<String,Object>> getProfile() {
+        return submit(() -> call("getProfile", EMPTY));
+    }
+
+    Task<Map<String,Object>> search(String text, String country) {
+        Map<String,Object> query = new HashMap<>();
+        query.put("query", text);
+        if (!country.isEmpty()) query.put("country", country);
+        return submit(() -> call("searchCities", query));
+    }
+
+    private static Map<String,Object> preferences(boolean sync, Set<String> topics, String style) {
+        Map<String,Object> body = new HashMap<>();
+        body.put("sync", sync);
+        if (sync) {
+            List<String> selected = new ArrayList<>();
+            for (String name : topics) selected.add(name.toLowerCase(Locale.ROOT));
+            body.put("topics", selected);
+            if (!style.isEmpty()) body.put("thoughtStyle", style);
+        }
+        return body;
+    }
+
+    Task<Map<String,Object>> register(City city, boolean reminders, boolean sync,
+                                       Set<String> topics, String style) {
+        Map<String,Object> request = preferences(sync, topics, style);
+        return submit(() -> register(city, reminders, request));
+    }
+
+    private Task<Map<String,Object>> register(City city, boolean reminders, Map<String,Object> body) {
+        body.put("city", city.id);
+        body.put("notifications", reminders);
+        boolean previouslyEnabled = notifications();
+        Task<Map<String,Object>> result;
+        if (reminders) {
+            if (!EditionMessagingService.permitted(app)) return failure("Allow notifications first.");
+            EditionMessagingService.createChannel(app);
+            result = FirebaseMessaging.getInstance().getToken().onSuccessTask(token -> {
+                body.put("token", token);
+                return call("registerDevice", body);
+            });
+        } else result = call("registerDevice", body);
+        return result.onSuccessTask(reply -> {
+            prefs.edit().putBoolean("notifications", reminders).apply();
+            return previouslyEnabled && !reminders ? dropToken(reply) : Tasks.forResult(reply);
         });
     }
 
-    private Task<Map<String,Object>> register(boolean enabled) {
-        Map<String,Object> request = new HashMap<>();
-        request.put("city", "bengaluru");
-        request.put("notifications", enabled);
-        if (!enabled) return call("registerDevice", request);
-        if (!EditionMessagingService.permitted(app)) return failure("Allow Statify notifications first.");
-        EditionMessagingService.createChannel(app);
-        return FirebaseMessaging.getInstance().getToken().onSuccessTask(token -> {
-            request.put("token", token);
-            return call("registerDevice", request);
-        });
+    Task<Map<String,Object>> updatePreferences(boolean enabled, Set<String> topics, String style) {
+        Map<String,Object> body = preferences(enabled, topics, style);
+        return submit(() -> call("updatePreferences", body));
     }
 
     void refreshToken() {
         if (!notifications()) return;
-        submit(false, () -> {
-            if (!notifications()) return Tasks.forResult(EMPTY);
-            // On process start this also repairs a token refresh that failed while offline.
-            return changeNotifications(EditionMessagingService.permitted(app));
+        submit(() -> {
+            City city = City.restore(prefs);
+            if (!notifications() || city == null) return Tasks.forResult(EMPTY);
+            return register(city, EditionMessagingService.permitted(app), new HashMap<>());
         });
-    }
-
-    private Task<Map<String,Object>> changeNotifications(boolean enabled) {
-        boolean hadToken = notifications();
-        return register(enabled).onSuccessTask(response -> {
-            settings.edit().putBoolean("notifications", enabled).apply();
-            if (hadToken && !enabled) return dropToken(response);
-            return Tasks.forResult(response);
-        });
-    }
-
-    private Task<Map<String,Object>> dropToken(Map<String,Object> response) {
-        app.getSystemService(NotificationManager.class).cancel(EditionMessagingService.TAG, 0);
-        // Server-side unregister is authoritative even if local FCM cleanup goes offline.
-        return FirebaseMessaging.getInstance().deleteToken().continueWith(ignored -> response);
-    }
-
-    Task<Map<String,Object>> updateNotifications(boolean enabled) {
-        return submit(false, () -> changeNotifications(enabled));
     }
 
     Task<Map<String,Object>> requestTestNotification() {
-        return submit(false, () -> notifications() && EditionMessagingService.permitted(app)
+        return submit(() -> notifications() && EditionMessagingService.permitted(app)
                 ? call("requestTestNotification", EMPTY) : failure("Enable edition notifications first."));
     }
 
     Task<Map<String,Object>> currentEdition() {
-        return submit(false, () -> call("currentEdition", EMPTY));
+        return submit(() -> call("currentEdition", EMPTY));
     }
 
-    Task<Map<String,Object>> updatePreferences(boolean enabled, List<String> topics,
-                                                Map<String,Double> scores) {
-        return updatePreferences(enabled, topics, scores, thoughtStyle());
+    Task<Map<String,Object>> reportEdition(String editionId, String reason) {
+        Map<String,Object> report = new HashMap<>();
+        report.put("editionId", editionId);
+        report.put("reason", reason);
+        return submit(() -> call("reportEdition", report));
     }
 
-    Task<Map<String,Object>> updatePreferences(boolean enabled, List<String> topics,
-                                                Map<String,Double> scores, String style) {
-        Map<String,Object> request = new HashMap<>();
-        request.put("sync", enabled);
-        String selectedStyle = enabled && style != null ? style : "";
-        if (enabled) {
-            if (topics != null) request.put("topics", new ArrayList<>(topics));
-            if (scores != null) request.put("preferences", new HashMap<>(scores));
-            if (!selectedStyle.isEmpty()) request.put("thoughtStyle", selectedStyle);
+    Task<Map<String,Object>> consent(boolean enabled) {
+        if (!enabled) {
+            SharedPreferences.Editor clear = prefs.edit().remove("learning").remove("pending")
+                    .putBoolean("withdrawing", true);
+            for (String key : prefs.getAll().keySet()) {
+                if (key.startsWith("shown.") || key.startsWith("queued.")) clear.remove(key);
+            }
+            clear.apply();
         }
-        return submit(false, () -> call("updatePreferences", request).onSuccessTask(response -> {
-            settings.edit().putBoolean("sync", enabled).putString("style", selectedStyle).apply();
-            return Tasks.forResult(response);
+        Map<String,Object> body = new HashMap<>();
+        body.put("enabled", enabled);
+        if (enabled) body.put("version", "v1");
+        return submit(() -> call("setTrainingConsent", body).onSuccessTask(result -> {
+            prefs.edit().putBoolean("learning", enabled).remove("withdrawing").apply();
+            return Tasks.forResult(result);
         }));
     }
 
-    private Task<Map<String,Object>> consent(boolean enabled) {
+    // Durably queue only the slot and action, never a headline or location.
+    // The server deduplicates retries and always receives the impression first.
+    void event(String editionId, String action) {
+        if (!learning() || editionId == null) return;
+        Set<String> pending = new TreeSet<>(prefs.getStringSet("pending", Collections.emptySet()));
+        String shown = editionId + ":0shown";
+        if (!prefs.getBoolean("shown." + editionId, false)) pending.add(shown);
+        if (!"shown".equals(action)) pending.add(editionId + ":1" + action);
+        SharedPreferences.Editor edit = prefs.edit().putStringSet("pending", pending);
+        if (!prefs.contains("queued." + editionId))
+            edit.putLong("queued." + editionId, System.currentTimeMillis());
+        edit.apply();
+        flush();
+    }
+
+    void flush() {
+        if (!active() || sending) return;
+        if (prefs.getBoolean("withdrawing", false)) { consent(false); return; }
+        if (!learning()) return;
+        Set<String> pending = new TreeSet<>(prefs.getStringSet("pending", Collections.emptySet()));
+        // A server edition expires after one day. Never accumulate local action history.
+        long cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1);
+        SharedPreferences.Editor purge = prefs.edit();
+        for (String key : prefs.getAll().keySet()) {
+            if (!key.startsWith("queued.") || prefs.getLong(key, 0) > cutoff) continue;
+            String expired = key.substring("queued.".length());
+            purge.remove(key).remove("shown." + expired);
+            pending.removeIf(action -> action.startsWith(expired + ":"));
+        }
+        purge.putStringSet("pending", pending).apply();
+        if (pending.isEmpty()) return;
+        String item = pending.iterator().next();
+        String id = item.substring(0, item.indexOf(':'));
+        String action = item.substring(item.indexOf(':') + 2);
         Map<String,Object> request = new HashMap<>();
-        request.put("enabled", enabled);
-        if (enabled) request.put("version", "v1");
-        return call("setTrainingConsent", request).onSuccessTask(response -> {
-            settings.edit().putBoolean("training", enabled).apply();
-            return Tasks.forResult(response);
-        });
+        request.put("editionId", id);
+        request.put("action", action);
+        String user = uid();
+        sending = true;
+        submit(() -> learning() ? call("recordEvent", request) : failure("Personalisation off."))
+                .addOnCompleteListener(task -> {
+                    sending = false;
+                    if (!learning() || !user.equals(uid())) return;
+                    if (!task.isSuccessful() && !EventError.permanent(task.getException())) return;
+                    Set<String> remaining = new TreeSet<>(prefs.getStringSet("pending", Collections.emptySet()));
+                    remaining.remove(item);
+                    SharedPreferences.Editor edit = prefs.edit().putStringSet("pending", remaining);
+                    if (task.isSuccessful() && action.equals("shown")) edit.putBoolean("shown." + id, true);
+                    edit.apply();
+                    flush();
+                });
     }
 
-    Task<Map<String,Object>> setTrainingConsent(boolean enabled) {
-        return submit(false, () -> consent(enabled));
+    private static final class EventError {
+        static boolean permanent(Exception error) {
+            if (!(error instanceof com.google.firebase.functions.FirebaseFunctionsException)) return false;
+            switch (((com.google.firebase.functions.FirebaseFunctionsException)error).getCode()) {
+                case NOT_FOUND: case FAILED_PRECONDITION: case PERMISSION_DENIED: case INVALID_ARGUMENT:
+                    return true;
+                default: return false;
+            }
+        }
     }
 
-    Task<Map<String,Object>> recordEvent(String editionId, String action) {
-        if (!training()) return failure("Shared training is off.");
-        return submit(false, () -> {
-            if (!training()) return failure("Shared training is off.");
-            Map<String,Object> request = new HashMap<>();
-            request.put("editionId", editionId);
-            request.put("action", action);
-            return call("recordEvent", request);
-        });
+    private Task<Map<String,Object>> dropToken(Map<String,Object> result) {
+        app.getSystemService(NotificationManager.class).cancel(EditionMessagingService.TAG, 0);
+        return FirebaseMessaging.getInstance().deleteToken().continueWith(ignored -> result);
     }
 
-    Task<Map<String,Object>> disconnect() {
-        return submit(false, () -> consent(false)
-                .onSuccessTask(result -> {
-                    if (!sync()) return Tasks.forResult(EMPTY);
-                    return call("updatePreferences", Collections.singletonMap("sync", false))
-                            .onSuccessTask(reply -> {
-                                settings.edit().remove("sync").remove("style").apply();
-                                return Tasks.forResult(reply);
-                            });
-                })
-                .onSuccessTask(result -> call("unregisterDevice", EMPTY))
-                .onSuccessTask(this::endSession));
+    Task<Map<String,Object>> signOut() {
+        return submit(() -> call("unregisterDevice", EMPTY).onSuccessTask(this::endSession));
     }
 
-    Task<Map<String,Object>> deleteAccount() {
-        // The server enforces recent sign-in and revokes training and delivery atomically.
-        return submit(false, () -> call("deleteAccount", EMPTY).onSuccessTask(this::endSession));
+    Task<Map<String,Object>> deleteAccount(Activity activity) {
+        String user = uid();
+        return GoogleLogin.choose(activity).onSuccessTask(credential -> submit(() -> {
+            FirebaseUser signedIn = auth.getCurrentUser();
+            if (signedIn == null || !user.equals(uid())) return failure("Sign in again.");
+            return signedIn.reauthenticate(credential)
+                    .onSuccessTask(done -> signedIn.getIdToken(true))
+                    .onSuccessTask(token -> call("deleteAccount", EMPTY))
+                    .onSuccessTask(reply -> Boolean.TRUE.equals(reply.get("pending"))
+                            ? endSession(reply) : failure("Account deletion was not confirmed."));
+        }));
     }
 
-    private Task<Map<String,Object>> endSession(Map<String,Object> response) {
+    Task<Map<String,Object>> endSession(Map<String,Object> response) {
         boolean hadToken = notifications();
-        settings.edit().clear().apply();
+        prefs.edit().clear().apply();
         auth.signOut();
+        GoogleLogin.clear(app);
         return hadToken ? dropToken(response) : Tasks.forResult(response);
     }
 }

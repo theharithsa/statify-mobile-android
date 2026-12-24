@@ -1,6 +1,10 @@
 # Statify experience and implementation plan
 
-## Android 0.2 design review
+## Android 0.3
+
+Follow the [Google account and live edition guide](live-android.md). This build requires Google authentication. It pairs worldwide city search and weather with a local headline, a generated thought, an optional Firestore model and opt-in reminders. In-app reports use a preset reason and expire with the edition. Use the historical notes below for visual intent only.
+
+## Android 0.2 design review archive
 
 The app opens with the C3 butterfly above a ripple. Its silhouette is shared by the launcher, splash, header and exported PNGs. Plus Jakarta Sans in two locally bundled weights keeps headings and article paragraphs distinct. Native pages use 24 dp margins, a pure black or white reading surface and outline controls. The current edition occupies at least one viewport. Its moving contours morph over 8.8 seconds. Scroll down to a grey archive with an open ribbon that moves over 10.5 seconds. Both graphics pause when hidden or unfocused. Respect the Android animation setting and the in-app artwork switch.
 
@@ -14,7 +18,7 @@ The card editor offers aspect ratios 9:16, 4:5 and 1:1. It sends an image/png UR
 
 ## Connected Android pilot
 
-[Android integration](live-android.md) covers the optional live flow, current pilot limits and verification. No deployment runs from this repository. The public sample Functions below are historical design fixtures.
+[Android integration](live-android.md) covers the current sign-in flow, availability and verification. No deployment runs from this repository. The public sample Functions below are historical design fixtures.
 
 ## Original backend proposal
 

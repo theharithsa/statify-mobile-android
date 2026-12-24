@@ -9,16 +9,17 @@ import java.util.*;
 
 /** Only verified display fields are cached, scoped to the signed-in local profile. */
 final class LiveEdition {
-    static final ZoneId ZONE = ZoneId.of("Asia/Kolkata");
-    static final String CACHE = "pilot.edition.";
-    final String publisher, url, weather;
+    static final String CACHE = "edition.cached.";
+    final String publisher, url, weather, id, city, country;
+    final boolean regional, general;
+    final ZoneId zone;
     final long publishedMs, expiresMs, window;
     final boolean sensitive;
     final Edition.Story story;
     final String json;
 
-    static long now() {
-        LocalDateTime local = LocalDateTime.now(ZONE);
+    static long now(ZoneId zone) {
+        LocalDateTime local = LocalDateTime.now(zone);
         return EditionBook.window(local.toLocalDate(), Edition.slot(local.getHour()));
     }
 
@@ -40,7 +41,12 @@ final class LiveEdition {
         int slot = Math.toIntExact(integer(data, "slot"));
         String date = text(data, "localDate", 10);
         window = EditionBook.window(LocalDate.parse(date), slot);
-        String id = text(data, "editionId", 12);
+        id = text(data, "editionId", 12);
+        city = text(data, "city", 128);
+        country = text(data, "country", 2);
+        zone = ZoneId.of(text(data, "zone", 80));
+        regional = "region".equals(data.optString("scope"));
+        general = "city-general".equals(data.optString("scope"));
         if (slot < 0 || slot > 3 || !id.equals(date + "-" + slot) || window != expectedWindow)
             throw new JSONException("Wrong edition window");
         expiresMs = integer(data, "expiresMs");
@@ -64,6 +70,8 @@ final class LiveEdition {
                 .put("topic", topic).put("headline", story.headline).put("thought", story.thought)
                 .put("sensitive", sensitive).put("publishedMs", publishedMs).put("expiresMs", expiresMs)
                 .put("publisher", publisher).put("url", url);
+        saved.put("city", city).put("country", country).put("zone", zone.getId())
+                .put("scope", regional ? "region" : general ? "city-general" : "city");
         String report = "";
         JSONObject conditions = data.optJSONObject("weather");
         if (conditions != null) {
@@ -77,6 +85,11 @@ final class LiveEdition {
         }
         weather = report;
         json = saved.toString();
+    }
+
+    boolean eligible() {
+        String topic = Edition.topics[story.topic];
+        return !sensitive && !topic.equals("Politics") && !topic.equals("Wellness");
     }
 
     void cache(SharedPreferences prefs) {
@@ -98,7 +111,7 @@ final class LiveEdition {
         List<EditionBook.Entry> records = new ArrayList<>();
         SharedPreferences.Editor edit = prefs.edit();
         for (String key : prefs.getAll().keySet()) {
-            if (!key.startsWith(CACHE) && !key.startsWith("pilot.vote.")) continue;
+            if (!key.startsWith(CACHE) && !key.startsWith("edition.vote.")) continue;
             try {
                 long window = Long.parseLong(key.substring(key.lastIndexOf('.') + 1));
                 if (window < current - EditionBook.LIMIT || window > current) edit.remove(key);

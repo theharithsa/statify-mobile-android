@@ -1,147 +1,156 @@
 package com.statify.app;
 
+import android.Manifest;
 import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.os.*;
 import android.net.Uri;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.lifecycle.ViewModelProvider;
 import android.provider.Settings;
 import android.text.*;
 import android.view.*;
 import android.view.inputmethod.InputMethodManager;
+import android.view.inputmethod.EditorInfo;
 import android.widget.*;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import static com.statify.app.Edition.*;
 
-/** The sample experience remains offline until the user connects a live profile. */
+/** One native edition per local slot for the signed-in reader's confirmed city. */
 public class MainActivity extends Surface {
-    static final String WELCOME="Welcome", TOPICS="Interests", INTRO="Your day", HOME="Today",
-            PROFILE="Profile", OPTIONS="Settings", READER="Around you", LOOK="Appearance",
-            PRIVACY="Privacy & history", ALERTS="Notifications", DEMO="Preview editions", NAME="Your name";
-    static final String LIVE="Live editions";
-    static final int LIVE_PERMISSION=2;
-    LiveState live;
-    String page;
-    final ArrayList<String> stack=new ArrayList<>();
+    static final String WELCOME="Welcome", CITY="Your city", TOPICS="Interests", INTRO="Your day",
+            HOME="Today", PROFILE="Profile", OPTIONS="Settings", READER="Around you", REPORT="Report an edition",
+            LOOK="Appearance", PRIVACY="Privacy & history", ALERTS="Notifications", CUSTOM="Personalisation";
+    static final String POLICY="https://theharithsa.github.io/statify/docs/privacy.html";
     final Handler clock=new Handler(Looper.getMainLooper());
-    final Runnable tick=()->{if(HOME.equals(page)&&this.preview<0)draw(0);schedule();};
-    SharedPreferences session;
+    final Runnable tick=()->{if(HOME.equals(this.page))draw(0);schedule();};
+    final ArrayList<String> stack=new ArrayList<>();
+    LiveState live;
     EditionBook book;
     EditionBook.Entry article;
     Set<String> selection;
-    boolean sensitive, firstResume=true;
-    int preview=-1,historyIndex,homeOffset;
+    String page;
+    int historyIndex,homeOffset;
     long shownWindow;
-    final ActivityResultLauncher<Intent> unlock=registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),result->{
-                if(result.getResultCode()==RESULT_OK)enter("device");
-                else toast("Sign-in cancelled");
+    CityLocator locator;
+    boolean locatedOnce;
+    final ActivityResultLauncher<String> locationRequest=registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),granted->{
+                if(granted)locate(false);
+                else{live.automatic=false;live.message="Location is off. Search for your city below.";draw(0);}
+            });
+    final ActivityResultLauncher<String> alertRequest=registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),granted->{
+                if(!granted){
+                    live.reminders=false;live.message="Notifications are off. You can still read each edition.";
+                    draw(0);
+                }else save();
             });
 
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
         live=new ViewModelProvider(this).get(LiveState.class);
-        session=getSharedPreferences("session",MODE_PRIVATE);
-        useProfile(session.getString("profile","guest"));
+        live.bind(LiveClient.get(this));
+        prefs=live.prefs;
+        book=new EditionBook(prefs);
+        selection=live.selected;
         getOnBackPressedDispatcher().addCallback(this,new androidx.activity.OnBackPressedCallback(true){
             @Override public void handleOnBackPressed(){back();}
         });
-        if(saved!=null){
-            stack.addAll(saved.getStringArrayList("pages"));
-            preview=saved.getInt("preview",-1);sensitive=saved.getBoolean("sensitive");
+        boolean active=live.client.active();
+        if(saved!=null && active && live.client.uid().equals(saved.getString("owner"))){
+            ArrayList<String> pages=saved.getStringArrayList("pages");
+            if(pages!=null)stack.addAll(pages);
+            if(live.reportTarget==null)stack.remove(REPORT);
+            if(live.chosen==null&&stack.contains(CITY)){stack.clear();stack.add(CITY);}
             homeOffset=saved.getInt("offset");historyIndex=saved.getInt("history");
-            selection=new LinkedHashSet<>(saved.getStringArrayList("selection"));
-            if(saved.containsKey("liveArticle")&&live.client.active()){
-                try{
-                    LiveEdition item=new LiveEdition(new org.json.JSONObject(saved.getString("liveArticle")),saved.getLong("article"));
-                    article=new EditionBook.Entry(item);
-                }catch(org.json.JSONException | RuntimeException invalid){stack.remove(READER);}
-            }else if(saved.containsKey("liveArticle"))stack.remove(READER);
-            else if(saved.containsKey("article"))article=new EditionBook.Entry(saved.getLong("article"),saved.getInt("topic"),true);
+            if(saved.containsKey("article")){
+                LiveEdition old=LiveEdition.cached(prefs,saved.getLong("article"));
+                if(old==null)stack.remove(READER);
+                else article=new EditionBook.Entry(old);
+            }
         }
-        if(stack.isEmpty())stack.add(!session.contains("profile")?WELCOME:prefs.getBoolean("ready",false)?HOME:TOPICS);
-        if(saved==null && getIntent().hasExtra("editionId") && live.client.active()){
-            stack.clear();stack.add(HOME);
-        }
+        if(stack.isEmpty())stack.add(active&&City.restore(prefs)!=null?HOME:WELCOME);
         draw(0);
         if(saved==null)addContentView(new Splash(this),new ViewGroup.LayoutParams(-1,-1));
+        if(active && WELCOME.equals(page) && !live.busy)live.loadProfile();
     }
     @Override protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);
-        if(!live.client.active()||!intent.hasExtra("editionId"))return;
-        // A delayed push always opens the current Bengaluru window.
-        setIntent(intent);
-        preview=-1;sensitive=false;live.refresh();reset(HOME);
+        if(!live.client.active()||!intent.hasExtra("editionId")||City.restore(prefs)==null||live.busy)return;
+        setIntent(intent);live.refresh();reset(HOME);
     }
     @Override protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);
+        out.putString("owner",live.client.uid());
         out.putStringArrayList("pages",new ArrayList<>(stack));
-        out.putStringArrayList("selection",new ArrayList<>(selection));
-        out.putInt("preview",preview);out.putBoolean("sensitive",sensitive);
         out.putInt("offset",HOME.equals(page)?scroll.getScrollY():homeOffset);
         out.putInt("history",historyIndex);
-        if(article!=null&&READER.equals(page)){
-            out.putLong("article",article.window);out.putInt("topic",article.story.topic);
-            if(article.live!=null)out.putString("liveArticle",article.live.json);
-        }
+        if(article!=null&&stack.contains(READER))out.putLong("article",article.window);
     }
-    void useProfile(String name){
-        prefs=getSharedPreferences(name.equals("device")?"device":"local",MODE_PRIVATE);
-        book=new EditionBook(prefs);selection=book.interests();
-        live.bind(LiveClient.get(this),prefs);
+    ZoneId zone(){
+        City current=City.restore(prefs);
+        return current==null?ZoneId.systemDefault():ZoneId.of(current.zone);
     }
-    boolean liveMode(){return preview<0&&!sensitive&&live.client.active();}
-    LocalDateTime localTime(){return liveMode()?LocalDateTime.now(LiveEdition.ZONE):LocalDateTime.now();}
-    @Override protected void onStart(){super.onStart();live.listen(this::liveChanged);}
-    @Override protected void onStop(){live.listen(null);super.onStop();}
+    long currentWindow(){return LiveEdition.now(zone());}
+    @Override protected void onStart(){
+        super.onStart();live.listen(this::liveChanged);
+        if(live.client.active())live.client.flush();
+        if(HOME.equals(page)&&prefs.getBoolean("automatic",false)&&permitted()&&!locatedOnce)locate(true);
+    }
+    @Override protected void onStop(){
+        live.listen(null);cancelLocation();locatedOnce=false;super.onStop();
+    }
     void liveChanged(){
         if(isFinishing()||isDestroyed())return;
-        LiveState.Destination destination=live.destination;live.destination=null;
-        if(live.message!=null){toast(live.message);live.message=null;}
-        if(destination==LiveState.Destination.SIGN_OUT){finishSignOut();return;}
-        if(destination==LiveState.Destination.HOME){
-            preview=-1;sensitive=false;reset(HOME);schedule();return;
+        LiveState.Destination target=live.destination;live.destination=null;
+        if(target!=null){
+            switch(target){
+                case HOME:reset(HOME);schedule();return;
+                case WELCOME:reset(WELCOME);return;
+                case CITY:reset(CITY);return;
+                case TOPICS:open(TOPICS);return;
+                case REVIEW:stack.add(CITY);draw(1);return;
+                case SETUP:open(INTRO);return;
+            }
         }
-        if(destination==LiveState.Destination.SETTINGS&&!LIVE.equals(page)){open(LIVE);return;}
-        if(LIVE.equals(page)||ALERTS.equals(page)||HOME.equals(page)){
-            if(HOME.equals(page))homeOffset=scroll.getScrollY();
-            draw(0);
-        }
+        if(HOME.equals(page))homeOffset=scroll.getScrollY();
+        draw(0);
     }
     void schedule(){
         clock.removeCallbacks(tick);
-        LocalDateTime now=localTime();
-        LocalDateTime next=now.toLocalDate().atStartOfDay().plusHours(6*(slot(now.getHour())+1));
-        clock.postDelayed(tick,Duration.between(now,next).toMillis()+100);
+        ZonedDateTime now=ZonedDateTime.now(zone());
+        ZonedDateTime next=now.toLocalDate().atStartOfDay().plusHours(6L*(slot(now.getHour())+1)).atZone(zone());
+        clock.postDelayed(tick,Math.max(100,Duration.between(now,next).toMillis()+100));
     }
     @Override protected void onResume(){
         super.onResume();
-        if(READER.equals(page)&&article!=null&&article.live!=null&&article.live.expiresMs<=System.currentTimeMillis())back();
-        if(!firstResume && (ALERTS.equals(page)||LIVE.equals(page)||(HOME.equals(page)&&this.preview<0&&shownWindow!=currentWindow())))draw(0);
-        firstResume=false;schedule();
+        if(READER.equals(page)&&article!=null&&article.live.expiresMs<=System.currentTimeMillis())back();
+        if(ALERTS.equals(page)||(HOME.equals(page)&&shownWindow!=currentWindow()))draw(0);
+        schedule();
     }
     @Override protected void onPause(){clock.removeCallbacks(tick);super.onPause();}
     void open(String target){
+        if(live.busy)return;
+        live.message="";
         if(HOME.equals(page))homeOffset=scroll.getScrollY();
-        if(TOPICS.equals(target))selection=book.interests();
-        if(LIVE.equals(target))live.resetForm();
+        if(CITY.equals(target)||CUSTOM.equals(target)||ALERTS.equals(target))live.restore();
         stack.add(target);draw(1);
     }
     void reset(String target){
+        cancelLocation();
         stack.clear();stack.add(target);homeOffset=historyIndex=0;article=null;draw(1);
     }
     void back(){
-        if(live.busy&&LIVE.equals(page)){toast("Saving your choices…");return;}
-        if(stack.size()<2){
-            if(TOPICS.equals(page)&&!prefs.getBoolean("ready",false))signOut();
-            else finish();
-            return;
-        }
+        if(live.busy)return;
+        if(stack.size()<2){finish();return;}
+        if(CITY.equals(page))cancelLocation();
+        if(REPORT.equals(page))live.chooseReport(null);
+        live.message="";
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(stage.getWindowToken(),0);
         stack.remove(stack.size()-1);draw(-1);
     }
@@ -150,82 +159,140 @@ public class MainActivity extends Surface {
         begin();
         if(!HOME.equals(page)&&!WELCOME.equals(page)){
             LinearLayout bar=row(0);bar.setPadding(dp(8),dp(9),dp(18),0);
-            icon(bar,"Back",Glyph.BACK,this::back);
-            flex(bar,type(page,19,INK,true));
-            if((TOPICS.equals(page)||INTRO.equals(page))&&!prefs.getBoolean("ready",false))
-                bar.addView(type(TOPICS.equals(page)?"1 / 2":"2 / 2",14,MUTED,false));
+            if(stack.size()>1)icon(bar,"Back",Glyph.BACK,this::back);else mark(bar,31);
+            if(stack.size()>1)flex(bar,type(page,19,INK,true));
+            if(City.restore(prefs)==null){
+                if(stack.size()==1){
+                    TextView out=type("Sign out",15,INK,true);out.setGravity(Gravity.CENTER);
+                    bar.addView(out,dp(85),dp(48));click(out,()->live.end(this,false));
+                }else bar.addView(type(TOPICS.equals(page)?"2 / 3":"3 / 3",14,MUTED,false));
+            }
         }
-        switch(page){
-            case WELCOME: welcome(); break;
-            case LIVE: liveSettings(); break;
-            case TOPICS: interests(); break;
-            case INTRO: intro(); break;
-            case HOME: home(); break;
-            case READER: read(); break;
-            case PROFILE: profile(); break;
-            case NAME: name(); break;
-            case OPTIONS: settings(); break;
-            case LOOK: appearance(); break;
-            case PRIVACY: privacy(); break;
-            case ALERTS: alerts(); break;
-            case DEMO: demo(); break;
-            default: throw new IllegalStateException(page);
+        if(!live.message.isEmpty()&&!WELCOME.equals(page))label(live.message,15,MUTED,16);
+        if(live.busy&&!WELCOME.equals(page)){
+            space();artwork(1,120,true);center("One moment…",18,MUTED,12);space();
+        }else switch(page){
+            case WELCOME:welcome();break;
+            case CITY:city();break;
+            case TOPICS:interests();break;
+            case INTRO:intro();break;
+            case HOME:home();break;
+            case READER:read();break;
+            case REPORT:report();break;
+            case PROFILE:profile();break;
+            case OPTIONS:settings();break;
+            case LOOK:appearance();break;
+            case PRIVACY:privacy();break;
+            case ALERTS:alerts();break;
+            case CUSTOM:personalisation();break;
+            default:throw new IllegalStateException(page);
         }
         mount(direction,HOME.equals(page)?homeOffset:0);
     }
-
     void welcome(){
-        LinearLayout brand=row(22);mark(brand,33);
-        space();
-        artwork(1,Math.max(205,Math.min(310,height()/3)),false);
-        space();
+        mark(row(22),33);
+        space();artwork(1,Math.max(200,Math.min(310,height()/3)),false);space();
         rise(label("A moment\njust for you.",44,INK,12),50);
         label("One local story and a thought to take with you, four times a day.",18,MUTED,14);
         space();
-        button("Sign in with device lock",true,32,this::authenticate);
-        button("Continue as guest",false,10,()->enter("guest"));
-        center("Your profile stays on this device.",13,MUTED,18);
+        if(!live.message.isEmpty())label(live.message,15,MUTED,14);
+        if(live.busy)center("Signing in…",17,MUTED,24);
+        else if(live.client.active()){
+            button("Retry",true,18,live::loadProfile);
+            button("Sign out",false,10,()->live.end(this,false));
+            option("Delete account","",()->confirmAccount(true));
+        }else{
+            // Google's pre-approved Android pill artwork, unchanged and aspect-preserving.
+            ImageView google=new ImageView(this);
+            google.setImageResource(dark?R.drawable.google_dark:R.drawable.google_light);
+            google.setContentDescription("Sign in with Google");
+            google.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(52));
+            lp.setMargins(dp(24),dp(32),dp(24),0);body.addView(google,lp);
+            click(google,()->live.signIn(this));
+        }
+        TextView policy=center("Privacy & account deletion",14,MUTED,18);
+        policy.setMinimumHeight(dp(52));click(policy,()->openSource(POLICY));
     }
-    @SuppressWarnings("deprecation")
-    void authenticate(){
-        KeyguardManager manager=getSystemService(KeyguardManager.class);
-        Intent intent=manager.createConfirmDeviceCredentialIntent("Sign in to Statify","Unlock your local profile");
-        if(manager.isDeviceSecure()&&intent!=null)unlock.launch(intent);
-        else new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
-                .setTitle("Device lock is off")
-                .setMessage("Set a screen lock in Android settings to use this sign-in option, or continue as a guest.")
-                .setPositiveButton("Settings",(d,i)->startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS)))
-                .setNegativeButton("Back",null).show();
+    boolean permitted(){return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;}
+    void cancelLocation(){
+        if(locator!=null){locator.cancel();locator=null;}
+        live.locating=false;
     }
-    void enter(String id){
-        useProfile(id);
-        session.edit().putString("profile",id).apply();
-        reset(prefs.getBoolean("ready",false)?HOME:TOPICS);
+    void locate(boolean automatic){
+        if(!permitted()){if(!automatic)locationRequest.launch(Manifest.permission.ACCESS_COARSE_LOCATION);return;}
+        cancelLocation();
+        locatedOnce=true;
+        if(!automatic){live.locating=true;live.message="";draw(0);}
+        locator=CityLocator.start(this,(name,country)->{
+            locator=null;live.locating=false;
+            if(!live.client.active()||live.busy)return;
+            if(automatic){
+                City current=City.restore(prefs);
+                if(!HOME.equals(page)||current==null||!prefs.getBoolean("automatic",false)||
+                        name.isEmpty()||current.matches(name,country))return;
+                live.search(name,country,true);
+            }else if(CITY.equals(page)){
+                if(name.isEmpty()){live.message="Couldn’t find your city. Search by name below.";draw(0);}
+                else{live.automatic=true;live.search(name,country,false);}
+            }
+        });
     }
-    void signOut(){
-        if(live.busy){toast("Please wait for the update to finish");return;}
-        if(live.client.active())confirmDisconnect(true);else finishSignOut();
-    }
-    void finishSignOut(){
-        preview=-1;sensitive=false;
-        session.edit().remove("profile").apply();useProfile("guest");reset(WELCOME);
+    void city(){
+        rise(label("Where are you?",34,INK,24),25);
+        label("Choose a city for local news and weather. Statify receives a city name and country. Your coordinates stay on this device.",16,MUTED,14);
+        button(live.locating?"Finding your city…":"Use approximate location",true,24,()->locate(false)).setEnabled(!live.locating);
+        label("Statify finds a nearby city on this device. It checks again when you open the app and switches automatically for a clear match. Choose manually to stop.",14,MUTED,10);
+        if(live.locating)return;
+        if(prefs.getBoolean("automatic",false))option("Keep this city manually",prefs.getString("city",""),()->{
+            prefs.edit().putBoolean("automatic",false).apply();live.automatic=false;back();
+        });
+        divider(22);
+        label("Or choose a city manually",19,INK,20);
+        EditText input=new EditText(this);
+        input.setSingleLine();input.setTextSize(17);input.setTextColor(INK);input.setHintTextColor(MUTED);
+        input.setHint("City name");input.setText(live.query);input.setTypeface(regular);
+        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(100)});
+        input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        LinearLayout line=row(10);flex(line,input);
+        Runnable search=()->{
+            getSystemService(InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(),0);
+            live.automatic=false;
+            live.search(input.getText().toString().trim(),"",false);
+        };
+        input.setOnEditorActionListener((v,action,event)->{
+            if(action!=EditorInfo.IME_ACTION_SEARCH)return false;
+            search.run();return true;
+        });
+        TextView go=type("Search",16,INK,true);line.addView(go,dp(75),dp(52));go.setGravity(Gravity.CENTER);click(go,search);
+        for(City city:live.results){
+            option(city.display(),city.zone.replace('_',' '),()->{
+                live.chosen=city;
+                open(City.restore(prefs)==null?TOPICS:INTRO);
+            });
+        }
+        space();
+        TextView credit=center("City data by GeoNames · CC BY 4.0",13,MUTED,24);
+        click(credit,()->openSource("https://www.geonames.org/"));
+        if(City.restore(prefs)==null)option("Delete account","",()->confirmAccount(true));
     }
     void interests(){
-        boolean editing=prefs.getBoolean("ready",false);
+        boolean editing=City.restore(prefs)!=null;
         center("What moves you?",32,INK,34);
-        center("Pick one or more topics. You can change them anytime.",16,MUTED,10);
+        center("Choose interests to sync to your account, or keep a city edition without a topic profile.",16,MUTED,10);
         space();
         TopicCloud cloud=new TopicCloud(this);
         cloud.setPadding(dp(12),dp(22),dp(12),dp(16));
         body.addView(cloud,-1,-2);
         space();
         TextView count=center("",14,MUTED,10);
-        TextView next=button(editing?"Save interests":"Continue",true,12,()->{
+        TextView next=button(editing?"Use these interests":"Continue with my interests",true,12,()->{
             if(selection.isEmpty())return;
-            if(editing){
-                prefs.edit().putStringSet("interests",new HashSet<>(selection)).apply();
-                live.updateSummary();toast("Updated for your next edition");back();
-            }else open(INTRO);
+            live.sync=true;
+            if(editing)back();else open(INTRO);
+        });
+        if(!editing)button("Use city edition only",false,10,()->{
+            selection.clear();live.sync=false;live.style="";live.learning=false;open(INTRO);
         });
         Runnable update=()->{
             count.setText(selection.isEmpty()?"Choose a topic":selection.size()+" selected");
@@ -258,33 +325,6 @@ public class MainActivity extends Surface {
         }
         update.run();
     }
-    void intro(){
-        space();artwork(2,145,true);
-        label("Four moments.\nOne story at a time.",34,INK,12);
-        label("Each edition follows your local clock. Scroll down to revisit the ones you missed.",17,MUTED,14);
-        divider(24);
-        for(int i=0;i<4;i++){
-            LinearLayout l=row(0);l.setMinimumHeight(dp(47));
-            flex(l,type(period[(i+1)%4],16,INK,true));
-            l.addView(type(new String[]{"6 am","12 pm","6 pm","12 am"}[i],16,MUTED,false));divider(0);
-            rise(l,80+i*50);
-        }
-        space();
-        center(live.client.configured()?"Try the Bengaluru pilot or explore a sample edition.":"Preview with sample stories from Bengaluru",13,MUTED,20);
-        if(live.client.configured())button("Try live editions",true,14,()->{
-            completeIntro();open(LIVE);
-        });
-        button("See my edition",!live.client.configured(),14,this::completeIntro);
-    }
-    void completeIntro(){
-        prefs.edit().putStringSet("interests",new HashSet<>(selection)).putBoolean("ready",true).apply();
-        reset(HOME);
-    }
-
-    long currentWindow(){
-        LocalDateTime now=localTime();
-        return EditionBook.window(now.toLocalDate(),preview<0?slot(now.getHour()):preview);
-    }
     String date(LocalDate date){return date.format(DateTimeFormatter.ofPattern("EEE, d MMM",Locale.ENGLISH));}
     void home(){
         body.setPadding(0,0,0,0);
@@ -296,10 +336,10 @@ public class MainActivity extends Surface {
             if(today.getMinimumHeight()!=b-t)today.setMinimumHeight(b-t);
         });
         shownWindow=currentWindow();
-        boolean connected=liveMode();
-        LiveEdition remote=connected?live.get(shownWindow):null;
-        EditionBook.Entry entry=connected?(remote==null?null:new EditionBook.Entry(remote)):
-                book.current(shownWindow,sensitive,preview>=0);
+        City confirmed=City.restore(prefs);
+        if(confirmed==null)return;
+        LiveEdition remote=live.get(shownWindow);
+        EditionBook.Entry entry=remote==null?null:new EditionBook.Entry(remote);
         int s=Math.floorMod(shownWindow,4);
         LinearLayout top=row(0);
         top.setPadding(dp(21),dp(8),dp(12),0);
@@ -307,25 +347,31 @@ public class MainActivity extends Surface {
         icon(top,"Profile",Glyph.USER,()->open(PROFILE));icon(top,"Settings",Glyph.SETTINGS,()->open(OPTIONS));
         LinearLayout local=row(10);
         LocalDate recorded=LocalDate.ofEpochDay(Math.floorDiv(shownWindow,4));
-        flex(local,type("Bengaluru  ·  "+date(recorded),14,MUTED,false));
-        String conditions=connected?(remote==null?"":remote.weather):weather[s];
+        flex(local,type(confirmed.city+"  ·  "+date(recorded),14,MUTED,false));
+        click(local,()->open(CITY));
+        String conditions=remote==null?"":remote.weather;
         if(!conditions.isEmpty()){
-            boolean clear=connected?conditions.endsWith("Clear"):s==0||s==2;
+            boolean clear=conditions.endsWith("Clear");
             local.addView(new Glyph(this,clear?(s==0||s==3?Glyph.MOON:Glyph.SUN):Glyph.CLOUD,INK,18),dp(24),dp(24));
             local.addView(type(" "+conditions,14,INK,false));
         }
         artwork(s,Math.min(255,Math.max(173,height()/3-45)),false);
-        label(period[s]+" edition"+(connected?"  ·  Live":preview<0?"":"  ·  Preview"),14,MUTED,8);
+        label(period[s]+" edition",14,MUTED,8);
         if(entry==null){
             label(live.loading?"Finding your edition…":live.failed?"Couldn’t refresh this edition":"No verified story yet",30,INK,12);
-            label(live.loading?"Checking Bengaluru for a local story.":live.failed?
+            label(live.loading?"Checking "+confirmed.city+" for a local story.":live.failed?
                     "Check your connection and try again.":"We’ll wait for a reliable local update.",16,MUTED,13);
             if(!live.loading)button("Try again",false,22,live::retry);
         }else{
             TextView quote=label(entry.story.thought,34,INK,10);rise(quote,65);
+            quote.post(()->{
+                if(quote.isShown()&&HOME.equals(page)&&entry.live.eligible()&&
+                        quote.getGlobalVisibleRect(new android.graphics.Rect()))
+                    live.client.event(entry.live.id,"shown");
+            });
             if(!entry.sensitive()){
                 LinearLayout l=row(0);l.setPadding(dp(12),dp(12),dp(12),0);
-                if(prefs.getBoolean("learn",true)&&!book.voted(entry)){
+                if(!book.voted(entry)){
                     icon(l,"Helpful",Glyph.HEART,()->vote(entry,true,l));
                     icon(l,"Less like this",Glyph.LESS,()->vote(entry,false,l));
                 }else if(book.voted(entry))l.addView(type("   Feedback saved",14,MUTED,false));
@@ -333,7 +379,7 @@ public class MainActivity extends Surface {
             }
             divider(entry.sensitive()?28:13);
             headline(entry);
-            if(connected&&live.failed){
+            if(live.failed){
                 TextView cached=label("Saved copy  ·  Tap to retry",14,MUTED,12);click(cached,live::retry);
             }
         }
@@ -342,18 +388,17 @@ public class MainActivity extends Surface {
             View dash=new View(this);dash.setBackground(capsule(n==s?INK:SOFT,0));
             LinearLayout.LayoutParams bar=new LinearLayout.LayoutParams(dp(n==s?22:9),dp(4));bar.leftMargin=dp(4);end.addView(dash,bar);
         }
-        if(live.client.configured()){
-            LinearLayout controls=row(3);controls.setMinimumHeight(dp(48));
-            TextView status=type(connected?"Live settings":live.client.active()?"Back to live editions":"Try live editions",14,INK,true);
-            flex(controls,status);
-            click(controls,()->{
-                if(!connected&&live.client.active()){preview=-1;sensitive=false;reset(HOME);}
-                else open(LIVE);
-            });
-            if(remote!=null&&!remote.weather.isEmpty())weatherCredit(controls);
+        if(remote!=null){
+            LinearLayout attribution=row(0);
+            TextView report=type("Report",13,MUTED,false);
+            report.setContentDescription("Report a story or thought");
+            report.setGravity(Gravity.CENTER_VERTICAL);report.setMinHeight(dp(48));report.setMinWidth(dp(58));
+            attribution.addView(report);click(report,()->openReport(remote));
+            flex(attribution,new View(this));
+            if(!remote.weather.isEmpty())weatherCredit(attribution);
         }
         space();
-        List<EditionBook.Entry> past=connected?LiveEdition.earlier(prefs,shownWindow):book.earlier(shownWindow);
+        List<EditionBook.Entry> past=LiveEdition.earlier(prefs,shownWindow);
         if(past.isEmpty()){body=root;return;}
 
         LinearLayout panel=column();panel.setBackgroundColor(GRAY);panel.setMinimumHeight(dp(height()-65));
@@ -382,11 +427,11 @@ public class MainActivity extends Surface {
         EditionBook.Entry entry=entries.get(historyIndex);
         artwork(entry.slot,175,true);
         LinearLayout details=column();panel.addView(details,-1,-2);body=details;
-        label(date(entry.date)+"  ·  "+period[entry.slot]+(entry.example?"  ·  Sample":""),14,MUTED,12);
+        label(date(entry.date)+"  ·  "+period[entry.slot],14,MUTED,12);
         label(entry.story.thought,31,INK,12);
         LinearLayout actions=row(12);
-        flex(actions,type(entry.live==null?weather[entry.slot]:entry.live.weather,14,MUTED,false));
-        if(entry.live!=null&&!entry.live.weather.isEmpty())weatherCredit(actions);
+        flex(actions,type(entry.live.weather,14,MUTED,false));
+        if(!entry.live.weather.isEmpty())weatherCredit(actions);
         if(!entry.sensitive())icon(actions,"Share earlier thought",Glyph.SHARE,()->share(entry));
         divider(12);headline(entry);
         LinearLayout up=row(0);up.setMinimumHeight(dp(72));
@@ -398,17 +443,18 @@ public class MainActivity extends Surface {
         }
         body=main;
     }
-    String topic(EditionBook.Entry e){return e.story.topic<0?"Local update":topics[e.story.topic];}
+    String topic(EditionBook.Entry e){return e.live.general?"Other local news":topics[e.story.topic];}
     void headline(EditionBook.Entry entry){
         LinearLayout primary=body;
         body=column();primary.addView(body,-1,-2);
-        label("Around you  ·  "+topic(entry)+"  ·  "+(entry.live==null?"Sample":entry.live.publisher),14,MUTED,20);
+        label((entry.live.regional?"Regional":"Around you")+"  ·  "+topic(entry)+"  ·  "+entry.live.publisher,14,MUTED,20);
         LinearLayout link=row(8);link.setMinimumHeight(dp(52));
         TextView title=type(entry.story.headline,19,INK,true);
         title.setPadding(0,0,dp(15),dp(5));flex(link,title);
         link.addView(new Glyph(this,RIGHT,INK,19),dp(20),dp(22));
         click(body,()->{
-            if(entry.live!=null&&entry.live.expiresMs<=System.currentTimeMillis()){draw(0);return;}
+            if(entry.live.expiresMs<=System.currentTimeMillis()){draw(0);return;}
+            if(entry.live.eligible())live.client.event(entry.live.id,"article_opened");
             article=entry;open(READER);
         });
         body=primary;
@@ -418,7 +464,7 @@ public class MainActivity extends Surface {
         credit.setGravity(Gravity.CENTER);credit.setMinimumHeight(dp(48));row.addView(credit);
         click(credit,()->new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
                 .setTitle("Weather data by Open-Meteo")
-                .setMessage("Bengaluru conditions at edition time. Temperatures are rounded and weather codes grouped. Licensed under CC BY 4.0.")
+                .setMessage("Local conditions at edition time. Temperatures are rounded and weather codes grouped. Licensed under CC BY 4.0.")
                 .setPositiveButton("Open-Meteo",(dialog,index)->openSource("https://open-meteo.com/"))
                 .setNeutralButton("CC BY 4.0",(dialog,index)->openSource("https://creativecommons.org/licenses/by/4.0/"))
                 .show());
@@ -428,81 +474,11 @@ public class MainActivity extends Surface {
         catch(ActivityNotFoundException | SecurityException unavailable){toast("No browser available");}
     }
     void share(EditionBook.Entry e){
-        if(e.live!=null&&e.live.expiresMs<=System.currentTimeMillis()){
+        if(e.live.expiresMs<=System.currentTimeMillis()){
             if(READER.equals(page))back();else draw(0);
             return;
         }
-        if(!e.sensitive())ThoughtShare.open(this,e.story.thought,e.slot,dark);
-    }
-    void read(){
-        label(topic(article)+"   /   "+date(article.date),14,MUTED,33);
-        rise(label(article.story.headline,32,INK,12),50);
-        if(article.live!=null){
-            LiveEdition source=article.live;
-            String published=Instant.ofEpochMilli(source.publishedMs).atZone(LiveEdition.ZONE)
-                    .format(DateTimeFormatter.ofPattern("d MMM, h:mm a 'IST'",Locale.ENGLISH));
-            label(source.publisher+"  ·  "+published,14,MUTED,18);
-            button("Read full release  ↗",true,30,()->openSource(source.url));
-            label("The full article opens on the publisher’s website.",14,MUTED,14);
-        }else{
-            label("Bengaluru   ·   Fictional sample   ·   1 min read",13,MUTED,16);
-            divider(24);
-            for(String paragraph:article.story.body.split("\n\n")){
-                TextView t=label(paragraph,18,INK,22);
-                t.setLineSpacing(0,1.32f);rise(t,100);
-            }
-        }
-        divider(27);
-        label("From this edition",14,MUTED,22);
-        label(article.story.thought,24,INK,10);
-        if(!article.sensitive())button("Share thought",false,24,()->share(article));
-    }
-    void vote(EditionBook.Entry entry,boolean yes,LinearLayout l){
-        if(book.voted(entry))return;
-        book.vote(entry,yes);
-        if(entry.live!=null)live.updateSummary();
-        l.removeViews(0,2);
-        TextView receipt=type("   ✓  Feedback saved",14,INK,false);l.addView(receipt,0);
-        rise(receipt,0);
-    }
-    void profile(){
-        String name=prefs.getString("name","Guest");
-        if("device".equals(session.getString("profile","")))name=prefs.getString("name","My profile");
-        center(name,33,INK,42);
-        center(live.client.active()?"Bengaluru  ·  Live":"Bengaluru  ·  Sample city",15,MUTED,10);
-        artwork(1,130,true);
-        option("Edit name","",()->open(NAME));
-        option(TOPICS,book.interests().size()+" selected",()->open(TOPICS));
-        option(PRIVACY,"",()->open(PRIVACY));
-        button("Sign out",false,32,this::signOut);
-        center(live.client.active()&&live.client.sync()?"Your topic summary syncs with Statify.":"Your preferences stay on this device.",13,MUTED,16);
-    }
-    void name(){
-        label("What should we call you?",23,INK,28);
-        EditText input=new EditText(this);
-        input.setTextColor(INK);input.setHintTextColor(MUTED);input.setHint("First name");
-        input.setSingleLine();input.setTypeface(regular);input.setTextSize(18);
-        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(32)});
-        input.setText(prefs.getString("name",""));input.setSelection(input.length());
-        row(16).addView(input,-1,dp(56));
-        button("Save name",true,24,()->{
-            String written=input.getText().toString().trim();
-            if(written.isEmpty()){input.setError("Enter a name");return;}
-            prefs.edit().putString("name",written).apply();back();
-        });
-    }
-    void settings(){
-        label("Your experience",23,INK,32);divider(16);
-        if(live.client.configured())option(LIVE,live.client.active()?"On":"Off",()->open(LIVE));
-        option(LOOK,prefs.contains("dark")?dark?"Dark":"Light":"System",()->open(LOOK));
-        option(TOPICS,""+book.interests().size(),()->open(TOPICS));
-        option(ALERTS,"",()->open(ALERTS));
-        option(PRIVACY,"",()->open(PRIVACY));
-        label("Design preview",23,INK,37);divider(16);
-        option(DEMO,preview<0?"Local time":period[preview],()->open(DEMO));
-        label("Preview editions use fictional Bengaluru stories and sample weather. Statify does not track your location.",15,MUTED,18);
-        space();
-        center("Statify   /   0.2",13,MUTED,40);
+        if(!e.sensitive())ThoughtShare.open(this,e.story.thought,e.slot,dark,e.live.eligible()?e.live.id:null);
     }
     void appearance(){
         artwork(2,180,false);
@@ -514,65 +490,6 @@ public class MainActivity extends Surface {
         label("Turning animations off in Android also stops the artwork.",15,MUTED,14);
     }
     void toggle(String key){prefs.edit().putBoolean(key,!prefs.getBoolean(key,true)).apply();draw(0);}
-    void privacy(){
-        label("Personalisation",22,INK,30);
-        label("A heart means more like this. A minus means less. Skipping a story changes nothing.",16,MUTED,10);
-        divider(18);
-        option("Learn from feedback",prefs.getBoolean("learn",true)?"On":"Off",()->{toggle("learn");live.updateSummary();});
-        option("Clear feedback","",()->confirm("Clear feedback?",()->{book.forgetVotes();live.updateSummary();}));
-        label("History",22,INK,36);
-        label(live.client.active()?"Keep live editions on this device until they expire. Turning history off clears both live and sample archives.":
-                "Keep up to seven days of editions on this device. Turning history off removes the archive.",16,MUTED,10);
-        divider(18);
-        boolean keep=prefs.getBoolean("remember",true);
-        option("Keep history",keep?"On":"Off",()->{
-            if(keep)confirm("Turn off and clear history?",()->{book.clearHistory();toggle("remember");});
-            else toggle("remember");
-        });
-        if(keep)option("Clear history","",()->confirm("Clear history?",book::clearHistory));
-    }
-    void confirm(String title,Runnable action){
-        new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
-                .setTitle(title).setMessage("This can’t be undone.").setNegativeButton("Cancel",null)
-                .setPositiveButton("Clear",(d,i)->{action.run();toast("Cleared");}).show();
-    }
-    void liveSettings(){
-        boolean connected=live.client.active();
-        label("Bengaluru",31,INK,20);
-        label("One local story and a thought at midnight, 6 am, noon and 6 pm IST.",16,MUTED,10);
-        label(connected?"Your anonymous account uses Bengaluru. Statify doesn’t track your location.":
-                "Connecting sends your city to Statify and creates an anonymous Firebase account. We don’t request GPS access.",15,MUTED,12);
-        if(live.busy){
-            center("Updating your live settings…",17,MUTED,32);return;
-        }
-        if(connected&&live.staleDeletion){
-            label("Deletion needs a recent sign-in",20,INK,18);
-            label("Your account is still connected. Stay signed in while you contact support. Disconnecting would lose access to this account.",15,MUTED,10);
-        }
-        divider(19);
-        option("Sync interests",live.sync?"On":"Off",()->{
-            live.sync=!live.sync;
-            if(!live.sync)live.style="";
-            draw(0);
-        });
-        if(live.sync){
-            option(TOPICS,book.interests().size()+" selected",()->open(TOPICS));
-            String selected=live.style.isEmpty()?"Auto":live.style.substring(0,1).toUpperCase(Locale.ROOT)+live.style.substring(1);
-            option("Thought style",selected,this::chooseStyle);
-        }
-        label(live.sync?"Send selected topics, style and topic scores for future editions. Individual votes stay on this device.":
-                "Use the city edition. Your interests and feedback stay on this device.",14,MUTED,10);
-        option("Edition reminders",live.reminders?"On":"Off",()->{live.reminders=!live.reminders;draw(0);});
-        label(live.reminders?"Send a notification token for up to four reminders a day, including midnight.":
-                "Read in the app without push notifications.",14,MUTED,10);
-        button(connected?"Save live settings":"Connect to Bengaluru",true,22,this::saveLive);
-        if(connected){
-            testPush();
-            button("Disconnect live editions",false,14,()->confirmDisconnect(false));
-            button("Delete live account",false,14,this::confirmDelete);
-        }
-    }
-
     void chooseStyle(){
         String[] names={"Auto","Reflective","Practical","Motivational"};
         String[] values={"","reflective","practical","motivational"};
@@ -582,83 +499,180 @@ public class MainActivity extends Surface {
                     live.style=values[index];dialog.dismiss();draw(0);
                 }).setNegativeButton("Cancel",null).show();
     }
-    void saveLive(){
-        if(live.reminders){
-            if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
-                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},LIVE_PERMISSION);return;
+    void intro(){
+        if(live.chosen==null){button("Choose a city",true,20,this::back);return;}
+        artwork(2,120,true);
+        label("Your day in "+live.chosen.city,31,INK,10);
+        label("Midnight, 6 am, noon and 6 pm. Each edition follows "+live.chosen.zone.replace('_',' ')+" time.",16,MUTED,14);
+        divider(20);
+        if(live.sync)option("Thought style",styleLabel(),this::chooseStyle);
+        option("Learn from my activity",live.learning?"On":"Off",()->{live.learning=!live.learning;draw(0);});
+        learningCopy();
+        reminders();
+        space();
+        button("See my edition",true,20,this::save);
+    }
+    String styleLabel(){
+        return live.style.isEmpty()?"Auto":live.style.substring(0,1).toUpperCase(Locale.ROOT)+live.style.substring(1);
+    }
+    void reminders(){
+        option("Edition reminders",live.reminders?"On":"Off",()->{live.reminders=!live.reminders;draw(0);});
+        label(live.reminders?"Send a notification token for up to four reminders daily, including midnight.":
+                "Read in the app without push notifications.",14,MUTED,10);
+    }
+    void save(){
+        if(live.reminders&&!EditionMessagingService.permitted(this)){
+            if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
+                alertRequest.launch(Manifest.permission.POST_NOTIFICATIONS);return;
             }
-            if(!EditionMessagingService.permitted(this)){
-                denied();startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));return;
-            }
+            systemNotifications();
+            return;
         }
         live.save();
     }
-    void confirmDisconnect(boolean signOut){
-        new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
-                .setTitle(signOut?"Sign out and disconnect?":"Disconnect live editions?")
-                .setMessage("This stops reminders, clears synced interests and removes live stories from this phone. Your anonymous account cannot be reopened after you disconnect. This does not delete that account.")
-                .setNegativeButton("Cancel",null)
-                .setPositiveButton(signOut?"Sign out":"Disconnect",(dialog,index)->live.disconnect(signOut)).show();
+    void learningCopy(){
+        label("Use eligible edition views, reads, ratings and saved thoughts to personalise your account. " +
+                "Off by default. Turn it off to stop updates and remove learned preferences.",14,MUTED,10);
     }
-    void confirmDelete(){
-        new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
-                .setTitle("Delete your live account?")
-                .setMessage("This requests permanent deletion of your anonymous account and its cloud records. Reminders will stop and this phone will clear live editions and votes. Your offline profile and sample editions stay here.")
-                .setNegativeButton("Cancel",null)
-                .setPositiveButton("Delete account",(dialog,index)->live.deleteAccount()).show();
+    void personalisation(){
+        label("What matters to you",29,INK,26);
+        option("Sync interests",live.sync?"On":"Off",()->{
+            live.sync=!live.sync;
+            if(!live.sync){live.style="";selection.clear();}
+            if(live.sync&&selection.isEmpty())open(TOPICS);else draw(0);
+        });
+        if(live.sync){
+            option(TOPICS,selection.size()+" selected",()->open(TOPICS));
+            option("Thought style",styleLabel(),this::chooseStyle);
+        }
+        label(live.sync?"Your selected topics and writing style are saved in your account.":
+                "No topic list or writing style is synced.",14,MUTED,8);
+        button("Save preferences",true,20,()->{
+            if(live.sync&&selection.isEmpty()){open(TOPICS);return;}
+            live.save();
+        });
+        divider(25);
+        option("Learn from my activity",live.client.learning()?"On":"Off",()->live.changeLearning(!live.client.learning()));
+        learningCopy();
+        if(prefs.getBoolean("withdrawing",false))button("Retry removing learned preferences",false,15,()->live.changeLearning(false));
     }
-    void testPush(){
-        if(!live.client.notifications()||!EditionMessagingService.permitted(this)||
-                live.current==null||live.current.window!=LiveEdition.now()||
-                live.current.expiresMs<=System.currentTimeMillis()||live.busy)return;
-        if(LIVE.equals(page)&&!live.reminders)return;
-        button("Send test notification",false,14,live::testPush);
-        label("One test per edition, only if a reminder hasn’t already been sent.",13,MUTED,10);
+    void profile(){
+        center(live.client.name(),32,INK,42);
+        City current=City.restore(prefs);
+        center(current==null?"":current.display(),16,MUTED,12);
+        artwork(1,144,true);
+        option(CITY,prefs.getBoolean("automatic",false)?"Automatic":"Manual",()->open(CITY));
+        option(CUSTOM,live.client.learning()?"Learning":"",()->open(CUSTOM));
+        button("Sign out",false,24,()->confirmAccount(false));
+        center("Signing out removes local history and stops reminders on this device.",14,MUTED,16);
+        option("Delete account","",()->confirmAccount(true));
+    }
+    void confirmAccount(boolean delete){
+        new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
+                .setTitle(delete?"Delete your Statify account?":"Sign out of Statify?")
+                .setMessage(delete?"Choose the same Google account again to confirm. Your Statify data, preferences and history will be removed. This cannot be undone.":
+                        "Reminders stop and the saved editions on this device are cleared.")
+                .setNegativeButton("Cancel",null)
+                .setPositiveButton(delete?"Verify and delete":"Sign out",(dialog,index)->live.end(this,delete)).show();
+    }
+    void settings(){
+        label("Your experience",23,INK,32);divider(16);
+        option(CITY,prefs.getString("city",""),()->open(CITY));
+        option(CUSTOM,"",()->open(CUSTOM));
+        option(LOOK,prefs.contains("dark")?dark?"Dark":"Light":"System",()->open(LOOK));
+        option(ALERTS,live.client.notifications()?"On":"Off",()->open(ALERTS));
+        option(PRIVACY,"",()->open(PRIVACY));
+        option("Privacy & account deletion","",()->openSource(POLICY));
+        option("Report a story or thought","",()->openReport(live.current));
+        option("Contact Statify","",()->openSource(POLICY+"#contact"));
+        option("News by The GDELT Project","",()->openSource("https://www.gdeltproject.org/"));
+        option("City data by GeoNames · CC BY 4.0","",()->openSource("https://www.geonames.org/"));
+        option("Creative Commons Attribution 4.0","",()->openSource("https://creativecommons.org/licenses/by/4.0/"));
+        space();
+        center("Statify   /   "+BuildConfig.VERSION_NAME,13,MUTED,40);
+    }
+    void privacy(){
+        boolean keep=prefs.getBoolean("remember",true);
+        option("Remember editions",keep?"On":"Off",()->{
+            if(keep)book.clearHistory();
+            toggle("remember");
+        });
+        label("Keep earlier editions on this device until they expire. Turning this off clears the local archive.",15,MUTED,10);
+        if(keep)option("Clear history","",()->{
+            book.clearHistory();toast("History cleared");
+        });
+        option("Learn from my activity",live.client.learning()?"On":"Off",()->live.changeLearning(!live.client.learning()));
+        learningCopy();
+        option("Privacy & account deletion","",()->openSource(POLICY));
+        option("Delete account","",()->confirmAccount(true));
     }
     void alerts(){
-        label("Four daily editions",26,INK,30);
-        label(live.client.active()?"Midnight, 6 am, noon and 6 pm in Bengaluru. Reminders depend on story availability.":
-                "Midnight, 6 am, noon and 6 pm in local time. Scheduled push is off in this preview.",16,MUTED,12);
-        divider(24);
-        option("Android notifications",getSystemService(NotificationManager.class).areNotificationsEnabled()?"Allowed":"Off",
-                ()->startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName())));
-        label("Lock screen preview",21,INK,34);
-        label("Your edition is ready",18,INK,18);
-        if(!live.client.active())label("Open Statify for a moment to pause.",16,MUTED,5);
-        if(live.client.active()){
-            option(LIVE,live.client.notifications()?"On":"Off",()->open(LIVE));
-            testPush();
-        }else button("Send test notification",true,23,this::notifyDemo);
-    }
-    void demo(){
-        label("Choose a time",24,INK,28);divider(15);
-        choice(live.client.active()?"Back to live editions":"Use device time",preview<0,()->{preview=-1;sensitive=false;reset(HOME);});
-        for(int j=0;j<4;j++){
-            int s=j;choice(period[s],preview==s,()->{preview=s;sensitive=false;reset(HOME);});
+        label("Four daily editions",26,INK,28);
+        label("Midnight, 6 am, noon and 6 pm in "+prefs.getString("city","your city")+
+                ". You’ll receive a reminder only when an edition is ready.",16,MUTED,12);
+        divider(20);
+        reminders();
+        option("Android notifications",EditionMessagingService.permitted(this)?"Allowed":"Off",this::systemNotifications);
+        button("Save reminders",true,24,this::save);
+        if(live.client.notifications()&&live.reminders&&EditionMessagingService.permitted(this)){
+            button("Send test notification",false,14,live::testPush);
+            label("One test per edition, only if a reminder hasn’t been sent.",14,MUTED,12);
         }
-        label("Tone",21,INK,32);divider(14);
-        option(sensitive?"Return to ordinary stories":"Preview a sensitive story","",()->{sensitive=!sensitive;reset(HOME);});
     }
-    void notifyDemo(){
-        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
-            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},1);return;
+    void systemNotifications(){
+        startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));
+    }
+    void openReport(LiveEdition source){
+        live.chooseReport(source);
+        open(REPORT);
+    }
+    void report(){
+        LiveEdition target=live.reportTarget;
+        if(live.reported){
+            space();artwork(1,140,true);center("Report received",27,INK,26);
+            center("Thank you for helping us review this edition.",16,MUTED,12);
+            space();button("Done",true,24,this::back);return;
         }
-        NotificationManager nm=getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel("edition","Editions",NotificationManager.IMPORTANCE_DEFAULT));
-        if(!nm.areNotificationsEnabled()){denied();return;}
-        PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE);
-        nm.notify(1,new Notification.Builder(this,"edition").setSmallIcon(R.drawable.butterfly)
-            .setContentTitle("Your edition is ready").setContentText("Open Statify for a moment to pause.")
-            .setContentIntent(open).setAutoCancel(true).build());
+        if(target==null||target.expiresMs<=System.currentTimeMillis()){
+            label("No edition available",26,INK,28);
+            label("Reports are available for 24 hours after an edition is created. You can also open a recent edition in History and report it there.",16,MUTED,16);
+            button("Go back",false,24,this::back);return;
+        }
+        label("What went wrong?",30,INK,26);
+        label("Report this story or its AI-generated thought. We’ll send the edition ID and your reason for review. You can report an edition for 24 hours after it’s created.",16,MUTED,16);
+        label(target.story.headline,18,INK,24);
+        divider(26);
+        String[] labels={"Harmful or inappropriate","Incorrect or misleading","Something else"};
+        String[] reasons={"harmful","incorrect","other"};
+        for(int i=0;i<labels.length;i++){
+            String reason=reasons[i];
+            choice(labels[i],reason.equals(live.reportReason),()->{live.reportReason=reason;live.message="";draw(0);});
+        }
+        space();
+        TextView send=button("Send report",true,24,live::report);
+        send.setEnabled(!live.reportReason.isEmpty());send.setAlpha(send.isEnabled()?1f:.35f);
     }
-    void denied(){Toast.makeText(this,"Notifications off. You can still read here.",Toast.LENGTH_LONG).show();}
-    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
-        super.onRequestPermissionsResult(code,permissions,results);
-        boolean granted=results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED;
-        if(code==LIVE_PERMISSION){
-            if(granted&&LIVE.equals(page)&&live.reminders)saveLive();
-            else {live.reminders=false;denied();draw(0);}
-        }else if(code==1){if(granted)notifyDemo();else denied();}
+    void read(){
+        LiveEdition source=article.live;
+        label((source.regional?"Regional  ·  ":"")+topic(article)+"  ·  "+date(article.date),14,MUTED,33);
+        rise(label(article.story.headline,32,INK,12),50);
+        String published=Instant.ofEpochMilli(source.publishedMs).atZone(source.zone)
+                .format(DateTimeFormatter.ofPattern("d MMM, h:mm a z",Locale.ENGLISH));
+        label(source.publisher+"  ·  "+published,14,MUTED,18);
+        button("Read full article  ↗",true,30,()->openSource(source.url));
+        label("The full article opens on the publisher’s website.",14,MUTED,14);
+        option("Report a story or thought","",()->openReport(source));
+        option("News by The GDELT Project","",()->openSource("https://www.gdeltproject.org/"));
+        label("From this edition",14,MUTED,22);
+        label(article.story.thought,24,INK,10);
+        if(!article.sensitive())button("Share thought",false,24,()->share(article));
+    }
+    void vote(EditionBook.Entry entry,boolean yes,LinearLayout row){
+        if(book.voted(entry)||entry.sensitive())return;
+        book.vote(entry,yes);
+        if(entry.live.eligible())live.client.event(entry.live.id,yes?"heart":"minus");
+        row.removeViews(0,2);
+        TextView receipt=type("   ✓  Feedback saved",14,INK,false);row.addView(receipt,0);
+        rise(receipt,0);
     }
 }

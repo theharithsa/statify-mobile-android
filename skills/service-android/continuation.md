@@ -1,3 +1,7 @@
+# Android 0.3.0 candidate
+
+Issue #5 extends #1 and #4 in PR #3. Read the [integration guide](../../docs/live-android.md). A previous pilot device receiving FCM is separate evidence. Recheck Google OAuth, App Check, Firestore profile recovery and scheduled reminders on the final Play installation. Mock Android provider tests cover four countries. Production has no instrumentation sign-in path. Reviewed design, implementation, testing, service-android and catalog registration. Keep the signing key and app configuration local.
+
 # Android design review
 
 Issue #1 and PR #3. Starting revision 7bdb2fe. Active work is the local Android design. The selected logo is C3, the butterfly and fuller ripple. Keep both light and dark versions. The user requested design review before any backend work.

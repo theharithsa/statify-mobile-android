@@ -3,22 +3,28 @@ plugins {
     id 'com.google.gms.google-services' version '4.6.0' apply false
 }
 
-// Public checkouts can always build the sample experience without cloud configuration.
-def hasFirebase = file('google-services.json').isFile()
+// Allow CI to build without production credentials. Google sign-in fails closed until configured.
+def statifyId = providers.gradleProperty('statifyApplicationId').orElse('com.statify.app').get()
+def services = file('google-services.json')
+def clients = services.isFile() ? new groovy.json.JsonSlurper().parse(services).client : []
+def selected = clients.find { it.client_info.android_client_info.package_name == statifyId }
+def hasFirebase = selected != null
 if (hasFirebase) apply plugin: 'com.google.gms.google-services'
+def webClient = selected?.oauth_client?.find { it.client_type == 3 }?.client_id
 
 android {
     namespace 'com.statify.app'
     compileSdk { version = release(37) { minorApiLevel = 0 } }
     buildToolsVersion '36.0.0'
-    buildFeatures { buildConfig true }
+    buildFeatures { buildConfig true; resValues true }
     defaultConfig {
         buildConfigField 'boolean', 'FIREBASE_CONFIGURED', hasFirebase.toString()
-        applicationId 'com.statify.app'
+        if (!webClient) resValue 'string', 'default_web_client_id', ''
+        applicationId statifyId
         minSdk 26
         targetSdk 36
-        versionCode 2
-        versionName '0.2.0'
+        versionCode 3
+        versionName '0.3.0'
         testInstrumentationRunner 'com.statify.app.OfflineRunner'
     }
     buildTypes { release {
@@ -31,6 +37,9 @@ dependencies {
     // Play services transitively requests Fragment 1.1, incompatible with Activity Result APIs.
     implementation 'androidx.fragment:fragment:1.9.2'
     implementation platform('com.google.firebase:firebase-bom:35.3.0')
+    implementation 'androidx.credentials:credentials:1.6.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.2.1'
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-functions'
     implementation 'com.google.firebase:firebase-messaging'
