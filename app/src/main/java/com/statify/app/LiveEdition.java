@@ -47,9 +47,15 @@ final class LiveEdition extends EditionThought {
             throw new JSONException("Expired edition");
         publisher = text(data, "publisher", 100);
         url = text(data, "url", 2048);
-        URI link = URI.create(url);
-        if (!"https".equalsIgnoreCase(link.getScheme()) || link.getHost() == null ||
-                link.getUserInfo() != null || link.getPort() != -1) throw new JSONException("Invalid link");
+        // This URL is the only destination the reader may open, even during a summary retry.
+        URI link;
+        try { link = URI.create(url); }
+        catch (IllegalArgumentException invalid) { throw new JSONException("Malformed link"); }
+        String host = link.getHost() == null ? "" : link.getHost().toLowerCase(Locale.ROOT);
+        if (!"https".equals(link.getScheme()) || !host.matches("[a-z0-9.-]+\\.[a-z][a-z0-9-]+")
+                || host.endsWith(".internal") || host.endsWith(".local") || host.endsWith(".localhost")
+                || link.getUserInfo() != null || link.getPort() != -1 || !host.equalsIgnoreCase(link.getRawAuthority())
+                || link.getRawPath().length() <= 1) throw new JSONException("Invalid link");
         String topic = text(data, "topic", 32);
         int index = -1;
         for (int i = 0; i < Edition.topics.length; i++)

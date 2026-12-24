@@ -1,3 +1,11 @@
+# Android 0.3.4 candidate · build 7
+
+[Issue #14](https://github.com/theharithsa/statify-mobile-android/issues/14) starts from `ec41d3520d4c8df044cd7cb4f51f70a0126d0854`. The [native reader](../../docs/live-android.md#read-inside-statify) shows a selectable summary, attribution and an explicit publisher link. The publisher controls the original article. Keep links out of the summary itself. A link must use the verified edition’s HTTPS URL, including when summary retrieval fails. Preserve the compact navigation, edition thought and reports.
+
+Use the [updated response contract](../../docs/live-android.md#response-contract) for embedded summaries, offline history and authenticated retrieval. The service reuses verified summaries in Firestore. Older payloads may carry paragraphs alongside the summary. Ignore them on read and save. Reverting to build 6 requires a compatible server response with full article text. Preserve local preferences and history during recovery.
+
+24 December 2026. Reviewed service-android, project-implementation, project-documentation, project-testing, project-deployment and project-handoff. Updated the service skill, continuation and catalog. The public sample Functions are unchanged. On the local working tree, `PYTHON=python3.12 sh scripts/check.sh` passed 62 foundation tests, Markdown links and the documentation build. Record the [reader checks](../../docs/testing.md#native-reader-and-navigation), required CI jobs, signed Play candidate and installation results against the current revision. Earlier build evidence applies to its original version only.
+
 # Android 0.3.3 candidate · build 6
 
 [Issue #12](https://github.com/theharithsa/statify-mobile-android/issues/12) starts from `b8c9cf0a837bc6509efffe0cf133be78485b72b5`. MainActivity and Surface keep navigation pinned and restore Today and reader positions. PinnedNavigation compacts the header. LiveEdition and ArticleBody validate the [lead and full article](../../docs/live-android.md#response-contract) together. An older summary alone cannot fill either section. LiveClient requests a complete article by edition ID when a matching copy is unavailable. The existing history setting and expiry apply. No new permission or storage migration is required.

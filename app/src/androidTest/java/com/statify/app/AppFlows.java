@@ -1,6 +1,9 @@
 package com.statify.app;
 
 import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Intent;
+import androidx.test.runner.intent.IntentStubberRegistry;
 import android.content.Context;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
@@ -89,55 +92,78 @@ public class AppFlows {
     }
     @Test public void navigate(){
         begin();tap("Helpful");tap("A new walking trail winds beneath Cubbon Park’s rain trees");
-        see(OfflineClient.FIRST_PARAGRAPH);tap("Back");see("Share thought");
+        see(OfflineClient.SUMMARY);tap("Back");see("Share thought");
         tap("Settings");tap("Privacy & history");see("Remember editions");
         tap("Back");tap("Back");see("Share thought");assertTrue(client.events.isEmpty());
     }
-    @Test public void preparedReaderShowsNativeParagraphsWithoutAnotherRequest() throws Exception {
+    @Test public void preparedReaderShowsSummaryWithoutAnotherRequest() throws Exception {
         boolean capture="true".equals(InstrumentationRegistry.getArguments().getString("captureReader"));
         client.embeddedArticle=true;
         begin();see("Helpful");
         if(capture)shot("today");
         tap("A new walking trail winds beneath Cubbon Park’s rain trees");
-        see("In brief");see(OfflineClient.SUMMARY);see("The story");see(OfflineClient.FIRST_PARAGRAPH);
+        see("In brief");see(OfflineClient.SUMMARY);see(OfflineClient.READ_ON);
+        see("AI-assisted summary by Statify");see("News data by The GDELT Project");
         assertEquals(0,client.articleRequests);
         screen.onActivity(a->{
-            View lead=find(a.content,OfflineClient.SUMMARY);
-            View start=find(a.content,OfflineClient.FIRST_PARAGRAPH);
-            assertNotSame(lead,start);
-            assertEquals(6,a.article.live.article.paragraphs.size());
-            for(String paragraph:a.article.live.article.paragraphs)assertNotNull(find(a.content,paragraph));
+            assertNull(find(a.content,"The story"));
             assertNull(find(a.content,a.article.live.url));
+            assertTrue(find(a.content,OfflineClient.SUMMARY) instanceof TextView);
+            View link=find(a.content,OfflineClient.READ_ON);
+            assertTrue(link.isClickable());
+            assertTrue(link.getMinimumHeight()>=a.dp(48));
         });
         if(capture){
             shot("native");
-            screen.onActivity(a->a.scroll.scrollTo(0,a.dp(440)));shot("compact");
+            screen.onActivity(a->a.scroll.scrollTo(0,a.dp(95)));shot("compact");
             tap("Back");tap("Settings");tap("Appearance");tap("Dark");tap("Back");tap("Back");
-            tap("A new walking trail winds beneath Cubbon Park’s rain trees");see(OfflineClient.FIRST_PARAGRAPH);
+            tap("A new walking trail winds beneath Cubbon Park’s rain trees");see(OfflineClient.SUMMARY);
             shot("native-dark");
         }
     }
+    @Test public void publisherOpensOnlyOnExplicitTap(){
+        client.embeddedArticle=true;
+        java.util.List<Intent> seen=new java.util.ArrayList<>();
+        IntentStubberRegistry.load(intent->{
+            if(!Intent.ACTION_VIEW.equals(intent.getAction()))return null;
+            seen.add(new Intent(intent));
+            return new Instrumentation.ActivityResult(Activity.RESULT_CANCELED,null);
+        });
+        try{
+            begin();tap("A new walking trail winds beneath Cubbon Park’s rain trees");
+            see(OfflineClient.SUMMARY);see(OfflineClient.READ_ON);assertTrue(seen.isEmpty());
+            tap(OfflineClient.READ_ON);
+            assertEquals(1,seen.size());
+            Intent intent=seen.get(0);
+            assertEquals(Intent.ACTION_VIEW,intent.getAction());
+            assertTrue(intent.hasCategory(Intent.CATEGORY_BROWSABLE));
+            assertEquals(OfflineClient.SOURCE,intent.getDataString());
+            assertNull(intent.getExtras());assertNull(intent.getClipData());
+            assertEquals(0,client.articleRequests);see(OfflineClient.SUMMARY);
+            tap("Back");see("Helpful");
+        }finally{IntentStubberRegistry.reset();}
+    }
     @Test public void readsInsideStatifyAndReopensWithoutNetwork(){
         String headline="A new walking trail winds beneath Cubbon Park’s rain trees";
-        begin();tap(headline);see(OfflineClient.FIRST_PARAGRAPH);see("AI-assisted reporting by Statify");
+        begin();tap(headline);see(OfflineClient.SUMMARY);see("AI-assisted summary by Statify");
         screen.onActivity(a->{
             assertNull(find(a.content,"Read full article  ↗"));
-            assertTrue(find(a.content,OfflineClient.FIRST_PARAGRAPH) instanceof TextView);
+            assertTrue(find(a.content,OfflineClient.SUMMARY) instanceof TextView);
         });
         assertEquals(1,client.articleRequests);
-        tap("Back");client.failArticle=true;tap(headline);see(OfflineClient.FIRST_PARAGRAPH);
-        screen.recreate();see(OfflineClient.FIRST_PARAGRAPH);assertEquals(1,client.articleRequests);
+        tap("Back");client.failArticle=true;tap(headline);see(OfflineClient.SUMMARY);
+        screen.recreate();see(OfflineClient.SUMMARY);assertEquals(1,client.articleRequests);
     }
     @Test public void readerRetriesAndKeepsTheThoughtWhenTheSourceIsUnavailable(){
         client.noArticle=true;begin();tap("A new walking trail winds beneath Cubbon Park’s rain trees");
-        see("We couldn’t verify enough of this report to show an article.");see("From this edition");
+        see("A verified summary isn’t available yet.");see(OfflineClient.READ_ON);see("From this edition");
         client.noArticle=false;client.failArticle=true;tap("Try again");
-        see("This article couldn’t load. Please try again.");
-        client.failArticle=false;tap("Try again");see(OfflineClient.FIRST_PARAGRAPH);tap("Back");see("Helpful");
+        see("The summary couldn’t load. Please try again.");
+        client.failArticle=false;tap("Try again");see(OfflineClient.SUMMARY);tap("Back");see("Helpful");
     }
     @Test public void lateArticleCannotReopenReaderOrModifyHome(){
         client.pendingArticle=new com.google.android.gms.tasks.TaskCompletionSource<>();
-        begin();tap("A new walking trail winds beneath Cubbon Park’s rain trees");see("Loading article…");
+        begin();tap("A new walking trail winds beneath Cubbon Park’s rain trees");see("Loading summary…");
         tap("Back");client.pendingArticle.setException(new IOException("Offline"));
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();see("Helpful");
         screen.onActivity(a->{assertEquals(MainActivity.HOME,a.page);assertNull(find(a.content,"Try again"));});
@@ -230,7 +256,7 @@ public class AppFlows {
         String credit="Mysuru  ·  about 128 km away";
         see(credit);see("Nature  ·  City Journal");see(" 21°  Mist");
         assertEquals("Bengaluru",City.restore(client.prefs).city);
-        tap("Mysuru opens a riverside trail");see(credit);see(OfflineClient.FIRST_PARAGRAPH);
+        tap("Mysuru opens a riverside trail");see(credit);see(OfflineClient.NEARBY_SUMMARY);
         tap("Back");screen.close();
         client.failEdition=true;
         screen=ActivityScenario.launch(MainActivity.class);
@@ -248,7 +274,7 @@ public class AppFlows {
         screen=ActivityScenario.launch(MainActivity.class);
         see("Around you  ·  Nature  ·  City Journal");
         tap("Earlier editions  ");see("History");see(credit);
-        tap("Mysuru opens a riverside trail");see(credit);see(OfflineClient.FIRST_PARAGRAPH);
+        tap("Mysuru opens a riverside trail");see(credit);see(OfflineClient.NEARBY_SUMMARY);
     }
     @Test public void sensitiveEditionSuppressesFeedbackAndShare(){
         client.sensitive=true;begin();see("Take the long way if it gives you room to think.");
@@ -324,7 +350,7 @@ public class AppFlows {
         client.failReport=true;tap("Send report");see("We couldn’t send the report. Please try again.");
         assertNull(client.report);client.failReport=false;tap("Send report");see("Report received");
         assertEquals(2,client.report.size());assertEquals("incorrect",client.report.get("reason"));
-        tap("Done");see(OfflineClient.FIRST_PARAGRAPH);
+        tap("Done");see(OfflineClient.SUMMARY);
     }
     @Test public void settingsReportsDoNotRequireConsent(){
         begin();see("Helpful");tap("Settings");tap("Report a story or thought");
