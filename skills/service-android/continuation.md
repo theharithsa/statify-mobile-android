@@ -11,3 +11,5 @@ The repository moved to theharithsa/statify-mobile-android with issue and PR his
 ## Live integration · issue #4
 
 Review the [Android pilot](../../docs/live-android.md). The same PR adds the configured opt-in path and keeps an unconfigured public build. Reviewed the implementation, testing and deployment workflows. Updated the Android service skill and catalog. The separate backend owns deployment, source licences, Gemini and scheduler configuration. The local Functions prototype is unchanged. Keep real Google services files, debug registrations and device evidence out of git. Physical Play Integrity and wall-clock cadence require separate evidence.
+
+Configured Android 17 testing also verified practical versus reflective selection on separate installations, background FCM, notification opening, duplicate suppression, preference sync, opt-out at onboarding and removal of the disposable second account. Temporary debug registrations are revoked. Refer to [the Android verification record](../../docs/live-android.md). Six required main-branch status contexts were verified through the GitHub rules API. The rest of onboarding remains tracked separately in issue #2.
