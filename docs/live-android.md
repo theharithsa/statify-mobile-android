@@ -8,6 +8,14 @@ Supply the matching ignored `app/google-services.json` from Firebase. Use [Googl
 
 Use [debug App Check](https://firebase.google.com/docs/app-check/android/debug-provider) on an isolated debug install. Revoke temporary registrations after testing. For release use [Play Integrity](https://firebase.google.com/docs/app-check/android/play-integrity-provider) with the Play signing certificate, the matching Firebase registration and a Play-installed build. Keep configuration, signing files, tokens and device logs out of git.
 
+## Statify service addresses
+
+From build 9, the app calls `https://statify.today/api/<function>`. [StatifyEndpoint](../app/src/main/java/com/statify/app/StatifyEndpoint.java) defines all 13 destinations. [LiveClient](../app/src/main/java/com/statify/app/LiveClient.java) passes the fixed URL to the [Firebase Functions SDK](https://firebase.google.com/docs/reference/android/com/google/firebase/functions/FirebaseFunctions) so Firebase Auth and App Check still accompany the request. Only the request body carries user choices. Hosting must rewrite each POST directly to its matching callable. The client has no alternate origin.
+
+The sign-in page and Settings open [Privacy & account deletion](https://statify.today/docs/privacy.html). **Contact Statify** opens the [contact section](https://statify.today/docs/privacy.html#contact). The browser receives no account data in either URL. Google sign-in, Firebase Auth, App Check and messaging still connect to Google. Original articles and credits open their owners’ sites when tapped.
+
+Verify [routing and denial](testing.md#statify-domain) before uploading. If the domain or certificate fails, keep build 8 available while restoring DNS and the last working Hosting release. Preserve all 13 rewrites during future site updates. A recovery build needs a new version code. No account or local data migration is required.
+
 ## Prepare a Play build
 
 Use a clean checkout of the checked commit and the matching Firebase client file. Export `STATIFY_ANDROID_APP_ID` with the Android app ID allowed by the deployed backend to verify the registration match.
@@ -21,6 +29,10 @@ The guard checks the Play package, Firebase project number and app ID, Android A
 Before rollout, verify the Play signing certificate’s SHA-1 registration for Google sign-in, SHA-256 for App Check and the linked Play Integrity project. Run the [device check](#verify-a-play-installation) on the build delivered by Play. Keep the registered package fixed. If you need a replacement bundle after upload, increment its version code and repeat the checks.
 
 ## Internal testing snapshot
+
+**25 December 2026 · 0.4.1 candidate (9)**
+
+[Issue #18](https://github.com/theharithsa/statify-mobile-android/issues/18) covers the domain change. Record the HTTPS and unsigned route checks, signed bundle and Play installation separately. Verify that a signed-in tester can load a profile, choose a city and open an edition through the new domain.
 
 **24 December 2026 · 0.4.0 candidate (8)**
 
@@ -94,7 +106,7 @@ A missing story leaves the thought and its actions in place. **Settings → Refr
 - In **Settings → Privacy & history**, **Remember editions** controls cached stories and summaries until they expire. Turning it off clears the recent archive. Explicit bookmarks and lines have separate storage.
 - **Cloud history** starts off. When enabled, the service stores daily records for up to 365 days. These include edition, thought and available story IDs, reactions, bookmark state and whether you wrote. Rating, saving or writing marks the edition’s local day once. Simply opening it does not. Profile can show bookmarks from the latest 31 recorded days alongside device saves. Only actions on issued library thoughts can sync.
 - **Clear cloud history** erases the server history and keeps syncing enabled for future pauses. Turn **Cloud history** off to erase it and stop syncing. If the network fails, use **Retry removing cloud history**. Pending actions from the old grant cannot recreate the cleared history.
-- **Learn from my activity** is a separate opt-in for eligible story impressions, opens, saves and ratings. Thought-only feedback, written words, sensitive items, politics and wellness are excluded. Turning learning off removes learned scores and queues deletion of examples. The activity does not train a shared model. See [privacy and account deletion](https://theharithsa.github.io/statify/docs/privacy.html).
+- **Learn from my activity** is a separate opt-in for eligible story impressions, opens, saves and ratings. Thought-only feedback, written words, sensitive items, politics and wellness are excluded. Turning learning off removes learned scores and queues deletion of examples. The activity does not train a shared model. See [privacy and account deletion](https://statify.today/docs/privacy.html).
 
 ### Response contract
 

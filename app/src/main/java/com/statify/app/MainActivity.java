@@ -25,7 +25,6 @@ public class MainActivity extends Surface {
     static final String WELCOME="Welcome", CITY="Your city", TOPICS="Interests", INTRO="Your day",
             HOME="Today", PROFILE="Profile", OPTIONS="Settings", READER="Around you", REPORT="Report an edition",
             SAVED="Saved thoughts", LINE="Private line", LOOK="Appearance", PRIVACY="Privacy & history", ALERTS="Notifications", CUSTOM="Personalisation";
-    static final String POLICY="https://theharithsa.github.io/statify/docs/privacy.html";
     final Handler clock=new Handler(Looper.getMainLooper());
     final Runnable tick=()->{if(HOME.equals(this.page))draw(0);schedule();};
     final ArrayList<String> stack=new ArrayList<>();
@@ -233,7 +232,7 @@ public class MainActivity extends Surface {
             click(google,()->live.signIn(this));
         }
         TextView policy=center("Privacy & account deletion",14,MUTED,18);
-        policy.setMinimumHeight(dp(52));click(policy,()->openSource(POLICY));
+        policy.setMinimumHeight(dp(52));click(policy,()->openSource(StatifyEndpoint.PRIVACY));
     }
     boolean permitted(){return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;}
     void cancelLocation(){
@@ -754,11 +753,11 @@ public class MainActivity extends Surface {
         option(LOOK,prefs.contains("dark")?dark?"Dark":"Light":"System",()->open(LOOK));
         option(ALERTS,live.client.notifications()?"On":"Off",()->open(ALERTS));
         option(PRIVACY,"",()->open(PRIVACY));
-        option("Privacy & account deletion","",()->openSource(POLICY));
+        option("Privacy & account deletion","",()->openSource(StatifyEndpoint.PRIVACY));
         EditionThought shown=live.current!=null?live.current:live.reflection;
         if(reportable(shown))option("Report a story or thought","",()->openReport(shown));
         if(live.failed||live.current==null)option("Refresh edition","",()->{live.refresh();reset(HOME);});
-        option("Contact Statify","",()->openSource(POLICY+"#contact"));
+        option("Contact Statify","",()->openSource(StatifyEndpoint.CONTACT));
         option("News by The GDELT Project","",()->openSource("https://www.gdeltproject.org/"));
         option("City data by GeoNames · CC BY 4.0","",()->openSource("https://www.geonames.org/"));
         option("Creative Commons Attribution 4.0","",()->openSource("https://creativecommons.org/licenses/by/4.0/"));
@@ -800,7 +799,7 @@ public class MainActivity extends Surface {
         });
         option("Learn from my activity",live.client.learning()?"On":"Off",()->live.changeLearning(!live.client.learning()));
         learningCopy();
-        option("Privacy & account deletion","",()->openSource(POLICY));
+        option("Privacy & account deletion","",()->openSource(StatifyEndpoint.PRIVACY));
         option("Delete account","",()->confirmAccount(true));
     }
     void alerts(){

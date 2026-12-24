@@ -49,10 +49,10 @@ final class OfflineClient extends LiveClient {
         prefs.edit().clear().apply();
         return Tasks.forResult(result);
     }
-    @Override Task<Map<String,Object>> call(String method, Map<String,Object> body) {
+    @Override Task<Map<String,Object>> call(StatifyEndpoint endpoint, Map<String,Object> body) {
         Map<String,Object> reply = new HashMap<>();
-        switch (method) {
-            case "getProfile":
+        switch (endpoint) {
+            case GET_PROFILE:
                 Map<String,Object> profile=new HashMap<>();
                 profile.put("city","London");profile.put("country","GB");profile.put("region","England");
                 profile.put("zone","Europe/London");profile.put("id","london");profile.put("sync",true);
@@ -61,7 +61,7 @@ final class OfflineClient extends LiveClient {
                 profile.put("topics",Collections.singletonList("culture"));
                 profile.put("thoughtStyle","practical");profile.put("notifications",true);
                 reply.put("profile", returning ? profile : null); break;
-            case "searchCities":
+            case SEARCH_CITIES:
                 Map<String,Object> record = new HashMap<>();
                 if ("London".equals(body.get("query"))) {
                     record.put("city","London");record.put("country","GB");
@@ -71,7 +71,7 @@ final class OfflineClient extends LiveClient {
                     record.put("zone","Asia/Kolkata");record.put("id","bengaluru");
                 }
                 reply.put("cities", Collections.singletonList(record)); break;
-            case "currentEdition":
+            case CURRENT_EDITION:
                 if (pending != null) return pending.getTask();
                 if (failEdition) return Tasks.forException(new java.io.IOException("Offline"));
                 reply.put("edition", noStory ? null : edition(sensitive));
@@ -84,7 +84,7 @@ final class OfflineClient extends LiveClient {
                     reply.put("newsStatus", newsStatus);
                 }
                 break;
-            case "pauseHistory":
+            case PAUSE_HISTORY:
                 if(failHistory)return Tasks.forException(new java.io.IOException("Offline"));
                 String op=(String)body.get("op");
                 if("record".equals(op)){
@@ -103,7 +103,7 @@ final class OfflineClient extends LiveClient {
                 reply.put("enabled",historyGrant!=null);
                 reply.put("grant",historyGrant);
                 break;
-            case "readArticle":
+            case READ_ARTICLE:
                 if (body.size() != 1 || !(body.get("editionId") instanceof String))
                     throw new AssertionError("Only the requested edition ID may leave the phone");
                 articleRequests++;
@@ -116,18 +116,18 @@ final class OfflineClient extends LiveClient {
                     reply.put("article", article());
                 }
                 break;
-            case "reportEdition":
+            case REPORT_EDITION:
                 if (failReport) return Tasks.forException(new java.io.IOException("Offline"));
                 report = new HashMap<>(body);reply.put("accepted", true);break;
-            case "recordEvent":
+            case RECORD_EVENT:
                 events.add((String)body.get("action"));reply.put("accepted", true);break;
-            case "registerDevice":
+            case REGISTER_DEVICE:
                 if (body.containsKey("token") || Boolean.TRUE.equals(body.get("notifications")))
                     throw new AssertionError("Unexpected token registration");
                 break;
-            case "unregisterDevice": unregistered = true; break;
-            case "setTrainingConsent": break;
-            default: throw new AssertionError(method);
+            case UNREGISTER_DEVICE: unregistered = true; break;
+            case SET_TRAINING_CONSENT: break;
+            default: throw new AssertionError(endpoint);
         }
         return Tasks.forResult(reply);
     }

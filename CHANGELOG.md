@@ -2,6 +2,10 @@
 
 The current template version and migration history are recorded in [docs/template-changelog.md](docs/template-changelog.md). Generated applications may use this root file for their own releases; keep template provenance separate.
 
+## Android 0.4.1 candidate · build 9
+
+Statify API calls, privacy, account deletion guidance and contact links move to [statify.today](https://statify.today/). Google sign-in, app verification and push delivery still use Google services. Links to original articles still open the publisher's site.
+
 ## Android 0.4.0 candidate · build 8
 
 Morning and evening editions start at 6 am and 6 pm in the selected city. The evening edition crosses midnight. Today opens with a reviewed thought even when no story is available. With reminders on, an ordinary thought can appear on the lock screen. A sensitive edition uses a neutral alert.
