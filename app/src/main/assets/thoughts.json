@@ -260,7 +260,7 @@
       "style": "reflective",
       "tone": "ordinary",
       "reviewed": true,
-      "active": true
+      "active": false
     },
     {
       "id": "life-015",
@@ -299,7 +299,7 @@
       "style": "reflective",
       "tone": "ordinary",
       "reviewed": true,
-      "active": true
+      "active": false
     },
     {
       "id": "life-018",
@@ -749,7 +749,7 @@
       "style": "practical",
       "tone": "ordinary",
       "reviewed": true,
-      "active": true
+      "active": false
     },
     {
       "id": "habits-014",
@@ -789,7 +789,7 @@
       "style": "practical",
       "tone": "ordinary",
       "reviewed": true,
-      "active": true
+      "active": false
     },
     {
       "id": "habits-017",
@@ -815,7 +815,7 @@
       "style": "practical",
       "tone": "ordinary",
       "reviewed": true,
-      "active": true
+      "active": false
     },
     {
       "id": "habits-019",
@@ -1190,7 +1190,7 @@
       "style": "motivational",
       "tone": "ordinary",
       "reviewed": true,
-      "active": true
+      "active": false
     },
     {
       "id": "motivation-014",
@@ -1215,7 +1215,7 @@
       "style": "motivational",
       "tone": "ordinary",
       "reviewed": true,
-      "active": true
+      "active": false
     },
     {
       "id": "motivation-016",
@@ -1255,7 +1255,7 @@
       "style": "motivational",
       "tone": "ordinary",
       "reviewed": true,
-      "active": true
+      "active": false
     },
     {
       "id": "motivation-019",
@@ -1395,7 +1395,7 @@
       "style": "motivational",
       "tone": "ordinary",
       "reviewed": true,
-      "active": true
+      "active": false
     },
     {
       "id": "motivation-030",
@@ -1565,7 +1565,7 @@
       "style": "gentle",
       "tone": "gentle",
       "reviewed": true,
-      "active": true
+      "active": false
     },
     {
       "id": "gentle-010",
@@ -1591,7 +1591,7 @@
       "style": "gentle",
       "tone": "gentle",
       "reviewed": true,
-      "active": true
+      "active": false
     },
     {
       "id": "gentle-012",
