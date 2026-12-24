@@ -19,8 +19,7 @@ final class LiveEdition extends EditionThought {
     final ArticleBody article;
 
     static long now(ZoneId zone) {
-        LocalDateTime local = LocalDateTime.now(zone);
-        return EditionBook.window(local.toLocalDate(), Edition.slot(local.getHour()));
+        return Edition.windowAt(ZonedDateTime.now(zone));
     }
 
     LiveEdition(JSONObject data, long expectedWindow) throws JSONException {
@@ -66,6 +65,7 @@ final class LiveEdition extends EditionThought {
                 .put("topic", topic).put("headline", story.headline).put("thought", story.thought)
                 .put("sensitive", sensitive).put("publishedMs", publishedMs).put("expiresMs", expiresMs)
                 .put("publisher", publisher).put("url", url);
+        if (!thoughtId.isEmpty()) saved.put("thoughtId", thoughtId);
         saved.put("city", city).put("country", country).put("zone", zone.getId())
                 .put("scope", regional ? "region" : general ? "city-general" : "city");
         if (storyCity != null) saved.put("storyCity", storyCity).put("distanceKm", distanceKm);
@@ -86,7 +86,7 @@ final class LiveEdition extends EditionThought {
         json = saved.toString();
     }
 
-    boolean eligible() {
+    @Override boolean eligible() {
         String topic = Edition.topics[story.topic];
         return !sensitive && !topic.equals("Politics") && !topic.equals("Wellness");
     }

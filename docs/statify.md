@@ -1,10 +1,12 @@
 # Statify experience and implementation plan
 
-## Android 0.3
+## Android 0.4
 
-Follow the [Google account and live edition guide](live-android.md). This build requires Google authentication. It pairs worldwide city search and weather with a thought, an optional verified story, an optional Firestore model and opt-in reminders. From 0.3.1 a thought appears immediately after setup. From 0.3.2 a nearby story identifies its own city and estimated distance on Today, in the article and in history. The reader’s city still determines the weather and six-hour window. [Reading an edition](live-android.md#read-an-edition) explains how the app handles missing news and offline use. In-app reports use a preset reason and expire with the edition. Use the historical notes below for visual intent only.
+Follow the [Google account and live edition guide](live-android.md). Statify opens with one thought at 6 am and 6 pm local time in the selected city. Until 6 am, it keeps the preceding evening’s date and edition ID. The compact header keeps Profile and Settings in reach. A story is optional. A nearby match shows the publisher, the story’s city and estimated distance. The reader’s city still determines time and weather.
 
-In 0.3.4, a headline opens a [native summary page](live-android.md#read-inside-statify). The reader shows the publisher, publication time, a concise explanation of what happened and an AI disclosure. Tap the publisher link to open the original HTTPS article in the appropriate Android app or browser. You can select summary text, read the thought or report a problem while staying in Statify. The top bar contracts from 68 dp to 48 dp as content moves. Navigation remains reachable, and closing the reader restores the previous scroll position.
+**Today** offers bookmarks and an optional private line. **Profile → Saved thoughts** keeps these in one place. Cloud history, saved edition copies and learning are [separate controls](live-android.md#bookmarks-lines-and-cloud-history). A missing story needs no action. The [offline experience](live-android.md#when-news-is-missing) uses a reviewed line from the installed library.
+
+A headline opens a [native summary page](live-android.md#read-inside-statify). The publisher link opens the original article only when tapped. The article, source, thought and reporting controls remain available while the reader is open. The top bar contracts from 68 dp to 48 dp as content moves. Closing the reader restores the previous scroll position.
 
 ## Android 0.2 design review archive
 

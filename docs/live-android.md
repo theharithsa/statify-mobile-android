@@ -22,6 +22,10 @@ Before rollout, verify the Play signing certificate’s SHA-1 registration for G
 
 ## Internal testing snapshot
 
+**24 December 2026 · 0.4.0 candidate (8)**
+
+[Issue #16](https://github.com/theharithsa/statify-mobile-android/issues/16) covers the two daily windows, reviewed library and private writing. Check [local data and history](testing.md#two-editions-and-privacy), public privacy disclosures and the Play data safety form before releasing. Record signed build, track availability, certification, installation, account and notification results separately. Earlier checks apply only to their original candidate.
+
 **24 December 2026 · 0.3.4 candidate (7)**
 
 [Issue #14](https://github.com/theharithsa/statify-mobile-android/issues/14) covers the summary and direct publisher link. Run the [reader checks](testing.md#native-reader-and-navigation), then verify the signed bundle, Play installation, account recovery and publisher destination separately. Earlier builds used different reader formats.
@@ -41,7 +45,7 @@ Before rollout, verify the Play signing certificate’s SHA-1 registration for G
 ## Verify a Play installation
 
 1. Use a Play Protect certified physical phone running Android 8.0 or later. In Play Store settings, check **About → Play Protect certification**. With an enrolled test account, install or update Statify through Google Play and confirm the version in Android’s **App info**.
-2. Tap **Sign in with Google** and choose the test account. For a new profile, search for a city, select it, choose **Use city edition only** and tap **See my edition**. Check that a thought is already visible while the app checks local news. On 0.3.1 or newer, **No verified story yet** should still leave a thought on screen.
+2. Tap **Sign in with Google** and choose the test account. For a new profile, search for a city, select it, choose **Use city edition only** and tap **See my edition**. Check that a thought is already visible while the app checks local news. On build 8, an empty news result still leaves a thought and private actions visible without a retry prompt.
 3. Open **Profile → Sign out**, then sign in with the same account. Confirm the saved city returns. Check reminders separately under [Verify](#verify). Record the build, Android version, certification status, time and outcome without account or device identifiers.
 
 If sign-in fails, keep wider distribution on hold and leave enforcement enabled. The account chooser runs before App Check, which must succeed before Firebase authentication. Compare the challenge, Play Integrity decode and token exchange results for the same attempt.
@@ -57,7 +61,7 @@ Interests and preferred thought style are optional. The service checks recent lo
 
 ### Read inside Statify
 
-Tap a headline on **Today** or in **History**. Build 7 opens the summary in Statify. Check the publisher and publication time, then read **In brief** for what happened, who is affected and a useful detail beyond the headline. You can select the text.
+Tap a headline on **Today** or in **History**. Statify opens the summary in the app. Check the publisher and publication time, then read **In brief** for what happened, who is affected and a useful detail beyond the headline. You can select the text.
 
 Look for **AI-assisted summary by Statify** and, where applicable, **News data by The GDELT Project**. The thought and **Report a story or thought** remain available in Statify.
 
@@ -71,19 +75,32 @@ With **Remember editions** enabled, you can reopen a saved summary offline until
 
 Starting with build 5, a nearby story shows a label such as **Mysuru · about 128 km away** above the topic and original publisher. If your city has no eligible article, the service can select the nearest city with a suitable story within 200 km. The distance is an estimate between cities. Statify keeps your city, local time and weather at the top and asks for no additional location access. The same label follows the story into its reader and saved history. A broader regional story without a specific city still says **Regional**.
 
+### Morning and evening
+
+Your city sets the clock. The morning edition starts at 6 am and the evening edition at 6 pm. At 1 am on Thursday you still have Wednesday evening’s thought. The next change is at 6 am Thursday. The phone follows the saved city through a daylight saving change. It recalculates the next local boundary instead of adding twelve hours.
+
+Enable **Settings → Notifications → Edition reminders** and grant Android notification access for up to two alerts a day. An approved thought can appear on your lock screen. Sensitive or uncertain editions have a short, neutral alert when a reminder is allowed. Alerts depend on connectivity, device settings and the service. There is no scheduled noon or midnight alert.
+
 ### When news is missing
 
-After sign-in and city setup, **Today** offers a thought immediately. Each six-hour window starts at midnight, 6 am, noon or 6 pm in the saved city. While the app checks news, it can select a line on the device using the date, time and saved writing style. The thought stays visible even without a network connection.
+**Today** opens with a reviewed line even if the app is offline. Build 8 bundles 121 active, reviewed thoughts. The morning slot has 60 ordinary choices and 7 gentle ones. The evening slot has 84 ordinary choices and 12 gentle ones. Some lines fit both slots. The server rotates ordinary choices within each slot. The phone follows the same gentle rotation as the server when it has no safety result. An ordinary server edition can be rated or shared, including one without a headline. The app keeps a quiet thought while safety is unknown. It hides sharing and ratings on sensitive editions. Use **Report** to flag an issued thought or story. Local fallback text has no server edition to report.
 
-- **No verified story yet** means the service has no approved article for this window. A standalone reflection may appear instead. Tap **Try again** to check for a later update.
-- **Couldn’t refresh local news** means the check failed or the service asked for a retry. Reconnect if needed and tap **Try again**. If a valid article is already saved, tap **Saved copy · Tap to retry**. Copies from a different city, a different time window or past their expiry are never used for Today.
-- Returning to the foreground on Today rechecks a failed request after one minute or an empty result after ten minutes. A new six-hour window checks for its own story. These checks require no background activity or notification permission.
+A missing story leaves the thought and its actions in place. **Settings → Refresh edition** is available for an empty or failed result. If an unexpired article is already saved, **Saved copy · Tap to retry** can refresh it. Returning to Today on a later foreground visit retries a failed request after one minute or checks a quiet window again after ten minutes. These checks need no background permission. An expired or mismatched edition cannot replace Today.
 
-A standalone reflection is independent of the story archive. It creates no news, rating, report, training event or reminder. Sharing is available for a standalone reflection only when the server marks it non-sensitive. A verified story replaces the standalone view when it arrives.
+### Bookmarks, lines and cloud history
 
-The user can report a verified story or its accompanying thought in the app. The first preset reason is stored with the unexpired edition. Optional learning records eligible displays, opens, saves and ratings in Firestore. Distressing content, politics and wellness are excluded. Interests and style influence later choices. Turning learning off clears scores and queues deletion of examples. Shared training and advertising are off. Account deletion requires recent Google verification and removes the Statify account. See [privacy and deletion](https://theharithsa.github.io/statify/docs/privacy.html).
+- Tap the bookmark to save a thought, or tap the pencil to add one optional line of up to 240 characters. Find both under **Profile → Saved thoughts**. Open the pencil to edit a line or choose **Delete line**. Removing a bookmark leaves a private line intact.
+- Private writing stays in this installation’s account storage. It is excluded from Android backups and device transfers. Statify sends none of the words to Firebase, AI, feedback, notifications or share cards. Signing out, removing the app or choosing **Delete device saves** erases these local copies. A cloud bookmark can still appear on the phone until you remove it or clear cloud history. The words cannot be recovered from the cloud.
+- In **Settings → Privacy & history**, **Remember editions** controls cached stories and summaries until they expire. Turning it off clears the recent archive. Explicit bookmarks and lines have separate storage.
+- **Cloud history** starts off. When enabled, the service stores daily records for up to 365 days. These include edition, thought and available story IDs, reactions, bookmark state and whether you wrote. Rating, saving or writing marks the edition’s local day once. Simply opening it does not. Profile can show bookmarks from the latest 31 recorded days alongside device saves. Only actions on issued library thoughts can sync.
+- **Clear cloud history** erases the server history and keeps syncing enabled for future pauses. Turn **Cloud history** off to erase it and stop syncing. If the network fails, use **Retry removing cloud history**. Pending actions from the old grant cannot recreate the cleared history.
+- **Learn from my activity** is a separate opt-in for eligible story impressions, opens, saves and ratings. Thought-only feedback, written words, sensitive items, politics and wellness are excluded. Turning learning off removes learned scores and queues deletion of examples. The activity does not train a shared model. See [privacy and account deletion](https://theharithsa.github.io/statify/docs/privacy.html).
 
 ### Response contract
+
+The server uses `YYYY-MM-DD-1` for morning and `YYYY-MM-DD-3` for evening. Preserve the four-slot storage format so unexpired older midnight and noon records can still appear in History. An older server’s slot 0 or 2 cannot be treated as a new current edition. The bundled library covers this transition. Coordinate any rollback with the service clock and preserve existing local data.
+
+An issued thought may include a `thoughtId` in either response shape. Save it with a cached story. The `pauseHistory` callable supports `enable`, `disable`, `clear` and `list` using only `op`. For a record, send exactly `op`, `grant`, `editionId` and one allowlisted `action`. Read `historyEnabled` and `historyGrant` from the signed-in profile. A clear rotates the grant. Discard old queued actions on grant changes. Sync only deliberate actions while opted in, with no automatic backfill. The account is derived from the authenticated session.
 
 A verified `currentEdition` result carries the existing `edition` object. If `edition` is null, build 4 also understands an optional sibling `reflection` with `localDate`, `slot`, `editionId`, `city`, `country`, `zone`, `expiresMs`, `sensitive` and `thought`. Validate the city and slot, sensitivity, expiry and text before display. Standalone reflections stay in memory. A `newsStatus` of `quiet` or a legacy null edition is an empty result. `retry` and `unavailable` indicate temporary failure. Local copy covers absent or invalid data, including earlier servers. The client never synthesizes a headline or a publisher.
 
@@ -108,4 +125,4 @@ Require an HTTPS article path on a public hostname without user information or a
 
 Run the Gradle tasks in the README on a disposable emulator. OfflineRunner injects fixtures from the instrumentation package. Verify city lookup, travel, denied permission, Google cancellation, account isolation, native reader, reporting, exports and learning withdrawal. For a simulated foreground fix enable only coarse access on a disposable test device, inject a test location and run CityFixTest#optInDeviceLocation with the expectedCountry instrumentation argument. Reset mock providers between cases and remove them afterwards.
 
-On a separately enrolled installation, verify midnight, 6 am, noon and 6 pm in the city zone. A first foreground request is silent. When a silent edition exists, enable reminders and request one test reminder from Settings. Confirm the actual notification in Android, tap through and compare the edition. The test consumes one of the four rolling daily sends. No story, permission denial, safety holds or the daily limit can suppress a reminder. Check the next natural slots independently. Never run data-reset tests on an installation under observation.
+On an enrolled installation verify the natural 6 am and 6 pm changes using city time. Check midnight and noon retain the existing edition. If an eligible silent edition allows a test, verify the actual notification and tap-through separately. A test counts toward the delivery limit. Denied permission, quiet settings or the limit can suppress delivery. Never reset an installation under observation.

@@ -37,10 +37,15 @@ public final class EditionMessagingService extends FirebaseMessagingService {
     }
 
     // For background notification+data payloads FCM uses the manifest defaults and launcher.
-    // Never put a headline, city, thought or an externally supplied intent on the lock screen.
+    // Use bundled reviewed text only. Never display free-form data or private writing.
+    static String preview(Context context, String id) {
+        String line = EditionThought.validId(id) && !id.startsWith("gentle-")
+                ? ThoughtLibrary.text(context, id) : null;
+        return line == null ? "Your edition is ready." : line;
+    }
     @Override public void onMessageReceived(RemoteMessage message) {
         String editionId = message.getData().get("editionId");
-        if (editionId == null || !editionId.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-3]") ||
+        if (editionId == null || !PauseBook.validEdition(editionId) ||
                 !LiveClient.get(this).notifications() || !permitted(this)) return;
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) return;
@@ -53,7 +58,7 @@ public final class EditionMessagingService extends FirebaseMessagingService {
         Notification notification = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.butterfly)
                 .setContentTitle("Statify")
-                .setContentText("Your edition is ready.")
+                .setContentText(preview(this, message.getData().get("thoughtId")))
                 .setContentIntent(tap)
                 .setAutoCancel(true)
                 .setTimeoutAfter(3_600_000L)

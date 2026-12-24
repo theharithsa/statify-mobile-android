@@ -1,18 +1,20 @@
 # Statify
 
-A monochrome Android app with a thought every six hours and one verified story when available.
+A thought each morning and evening, with one local story when a suitable report is available.
 
 [Statify website and guides](https://theharithsa.github.io/statify/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Logo files](output/brand) · [Project board](https://github.com/users/theharithsa/projects/10)
 
-## Android 0.3.4 test candidate
+## Android 0.4.0 test candidate · build 8
 
 Google Play uses `com.theharithsa.statify`. For an upload candidate, follow the [Play build checks](docs/live-android.md#prepare-a-play-build). The public CI bundle is unsigned and lacks the private configuration.
 
 1. Sign in with Google. A working internet connection and a configured Firebase app are required. The unconfigured build stops at sign-in.
 2. Allow foreground approximate location to find your city, or choose a city by name. You can change it when you travel.
 3. Select interests, a writing style and optional reminders. Decide separately whether Statify can learn from your activity.
-4. Read a thought immediately, even if the news is still loading or the phone is offline. The four windows follow your city’s clock. If your city has no eligible story, Statify can show one from the nearest covered city within 200 km. Look for the city name and approximate distance above the headline. Tap **Try again** when no story is available. Eligible thoughts can be saved as share cards.
+4. Read a thought immediately, even if the news is still loading or the phone is offline. Your editions start at 6 am and 6 pm in your selected city. The evening edition stays until the following morning. If your city has no eligible story, Statify can show one from the nearest covered city within 200 km. Look for the city name and approximate distance above the headline. You can bookmark a thought, write a private line, or share an eligible thought as a card.
 5. Tap a headline on **Today** or in **History** to [read its summary](docs/live-android.md#read-inside-statify). For the complete article, tap the publisher link. The header shrinks as you scroll. **Back** stays visible and returns you to your previous position.
+
+6. Find your bookmarks and private lines in **Profile → Saved thoughts**. Signing out permanently erases these device copies. In **Settings → Privacy & history**, decide separately whether to [enable cloud history](docs/live-android.md#bookmarks-lines-and-cloud-history). Only the fact that you wrote can sync. Your words stay on this phone.
 
 See [setup, attribution and verification](docs/live-android.md). The PDF and walkthrough above show the earlier design prototype. The public website has its own sample content.
 

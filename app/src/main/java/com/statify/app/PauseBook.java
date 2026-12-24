@@ -1,0 +1,104 @@
+package com.statify.app;
+
+import android.content.SharedPreferences;
+import java.time.LocalDate;
+import java.util.*;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Account-scoped, device-only bookmarks and writing. Never pass this object to a transport. */
+final class PauseBook {
+    static final String PREFIX = "pause.local.";
+    private final SharedPreferences data;
+
+    PauseBook(SharedPreferences data) { this.data = data; }
+
+    static final class Item {
+        final String edition, thoughtId, text;
+        final boolean saved;
+        final String line;
+
+        Item(String edition, String thoughtId, String text, boolean saved, String line) {
+            this.edition = edition;
+            this.thoughtId = thoughtId;
+            this.text = text;
+            this.saved = saved;
+            this.line = line;
+        }
+
+        String key() {
+            // Never overwrite a note if a different offline thought appears for the same date.
+            return PREFIX + edition + "." + (issued() ? thoughtId :
+                    UUID.nameUUIDFromBytes(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString());
+        }
+        // Offline or legacy text has no verifiable server association.
+        boolean issued() { return !thoughtId.isEmpty(); }
+        boolean empty() { return !saved && line.isEmpty(); }
+        Item bookmark(boolean keep) { return new Item(edition, thoughtId, text, keep, line); }
+        Item write(String value) { return new Item(edition, thoughtId, text, saved, clean(value)); }
+        String encode() throws JSONException {
+            return new JSONObject().put("edition", edition).put("thought", thoughtId)
+                    .put("text", text).put("saved", saved).put("line", line).toString();
+        }
+
+        static Item restore(String raw) {
+            try {
+                JSONObject data = new JSONObject(raw);
+                String edition = EditionThought.text(data, "edition", 12);
+                if (!validEdition(edition)) return null;
+                String id = data.getString("thought");
+                if (!id.isEmpty() && !EditionThought.validId(id)) return null;
+                return new Item(edition, id, EditionThought.text(data, "text", 320),
+                        data.getBoolean("saved"), clean(data.getString("line")));
+            } catch (JSONException | RuntimeException bad) { return null; }
+        }
+    }
+
+    static boolean validEdition(String id) {
+        if (id == null || !id.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}-[13]")) return false;
+        try { LocalDate.parse(id.substring(0, 10)); return true; }
+        catch (java.time.DateTimeException bad) { return false; }
+    }
+
+    static String clean(String text) {
+        String line = text.replaceAll("[\\p{Cc}\\p{Zl}\\p{Zp}]+", " ").trim();
+        if (line.length() <= 240) return line;
+        return line.substring(0, Character.isHighSurrogate(line.charAt(239)) ? 239 : 240);
+    }
+
+    Item item(String edition, String id, String text) {
+        Item fresh = new Item(edition, id, text, false, "");
+        Item saved = Item.restore(data.getString(fresh.key(), ""));
+        if (saved == null || !fresh.key().equals(saved.key())) return fresh;
+        // The device-only line visible during launch is independent of a future server result.
+        if (!fresh.issued() && !text.equals(saved.text)) return fresh;
+        return new Item(edition, id, text, saved.saved, saved.line);
+    }
+
+    void store(Item item) {
+        SharedPreferences.Editor edit = data.edit();
+        if (item.empty()) edit.remove(item.key());
+        else {
+            try { edit.putString(item.key(), item.encode()); }
+            catch (JSONException bad) { throw new IllegalArgumentException(bad); }
+        }
+        edit.apply();
+    }
+
+    List<Item> items() {
+        List<Item> result = new ArrayList<>();
+        for (Map.Entry<String, ?> row : data.getAll().entrySet()) {
+            if (row.getKey().startsWith(PREFIX) && row.getValue() instanceof String) {
+                Item item = Item.restore((String)row.getValue());
+                if (item != null && row.getKey().equals(item.key()) && !item.empty()) result.add(item);
+            }
+        }
+        return result;
+    }
+
+    void clear() {
+        SharedPreferences.Editor edit = data.edit();
+        for (String key : data.getAll().keySet()) if (key.startsWith(PREFIX)) edit.remove(key);
+        edit.apply();
+    }
+}

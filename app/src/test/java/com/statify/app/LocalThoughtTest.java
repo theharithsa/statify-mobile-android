@@ -1,33 +1,40 @@
 package com.statify.app;
 
+import org.json.*;
+import java.nio.file.*;
 import java.time.*;
 import java.util.*;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class LocalThoughtTest {
-    @Test public void everySlotHasAStableDistinctThoughtInEachStyle() {
-        LocalDate start = LocalDate.of(2026, 12, 29);
-        Set<String> all = new HashSet<>();
-        for (String style : new String[]{"reflective", "practical", "motivational"}) {
-            for (int day = 0; day < 6; day++) {
-                for (int slot = 0; slot < 4; slot++) {
-                    long window = EditionBook.window(start.plusDays(day), slot);
-                    String line = LocalThought.forWindow(window, style);
-                    assertEquals(line, LocalThought.forWindow(window, style));
-                    assertTrue(all.add(line));
-                    assertTrue(line.length() >= 20 && line.length() <= 120);
-                    assertFalse(line.contains("http"));
-                }
+    @Test public void onlyReviewedActiveLinesCanReachTheInstalledLibrary() throws Exception {
+        JSONObject library = new JSONObject(Files.readString(Path.of("src/main/assets/thoughts.json")));
+        assertFalse(library.getBoolean("showUnreviewed"));
+        Set<String> ids = new HashSet<>();
+        Set<String> texts = new HashSet<>();
+        JSONArray items = library.getJSONArray("thoughts");
+        int[] ordinary = new int[4], gentle = new int[4];
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.getJSONObject(i);
+            assertTrue(item.getBoolean("reviewed"));
+            assertTrue(item.getBoolean("active"));
+            String id = item.getString("id"), line = item.getString("text");
+            assertTrue(EditionThought.validId(id));
+            assertTrue(ids.add(id));
+            assertTrue(texts.add(line));
+            assertTrue(line.length() > 0 && line.length() <= 320 && !line.contains("http"));
+            JSONArray slots = item.getJSONArray("slots");
+            boolean quiet = item.getString("tone").equals("gentle");
+            assertEquals(id.startsWith("gentle-"), quiet);
+            for (int s=0; s<slots.length(); s++) {
+                int slot = slots.getInt(s);
+                if (quiet) gentle[slot]++; else ordinary[slot]++;
             }
         }
-        Set<String> auto = new HashSet<>();
-        for (int i = 0; i < all.size(); i++) {
-            long window = EditionBook.window(start, 0) + i;
-            String line = LocalThought.forWindow(window, "");
-            assertEquals(line, LocalThought.forWindow(window, "unknown"));
-            assertTrue(all.contains(line));
-            assertTrue(auto.add(line));
+        for (int slot : new int[]{1,3}) {
+            assertTrue(ordinary[slot] >= 60);
+            assertTrue(gentle[slot] >= 2);
         }
     }
 
@@ -35,8 +42,7 @@ public class LocalThoughtTest {
         Instant instant = Instant.parse("2026-12-24T01:00:00Z");
         ZonedDateTime tokyo = instant.atZone(ZoneId.of("Asia/Tokyo"));
         ZonedDateTime toronto = instant.atZone(ZoneId.of("America/Toronto"));
-        long morning = EditionBook.window(tokyo.toLocalDate(), Edition.slot(tokyo.getHour()));
-        long evening = EditionBook.window(toronto.toLocalDate(), Edition.slot(toronto.getHour()));
-        assertNotEquals(LocalThought.forWindow(morning, ""), LocalThought.forWindow(evening, ""));
+        assertEquals(EditionBook.window(LocalDate.of(2026,12,24),1), Edition.windowAt(tokyo));
+        assertEquals(EditionBook.window(LocalDate.of(2026,12,23),3), Edition.windowAt(toronto));
     }
 }

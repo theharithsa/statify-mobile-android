@@ -25,7 +25,8 @@ class LiveClient {
     private FirebaseAuth auth;
     private FirebaseFunctions functions;
     private Task<?> tail = Tasks.forResult(null);
-    private boolean sending;
+    private boolean sending, historySending;
+    final PauseHistory history;
 
     static LiveClient get(Context context) {
         return ((StatifyApp) context.getApplicationContext()).client();
@@ -34,6 +35,7 @@ class LiveClient {
     LiveClient(StatifyApp context) {
         app = context;
         prefs = app.getSharedPreferences(STORE, Context.MODE_PRIVATE);
+        history = new PauseHistory(prefs);
     }
 
     boolean configured() {
@@ -211,6 +213,47 @@ class LiveClient {
         return submit(() -> call("reportEdition", report));
     }
 
+    Task<Map<String,Object>> history(String op) {
+        boolean destructive = op.equals("disable") || op.equals("clear");
+        if (destructive) history.stop(op);
+        else if (!history.removal().isEmpty()) return failure("Finish removing history first.");
+        return submit(() -> call("pauseHistory", Collections.singletonMap("op",op)).onSuccessTask(result -> {
+            Object state = result.get("enabled");
+            String grant = PauseHistory.parseGrant(result.get("grant"));
+            if (!(state instanceof Boolean) || (Boolean)state != !grant.isEmpty() ||
+                    (op.equals("enable") && grant.isEmpty()) || (op.equals("disable") && !grant.isEmpty()))
+                return failure("History change unconfirmed.");
+            if (destructive || history.removal().isEmpty()) history.restore(grant);
+            return Tasks.forResult(result);
+        }));
+    }
+
+    void remember(String edition, String action) {
+        if (!active() || !history.enabled()) return;
+        history.queue(edition, action);
+        flushHistory();
+    }
+
+    private void flushHistory() {
+        if (!active() || historySending) return;
+        Map<String,Object> body = history.next();
+        if (body == null) return;
+        String user = uid();
+        historySending = true;
+        submit(() -> history.grant().equals(body.get("grant")) ? call("pauseHistory", body)
+                : failure("History changed.")).addOnCompleteListener(task -> {
+            historySending = false;
+            if (!active() || !user.equals(uid()) || !history.grant().equals(body.get("grant"))) return;
+            if (task.isSuccessful()) {
+                Map<String,Object> result = task.getResult();
+                if (Boolean.FALSE.equals(result.get("enabled"))) { history.restore(null); return; }
+                if (!Boolean.TRUE.equals(result.get("accepted")) || !history.grant().equals(result.get("grant"))) return;
+            } else if (!EventError.permanent(task.getException())) return;
+            history.acknowledge(body);
+            flushHistory();
+        });
+    }
+
     Task<Map<String,Object>> consent(boolean enabled) {
         if (!enabled) {
             SharedPreferences.Editor clear = prefs.edit().remove("learning").remove("pending")
@@ -245,6 +288,7 @@ class LiveClient {
     }
 
     void flush() {
+        flushHistory();
         if (!active() || sending) return;
         if (prefs.getBoolean("withdrawing", false)) { consent(false); return; }
         if (!learning()) return;

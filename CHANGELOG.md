@@ -2,6 +2,12 @@
 
 The current template version and migration history are recorded in [docs/template-changelog.md](docs/template-changelog.md). Generated applications may use this root file for their own releases; keep template provenance separate.
 
+## Android 0.4.0 candidate · build 8
+
+Morning and evening editions start at 6 am and 6 pm in the selected city. The evening edition crosses midnight. Today opens with a reviewed thought even when no story is available. With reminders on, an ordinary thought can appear on the lock screen. A sensitive edition uses a neutral alert.
+
+Bookmark a thought, rate an ordinary edition or write a private line. Find bookmarks and entries with a line under **Profile → Saved thoughts**. New cloud history is optional and independent of activity learning. **Privacy & history** has separate controls for device saves, cached editions and synced history. Your written words stay on the phone and are erased on sign-out.
+
 ## Android 0.3.4 candidate · build 7
 
 Tap a headline to see the publisher, publication time and a short, selectable summary. The original article opens only when you tap the publisher link. Statify reuses the same verified summary across readers. With **Remember editions** enabled, the summary remains available offline until the edition expires.
