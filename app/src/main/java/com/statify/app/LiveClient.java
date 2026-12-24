@@ -67,7 +67,7 @@ class LiveClient {
             throw new IllegalStateException("Google sign-in is unavailable in this build.");
         CheckProvider.install();
         auth = FirebaseAuth.getInstance();
-        functions = FirebaseFunctions.getInstance("us-central1");
+        functions = FirebaseFunctions.getInstance();
     }
 
     void resume() {
@@ -119,8 +119,9 @@ class LiveClient {
         return Tasks.forException(new IllegalStateException(message));
     }
 
-    Task<Map<String,Object>> call(String method, Map<String,Object> body) {
-        return functions.getHttpsCallable(method).withTimeout(120, TimeUnit.SECONDS).call(body)
+    Task<Map<String,Object>> call(StatifyEndpoint endpoint, Map<String,Object> body) {
+        return functions.getHttpsCallableFromUrl(endpoint.url)
+                .withTimeout(120, TimeUnit.SECONDS).call(body)
                 .onSuccessTask(result -> {
                     if (!(result.getData() instanceof Map)) return failure("Invalid response.");
                     Map<String,Object> parsed = new HashMap<>();
@@ -132,14 +133,14 @@ class LiveClient {
     }
 
     Task<Map<String,Object>> getProfile() {
-        return submit(() -> call("getProfile", EMPTY));
+        return submit(() -> call(StatifyEndpoint.GET_PROFILE, EMPTY));
     }
 
     Task<Map<String,Object>> search(String text, String country) {
         Map<String,Object> query = new HashMap<>();
         query.put("query", text);
         if (!country.isEmpty()) query.put("country", country);
-        return submit(() -> call("searchCities", query));
+        return submit(() -> call(StatifyEndpoint.SEARCH_CITIES, query));
     }
 
     private static Map<String,Object> preferences(boolean sync, Set<String> topics, String style) {
@@ -170,9 +171,9 @@ class LiveClient {
             EditionMessagingService.createChannel(app);
             result = FirebaseMessaging.getInstance().getToken().onSuccessTask(token -> {
                 body.put("token", token);
-                return call("registerDevice", body);
+                return call(StatifyEndpoint.REGISTER_DEVICE, body);
             });
-        } else result = call("registerDevice", body);
+        } else result = call(StatifyEndpoint.REGISTER_DEVICE, body);
         return result.onSuccessTask(reply -> {
             prefs.edit().putBoolean("notifications", reminders).apply();
             return previouslyEnabled && !reminders ? dropToken(reply) : Tasks.forResult(reply);
@@ -181,7 +182,7 @@ class LiveClient {
 
     Task<Map<String,Object>> updatePreferences(boolean enabled, Set<String> topics, String style) {
         Map<String,Object> body = preferences(enabled, topics, style);
-        return submit(() -> call("updatePreferences", body));
+        return submit(() -> call(StatifyEndpoint.UPDATE_PREFERENCES, body));
     }
 
     void refreshToken() {
@@ -195,29 +196,29 @@ class LiveClient {
 
     Task<Map<String,Object>> requestTestNotification() {
         return submit(() -> notifications() && EditionMessagingService.permitted(app)
-                ? call("requestTestNotification", EMPTY) : failure("Enable edition notifications first."));
+                ? call(StatifyEndpoint.REQUEST_TEST_NOTIFICATION, EMPTY) : failure("Enable edition notifications first."));
     }
 
     Task<Map<String,Object>> currentEdition() {
-        return submit(() -> call("currentEdition", EMPTY));
+        return submit(() -> call(StatifyEndpoint.CURRENT_EDITION, EMPTY));
     }
 
     Task<Map<String,Object>> readArticle(String editionId) {
-        return submit(() -> call("readArticle", Collections.singletonMap("editionId", editionId)));
+        return submit(() -> call(StatifyEndpoint.READ_ARTICLE, Collections.singletonMap("editionId", editionId)));
     }
 
     Task<Map<String,Object>> reportEdition(String editionId, String reason) {
         Map<String,Object> report = new HashMap<>();
         report.put("editionId", editionId);
         report.put("reason", reason);
-        return submit(() -> call("reportEdition", report));
+        return submit(() -> call(StatifyEndpoint.REPORT_EDITION, report));
     }
 
     Task<Map<String,Object>> history(String op) {
         boolean destructive = op.equals("disable") || op.equals("clear");
         if (destructive) history.stop(op);
         else if (!history.removal().isEmpty()) return failure("Finish removing history first.");
-        return submit(() -> call("pauseHistory", Collections.singletonMap("op",op)).onSuccessTask(result -> {
+        return submit(() -> call(StatifyEndpoint.PAUSE_HISTORY, Collections.singletonMap("op",op)).onSuccessTask(result -> {
             Object state = result.get("enabled");
             String grant = PauseHistory.parseGrant(result.get("grant"));
             if (!(state instanceof Boolean) || (Boolean)state != !grant.isEmpty() ||
@@ -240,7 +241,7 @@ class LiveClient {
         if (body == null) return;
         String user = uid();
         historySending = true;
-        submit(() -> history.grant().equals(body.get("grant")) ? call("pauseHistory", body)
+        submit(() -> history.grant().equals(body.get("grant")) ? call(StatifyEndpoint.PAUSE_HISTORY, body)
                 : failure("History changed.")).addOnCompleteListener(task -> {
             historySending = false;
             if (!active() || !user.equals(uid()) || !history.grant().equals(body.get("grant"))) return;
@@ -266,7 +267,7 @@ class LiveClient {
         Map<String,Object> body = new HashMap<>();
         body.put("enabled", enabled);
         if (enabled) body.put("version", "v1");
-        return submit(() -> call("setTrainingConsent", body).onSuccessTask(result -> {
+        return submit(() -> call(StatifyEndpoint.SET_TRAINING_CONSENT, body).onSuccessTask(result -> {
             prefs.edit().putBoolean("learning", enabled).remove("withdrawing").apply();
             return Tasks.forResult(result);
         }));
@@ -312,7 +313,7 @@ class LiveClient {
         request.put("action", action);
         String user = uid();
         sending = true;
-        submit(() -> learning() ? call("recordEvent", request) : failure("Personalisation off."))
+        submit(() -> learning() ? call(StatifyEndpoint.RECORD_EVENT, request) : failure("Personalisation off."))
                 .addOnCompleteListener(task -> {
                     sending = false;
                     if (!learning() || !user.equals(uid())) return;
@@ -343,7 +344,7 @@ class LiveClient {
     }
 
     Task<Map<String,Object>> signOut() {
-        return submit(() -> call("unregisterDevice", EMPTY).onSuccessTask(this::endSession));
+        return submit(() -> call(StatifyEndpoint.UNREGISTER_DEVICE, EMPTY).onSuccessTask(this::endSession));
     }
 
     Task<Map<String,Object>> deleteAccount(Activity activity) {
@@ -353,7 +354,7 @@ class LiveClient {
             if (signedIn == null || !user.equals(uid())) return failure("Sign in again.");
             return signedIn.reauthenticate(credential)
                     .onSuccessTask(done -> signedIn.getIdToken(true))
-                    .onSuccessTask(token -> call("deleteAccount", EMPTY))
+                    .onSuccessTask(token -> call(StatifyEndpoint.DELETE_ACCOUNT, EMPTY))
                     .onSuccessTask(reply -> Boolean.TRUE.equals(reply.get("pending"))
                             ? endSession(reply) : failure("Account deletion was not confirmed."));
         }));

@@ -12,6 +12,12 @@ Use the [Android prerequisites](../README.md#run-locally). Run the following on 
 
 For build 5, `EditionResultTest` also checks a nearby city across a cache round trip, the 1 and 200 km boundaries and invalid or incomplete metadata. Run `AppFlows#nearbyCreditFollowsTheStoryWithoutMovingTheReader` in the isolated suite. Confirm that the city and distance appear in Today, the article and a saved copy after a failed refresh. When local coverage returns, the new story should say **Around you** and the previous story should retain its own city in history. A real backend check must separately verify that an eligible local story wins and that the next choice is the nearest city with eligible coverage.
 
+## Statify domain
+
+1. Run the [isolated Android checks](#android-news-and-thought-recovery). `StatifyEndpointTest` checks the exact HTTPS URLs and the complete callable list. `AppFlows#privacyAndContactOpenOnlyStatifyWithoutAccountData` intercepts the browser handoff from sign-in, Settings and Privacy & history. Check the contact anchor, absence of private extras and [original publisher destination](#native-reader-and-navigation).
+2. Verify the public certificate for `statify.today` and open the [privacy notice](https://statify.today/docs/privacy.html#contact). Check the contact heading and account deletion instructions. For every route in [StatifyEndpoint](../app/src/main/java/com/statify/app/StatifyEndpoint.java), send a single unsigned JSON POST with the body `{"data":{}}` and content type `application/json`. Expect HTTP 401 with callable status `UNAUTHENTICATED`. Any redirect, HTML, success response or missing route blocks release. Check an unknown API path returns 404.
+3. On an enrolled [Play installation](live-android.md#verify-a-play-installation), verify sign-in, profile recovery, search and edition retrieval. Check delays against the 60-second [Firebase Hosting timeout](https://firebase.google.com/docs/hosting/functions). On an ambiguous timeout, check the confirmed state before retrying a change. Keep request headers, bodies and identifiers out of evidence.
+
 ## Two editions and privacy
 
 - Run `PauseHistoryTest`. A saved thought can lose its bookmark and keep its private line. Check line length, invalid dates, unknown actions, wrong slots and the four-field history request. An invalid cloud row must never create a bookmark.

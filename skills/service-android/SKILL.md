@@ -1,6 +1,6 @@
 ---
 name: service-android
-description: Maintain Statify Android sign-in, location, Firebase editions, private learning, reminders, sharing and device tests.
+description: Maintain Statify Android sign-in, location, statify.today routing, Firebase editions, private learning, reminders, sharing and device tests.
 ---
 
 # Android
@@ -13,6 +13,7 @@ Owner is theharithsa. Read the [experience contract](../../docs/statify.md) and 
 - Use the embedded summary, then a valid saved copy, then authenticated `readArticle` with only the edition ID. Require the exact edition URL. Only an explicit publisher action may open it via `ACTION_VIEW` and `CATEGORY_BROWSABLE`. Ignore stale callbacks and save only with the matching remembered edition. Run the [reader checks](../../docs/testing.md#native-reader-and-navigation).
 - Preserve the installed Play ID `com.theharithsa.statify` and Java namespace `com.statify.app`. Check merged provider authorities and follow [Play build checks](../../docs/live-android.md#prepare-a-play-build) with the backend app ID and `-PstatifyPlayRelease=true`. CI keeps the ordinary unconfigured build.
 - Keep a dated [internal test record](../../docs/live-android.md#internal-testing-snapshot) for each Play candidate. Match the signed bundle digest and R8 mapping to the candidate and verify Play’s installed version and certificate separately. Require [certified phone sign-in and profile recovery](../../docs/live-android.md#verify-a-play-installation) before widening distribution.
+- [StatifyEndpoint](../../app/src/main/java/com/statify/app/StatifyEndpoint.java) owns the 13 callable destinations and Statify links. Use `getHttpsCallableFromUrl` with the fixed HTTPS URL. Preserve Firebase Auth, App Check, publisher links and Google service traffic. Keep [Hosting rewrites](../../docs/live-android.md#statify-service-addresses) aligned before deploying a new app build. Require the [HTTPS and denial checks](../../docs/testing.md#statify-domain) and verify account recovery separately. Restore Hosting routing before attempting an Android rollback.
 - Require Google sign-in and App Check. Keep fixtures in instrumentation. Check location denial and ambiguous search, onboarding, sign-out, account deletion and report expiry. Follow [Android integration](../../docs/live-android.md) for setup and permissions.
 - Preserve existing topic indices. Keep location foreground-only and coarse. Check city disambiguation, travel and stale data. LiveEdition must retain publisher, scope and weather credits. Never replace a missing story with a fixture. Require a separate opt-in for Firestore learning.
 - Keep the [nearby story credit](../../docs/live-android.md#when-the-story-comes-from-another-city) separate from the reader’s confirmed city, time, weather and publisher. Only accept a complete regional storyCity and distanceKm pair, with whole kilometres from 1 to 200. Preserve the legacy Regional label without a pair. Verify the shared Today, reader and history credit after a cache round trip with AppFlows#nearbyCreditFollowsTheStoryWithoutMovingTheReader.

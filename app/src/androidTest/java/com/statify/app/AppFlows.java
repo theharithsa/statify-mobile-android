@@ -122,6 +122,28 @@ public class AppFlows {
             shot("native-dark");
         }
     }
+    @Test public void privacyAndContactOpenOnlyStatifyWithoutAccountData(){
+        java.util.List<Intent> seen=new java.util.ArrayList<>();
+        IntentStubberRegistry.load(intent->{
+            if(!Intent.ACTION_VIEW.equals(intent.getAction()))return null;
+            seen.add(new Intent(intent));
+            return new Instrumentation.ActivityResult(Activity.RESULT_CANCELED,null);
+        });
+        try{
+            String policy="https://statify.today/docs/privacy.html";
+            tap("Privacy & account deletion");
+            begin();see("Helpful");tap("Settings");
+            tap("Privacy & account deletion");tap("Contact Statify");
+            tap("Privacy & history");tap("Privacy & account deletion");
+            assertEquals(4,seen.size());
+            for(int i=0;i<seen.size();i++){
+                Intent intent=seen.get(i);
+                assertEquals(i==2?policy+"#contact":policy,intent.getDataString());
+                assertTrue(intent.hasCategory(Intent.CATEGORY_BROWSABLE));
+                assertNull(intent.getExtras());assertNull(intent.getClipData());
+            }
+        }finally{IntentStubberRegistry.reset();}
+    }
     @Test public void publisherOpensOnlyOnExplicitTap(){
         client.embeddedArticle=true;
         java.util.List<Intent> seen=new java.util.ArrayList<>();
