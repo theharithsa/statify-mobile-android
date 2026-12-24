@@ -33,7 +33,7 @@ Before rollout, verify the Play signing certificate’s SHA-1 registration for G
 ## Verify a Play installation
 
 1. Use a Play Protect certified physical phone running Android 8.0 or later. In Play Store settings, check **About → Play Protect certification**. With an enrolled test account, install or update Statify through Google Play and confirm the version in Android’s **App info**.
-2. Tap **Sign in with Google** and choose the test account. For a new profile, search for a city, select it, choose **Use city edition only** and tap **See my edition**. Confirm the edition request completes. **No verified story yet** is a valid empty result.
+2. Tap **Sign in with Google** and choose the test account. For a new profile, search for a city, select it, choose **Use city edition only** and tap **See my edition**. Check that a thought is already visible while the app checks local news. On 0.3.1 or newer, **No verified story yet** should still leave a thought on screen.
 3. Open **Profile → Sign out**, then sign in with the same account. Confirm the saved city returns. Check reminders separately under [Verify](#verify). Record the build, Android version, certification status, time and outcome without account or device identifiers.
 
 If sign-in fails, keep wider distribution on hold and leave enforcement enabled. The account chooser runs before App Check, which must succeed before Firebase authentication. Compare the challenge, Play Integrity decode and token exchange results for the same attempt.
@@ -45,9 +45,23 @@ If sign-in fails, keep wider distribution on hold and leave enforcement enabled.
 
 Choose approximate foreground location or search manually. The city resolver rejects stale fixes, looks up nearby populated places on the phone and sends a city name and country for matching. It discards the coordinates. Confirm the result or correct it manually, particularly near borders. Automatic mode checks again while using the app. A closed app uses the last selected city. No background tracking. The public directory is adapted from [GeoNames cities500](https://download.geonames.org/export/dump/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rebuild the compact name, country, population and centre file with python3 scripts/prepare_city_centres.py cities500.zip and coordinate directory revisions with the backend.
 
-Interests and preferred thought style are optional. The service checks recent local headlines discovered through [GDELT](https://www.gdeltproject.org/) and additional publisher feeds. It credits the original publisher and links out from the native article view. Regional or general local matches are labelled. [Open-Meteo](https://open-meteo.com/) supplies city-centre conditions with rounded temperatures and grouped codes under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for non-commercial testing. A missing or unsafe story can leave an empty window. Never fill it with a demonstration story. The current generation language is English.
+Interests and preferred thought style are optional. The service checks recent local headlines discovered through [GDELT](https://www.gdeltproject.org/) and additional publisher feeds. It credits the original publisher and links out from the native article view. Regional or general local matches are labelled. [Open-Meteo](https://open-meteo.com/) supplies city-centre conditions with rounded temperatures and grouped codes under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for non-commercial testing. Thoughts are currently in English.
 
-The user can report a story or thought in the app. The first preset reason is stored with the unexpired edition. Optional learning records eligible displays, opens, saves and ratings in Firestore. Distressing content, politics and wellness are excluded. Interests and style influence later choices. Turning learning off clears scores and queues deletion of examples. Shared training and advertising are off. Account deletion requires recent Google verification and removes the Statify account. See [privacy and deletion](https://theharithsa.github.io/statify/docs/privacy.html).
+### When news is missing
+
+After sign-in and city setup, **Today** offers a thought immediately. Each six-hour window starts at midnight, 6 am, noon or 6 pm in the saved city. While the app checks news, it can select a line on the device using the date, time and saved writing style. The thought stays visible even without a network connection.
+
+- **No verified story yet** means the service has no approved article for this window. A standalone reflection may appear instead. Tap **Try again** to check for a later update.
+- **Couldn’t refresh local news** means the check failed or the service asked for a retry. Reconnect if needed and tap **Try again**. If a valid article is already saved, tap **Saved copy · Tap to retry**. Copies from a different city, a different time window or past their expiry are never used for Today.
+- Returning to the foreground on Today rechecks a failed request after one minute or an empty result after ten minutes. A new six-hour window checks for its own story. These checks require no background activity or notification permission.
+
+A standalone reflection is independent of the story archive. It creates no news, rating, report, training event or reminder. Sharing is available for a standalone reflection only when the server marks it non-sensitive. A verified story replaces the standalone view when it arrives.
+
+The user can report a verified story or its accompanying thought in the app. The first preset reason is stored with the unexpired edition. Optional learning records eligible displays, opens, saves and ratings in Firestore. Distressing content, politics and wellness are excluded. Interests and style influence later choices. Turning learning off clears scores and queues deletion of examples. Shared training and advertising are off. Account deletion requires recent Google verification and removes the Statify account. See [privacy and deletion](https://theharithsa.github.io/statify/docs/privacy.html).
+
+### Response contract
+
+A verified `currentEdition` result carries the existing `edition` object. If `edition` is null, build 4 also understands an optional sibling `reflection` with `localDate`, `slot`, `editionId`, `city`, `country`, `zone`, `expiresMs`, `sensitive` and `thought`. Validate the city and slot, sensitivity, expiry and text before display. Standalone reflections stay in memory. A `newsStatus` of `quiet` or a legacy null edition is an empty result. `retry` and `unavailable` indicate temporary failure. Local copy covers absent or invalid data, including earlier servers. The client never synthesizes a headline or a publisher.
 
 ## Verify
 

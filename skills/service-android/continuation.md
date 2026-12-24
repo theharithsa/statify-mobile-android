@@ -1,3 +1,11 @@
+# Android 0.3.1 candidate · build 4
+
+[Issue #8](https://github.com/theharithsa/statify-mobile-android/issues/8), based on `ce3c12997f582d9f56153f86e78b340078907de2`. A signed-in reader with a confirmed city sees a thought as soon as Today opens. Pending, quiet and unavailable news each have their own presentation. The existing article and the optional standalone reflection use the same city, slot and expiry guards. Only an unexpired verified story enters history. See the [response contract](../../docs/live-android.md#response-contract).
+
+24 December 2026. Local Android candidate checks used a clean checkout without Firebase configuration, JBR 25, SDK 37.0 and the [documented test tasks](../../docs/testing.md#android-news-and-thought-recovery). The debug and instrumentation APKs and unsigned release bundle built. Release lint found seven warnings in unchanged resources and drawing classes and zero errors. All 18 JVM tests, 62 foundation tests and four isolated Functions tests passed. Reviewed `skills/project-implementation`, `skills/project-testing`, `skills/project-documentation`, `skills/project-deployment` and `skills/project-handoff`. Updated `skills/service-android` and `skills/catalog.json`. The sample Functions service is unchanged.
+
+The Android release owner should link the PR to #8, check its emulator and other required jobs, then verify the configured Play build on a certified installation. Test cold start, sign-in, denied location, switching cities, offline retry, genuine publisher attribution, recovery after a quiet slot and actual scheduled notifications. The earlier 0.3.0 observations below concern a different candidate.
+
 # Android 0.3.0 candidate
 
 ## Internal testing · 24 December 2026, 11:56 UTC
