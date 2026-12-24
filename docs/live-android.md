@@ -38,6 +38,26 @@ Before rollout, verify the Play signing certificate’s SHA-1 registration for G
 
 [Issue #20](https://github.com/theharithsa/statify-mobile-android/issues/20) covers private writing and the edition count. Run the [candidate tests](testing.md#two-editions-and-privacy) and review the coordinated rollout. An unsigned build is for verification only.
 
+### Play copy for review
+
+**Short description**
+
+A thought each morning and evening, with a private space to write.
+
+**Description**
+
+Statify gives you a moment to pause at 6 am and 6 pm in the city you choose. Pick the kinds of thoughts you’d like to see. Save one for yourself, share it as an image or write about what’s on your mind.
+
+Choose **Keep it** to save your words on this phone. Choose **Let it go** to watch them fade away. Your writing stays out of cloud history, even when you turn history on.
+
+Tap **I’m here** to join others in this edition. When at least three people have joined, you can see how many paused. You can also use **Talk to someone** to find support whenever you want.
+
+**Release checks**
+
+Review the actual signed build, backend and SDK traffic against the Play data safety form. Cover sign-in, city and time zone, notification registration, participation, optional pause history and deletion. Distinguish the public total from the separate account marker used to prevent duplicate joins. Both expire after two days. Verify that writing never leaves the phone. Check legacy installations and retained data before removing any earlier disclosures. Replace previous story screenshots and review the privacy page with this release.
+
+Ask testers “Did you feel a little lighter afterwards?”
+
 **25 December 2026 · 0.4.1 candidate (9)**
 
 [Issue #18](https://github.com/theharithsa/statify-mobile-android/issues/18) covers the domain change. Record the HTTPS and unsigned route checks, signed bundle and Play installation separately. Verify that a signed-in tester can load a profile, choose a city and open an edition through the new domain.
