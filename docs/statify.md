@@ -1,12 +1,12 @@
 # Statify experience and implementation plan
 
-## Android 0.4
+## Android 0.5 review candidate
 
-Follow the [Google account and live edition guide](live-android.md). Statify opens with one thought at 6 am and 6 pm local time in the selected city. Until 6 am, it keeps the preceding evening’s date and edition ID. The compact header keeps Profile and Settings in reach. A story is optional. A nearby match shows the publisher, the story’s city and estimated distance. The reader’s city still determines time and weather.
+The [two editions](live-android.md#morning-and-evening) remain at 6 am and 6 pm in the selected city. Today opens on a single thought under the moving contours, with writing and an optional shared pause beneath it. The top bar contracts from 68 dp to 48 dp. The history ribbon and share artwork keep the C3 identity, monochrome palette, Plus Jakarta Sans and reduced-motion controls.
 
-**Today** offers bookmarks and an optional private line. **Profile → Saved thoughts** keeps these in one place. Cloud history, saved edition copies and learning are [separate controls](live-android.md#bookmarks-lines-and-cloud-history). A missing story needs no action. The [offline experience](live-android.md#when-news-is-missing) uses a reviewed line from the installed library.
+[Writing](live-android.md#bookmarks-lines-and-cloud-history) is always optional. A kept paragraph can be opened later in Saved thoughts. Letting it go records a pause without a draft. A [support link](live-android.md#talk-to-someone) remains in reach at the foot of Today, writing and Profile, regardless of what someone types.
 
-A headline opens a [native summary page](live-android.md#read-inside-statify). The publisher link opens the original article only when tapped. The article, source, thought and reporting controls remain available while the reader is open. The top bar contracts from 68 dp to 48 dp as content moves. Closing the reader restores the previous scroll position.
+The city provides a clock. The [category choices](live-android.md#read-an-edition) guide the rotation. A warm unprompted thought is the default. The app no longer requests article details or sends learning events. The website and backend are separate releases.
 
 ## Android 0.2 design review archive
 

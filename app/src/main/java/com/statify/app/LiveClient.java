@@ -25,7 +25,7 @@ class LiveClient {
     private FirebaseAuth auth;
     private FirebaseFunctions functions;
     private Task<?> tail = Tasks.forResult(null);
-    private boolean sending, historySending;
+    private boolean historySending;
     final PauseHistory history;
 
     static LiveClient get(Context context) {
@@ -121,7 +121,7 @@ class LiveClient {
 
     Task<Map<String,Object>> call(StatifyEndpoint endpoint, Map<String,Object> body) {
         return functions.getHttpsCallableFromUrl(endpoint.url)
-                .withTimeout(120, TimeUnit.SECONDS).call(body)
+                .withTimeout(endpoint == StatifyEndpoint.PAUSE_PRESENCE ? 10 : 120, TimeUnit.SECONDS).call(body)
                 .onSuccessTask(result -> {
                     if (!(result.getData() instanceof Map)) return failure("Invalid response.");
                     Map<String,Object> parsed = new HashMap<>();
@@ -143,12 +143,13 @@ class LiveClient {
         return submit(() -> call(StatifyEndpoint.SEARCH_CITIES, query));
     }
 
-    private static Map<String,Object> preferences(boolean sync, Set<String> topics, String style) {
+    static Map<String,Object> preferences(boolean sync, Set<String> topics, String style) {
         Map<String,Object> body = new HashMap<>();
         body.put("sync", sync);
+        body.put("topicMode", "categories");
         if (sync) {
             List<String> selected = new ArrayList<>();
-            for (String name : topics) selected.add(name.toLowerCase(Locale.ROOT));
+            for (String slug : Edition.categories) if (topics.contains(slug)) selected.add(slug);
             body.put("topics", selected);
             if (!style.isEmpty()) body.put("thoughtStyle", style);
         }
@@ -203,8 +204,13 @@ class LiveClient {
         return submit(() -> call(StatifyEndpoint.CURRENT_EDITION, EMPTY));
     }
 
-    Task<Map<String,Object>> readArticle(String editionId) {
-        return submit(() -> call(StatifyEndpoint.READ_ARTICLE, Collections.singletonMap("editionId", editionId)));
+    Task<Map<String,Object>> pausePresence(boolean join, long window) {
+        return submit(() -> {
+            City city = City.restore(prefs);
+            if (city == null || EditionThought.now(java.time.ZoneId.of(city.zone)) != window)
+                return failure("Edition changed.");
+            return call(StatifyEndpoint.PAUSE_PRESENCE, Collections.singletonMap("join",join));
+        });
     }
 
     Task<Map<String,Object>> reportEdition(String editionId, String reason) {
@@ -255,76 +261,27 @@ class LiveClient {
         });
     }
 
-    Task<Map<String,Object>> consent(boolean enabled) {
-        if (!enabled) {
-            SharedPreferences.Editor clear = prefs.edit().remove("learning").remove("pending")
-                    .putBoolean("withdrawing", true);
-            for (String key : prefs.getAll().keySet()) {
-                if (key.startsWith("shown.") || key.startsWith("queued.")) clear.remove(key);
-            }
-            clear.apply();
-        }
-        Map<String,Object> body = new HashMap<>();
-        body.put("enabled", enabled);
-        if (enabled) body.put("version", "v1");
-        return submit(() -> call(StatifyEndpoint.SET_TRAINING_CONSENT, body).onSuccessTask(result -> {
-            prefs.edit().putBoolean("learning", enabled).remove("withdrawing").apply();
-            return Tasks.forResult(result);
-        }));
-    }
-
-    // Durably queue only the slot and action, never a headline or location.
-    // The server deduplicates retries and always receives the impression first.
-    void event(String editionId, String action) {
-        if (!learning() || editionId == null) return;
-        Set<String> pending = new TreeSet<>(prefs.getStringSet("pending", Collections.emptySet()));
-        String shown = editionId + ":0shown";
-        if (!prefs.getBoolean("shown." + editionId, false)) pending.add(shown);
-        if (!"shown".equals(action)) pending.add(editionId + ":1" + action);
-        SharedPreferences.Editor edit = prefs.edit().putStringSet("pending", pending);
-        if (!prefs.contains("queued." + editionId))
-            edit.putLong("queued." + editionId, System.currentTimeMillis());
-        edit.apply();
-        flush();
+    // Preserve withdrawal for people who enabled the previous activity model.
+    // This client never enables it or uploads old queued actions.
+    Task<Map<String,Object>> withdrawLearning() {
+        prefs.edit().remove("learning").putBoolean("withdrawing",true).apply();
+        return submit(() -> call(StatifyEndpoint.SET_TRAINING_CONSENT, Collections.singletonMap("enabled",false))
+                .onSuccessTask(result -> {
+                    prefs.edit().remove("withdrawing").apply();
+                    return Tasks.forResult(result);
+                }));
     }
 
     void flush() {
-        flushHistory();
-        if (!active() || sending) return;
-        if (prefs.getBoolean("withdrawing", false)) { consent(false); return; }
-        if (!learning()) return;
-        Set<String> pending = new TreeSet<>(prefs.getStringSet("pending", Collections.emptySet()));
-        // A server edition expires after one day. Never accumulate local action history.
-        long cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1);
-        SharedPreferences.Editor purge = prefs.edit();
-        for (String key : prefs.getAll().keySet()) {
-            if (!key.startsWith("queued.") || prefs.getLong(key, 0) > cutoff) continue;
-            String expired = key.substring("queued.".length());
-            purge.remove(key).remove("shown." + expired);
-            pending.removeIf(action -> action.startsWith(expired + ":"));
+        if (!active()) return;
+        if (prefs.contains("pending")) {
+            SharedPreferences.Editor clear = prefs.edit().remove("pending");
+            for (String key : prefs.getAll().keySet())
+                if (key.startsWith("shown.") || key.startsWith("queued.")) clear.remove(key);
+            clear.apply();
         }
-        purge.putStringSet("pending", pending).apply();
-        if (pending.isEmpty()) return;
-        String item = pending.iterator().next();
-        String id = item.substring(0, item.indexOf(':'));
-        String action = item.substring(item.indexOf(':') + 2);
-        Map<String,Object> request = new HashMap<>();
-        request.put("editionId", id);
-        request.put("action", action);
-        String user = uid();
-        sending = true;
-        submit(() -> learning() ? call(StatifyEndpoint.RECORD_EVENT, request) : failure("Personalisation off."))
-                .addOnCompleteListener(task -> {
-                    sending = false;
-                    if (!learning() || !user.equals(uid())) return;
-                    if (!task.isSuccessful() && !EventError.permanent(task.getException())) return;
-                    Set<String> remaining = new TreeSet<>(prefs.getStringSet("pending", Collections.emptySet()));
-                    remaining.remove(item);
-                    SharedPreferences.Editor edit = prefs.edit().putStringSet("pending", remaining);
-                    if (task.isSuccessful() && action.equals("shown")) edit.putBoolean("shown." + id, true);
-                    edit.apply();
-                    flush();
-                });
+        flushHistory();
+        if (prefs.getBoolean("withdrawing", false)) withdrawLearning();
     }
 
     private static final class EventError {

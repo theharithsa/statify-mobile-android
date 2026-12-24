@@ -29,12 +29,11 @@ public class AppFlows {
         app=ApplicationProvider.getApplicationContext();
         client=(OfflineClient)LiveClient.get(app);
         client.prefs.edit().clear().commit();
-        client.cancelled=client.noStory=client.sensitive=client.archiveCapture=client.unregistered=false;
-        client.embeddedArticle=client.noArticle=client.failArticle=false;client.pendingArticle=null;
-        client.articleStatus=null;client.articleRequests=0;
-        client.pending=null;client.newsStatus=null;client.nearby=false;
+        client.cancelled=client.empty=client.sensitive=client.unregistered=false;
+        client.pending=null;client.full=client.oldProfile=client.failPresence=false;
         client.historyGrant=null;client.failHistory=false;client.historyActions.clear();
-        client.events.clear();client.report=null;client.returning=client.failReport=client.failEdition=false;
+        client.presenceRequests.clear();client.count=null;client.registration=null;
+        client.report=null;client.returning=client.failReport=client.failEdition=false;
         screen=ActivityScenario.launch(MainActivity.class);
     }
     @After public void close(){
@@ -79,7 +78,7 @@ public class AppFlows {
         tap("Search");tap("Bengaluru, IN");see("What moves you?");
     }
     void begin(){
-        topics();tap("Nature");tap("Continue with my interests");tap("See my edition");
+        topics();tap("Life");tap("Continue with my choices");tap("See my edition");
     }
     // These five journey names match the Android PR verification contract.
     @Test public void launch(){
@@ -92,35 +91,73 @@ public class AppFlows {
         tap("Sign in with Google");see("City name");assertTrue(client.active());
     }
     @Test public void navigate(){
-        begin();tap("Helpful");tap("A new walking trail winds beneath Cubbon Park’s rain trees");
-        see(OfflineClient.SUMMARY);tap("Back");see("Share thought");
-        tap("Settings");tap("Privacy & history");see("Remember editions");
-        tap("Back");tap("Back");see("Share thought");assertTrue(client.events.isEmpty());
+        begin();tap("Helpful");see("Feedback saved");tap("Write privately");see("Talk to someone");
+        tap("Back");tap("Settings");tap("Privacy & history");see("Remember editions");
+        tap("Back");tap("Back");see("Share thought");
     }
-    @Test public void preparedReaderShowsSummaryWithoutAnotherRequest() throws Exception {
-        boolean capture="true".equals(InstrumentationRegistry.getArguments().getString("captureReader"));
-        client.embeddedArticle=true;
-        begin();see("Helpful");
-        if(capture)shot("today");
-        tap("A new walking trail winds beneath Cubbon Park’s rain trees");
-        see("In brief");see(OfflineClient.SUMMARY);see(OfflineClient.READ_ON);
-        see("AI-assisted summary by Statify");see("News data by The GDELT Project");
-        assertEquals(0,client.articleRequests);
-        screen.onActivity(a->{
-            assertNull(find(a.content,"The story"));
-            assertNull(find(a.content,a.article.live.url));
-            assertTrue(find(a.content,OfflineClient.SUMMARY) instanceof TextView);
-            View link=find(a.content,OfflineClient.READ_ON);
-            assertTrue(link.isClickable());
-            assertTrue(((TextView)link).getMinHeight()>=a.dp(48));
+    @Test public void supportIsAlwaysAvailableAndUsesOnlyAnExplicitDialOrDirectoryIntent(){
+        java.util.List<Intent> seen=new java.util.ArrayList<>();
+        IntentStubberRegistry.load(intent->{
+            if(!Intent.ACTION_VIEW.equals(intent.getAction())&&!Intent.ACTION_DIAL.equals(intent.getAction()))return null;
+            seen.add(new Intent(intent));
+            return new Instrumentation.ActivityResult(Activity.RESULT_CANCELED,null);
         });
-        if(capture){
-            shot("native");
-            screen.onActivity(a->a.scroll.scrollTo(0,a.dp(95)));shot("compact");
-            tap("Back");tap("Settings");tap("Appearance");tap("Dark");tap("Back");tap("Back");
-            tap("A new walking trail winds beneath Cubbon Park’s rain trees");see(OfflineClient.SUMMARY);
-            shot("native-dark");
-        }
+        try {
+            client.failPresence=client.failEdition=true;
+            begin();see("Talk to someone");tap("Profile");see("Talk to someone");tap("Back");
+            tap("Write privately");see("Talk to someone");
+            screen.onActivity(a->{
+                ((EditText)find(a.content,"What’s on your mind?")).setText("This never leaves the app.");
+                assertTrue(seen.isEmpty());
+                android.app.AlertDialog phone=a.talk();
+                assertEquals("Dial 14416",phone.getButton(android.app.AlertDialog.BUTTON_POSITIVE).getText().toString());
+                phone.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+                android.app.AlertDialog directory=a.talk();
+                directory.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).performClick();
+            });
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            assertEquals(2,seen.size());assertEquals(Intent.ACTION_DIAL,seen.get(0).getAction());
+            assertEquals("tel:14416",seen.get(0).getDataString());
+            assertEquals("https://findahelpline.com/",seen.get(1).getDataString());
+            for(Intent item:seen){assertNull(item.getExtras());assertNull(item.getClipData());}
+        } finally {IntentStubberRegistry.reset();}
+    }
+    @Test public void outsideIndiaKeepsDirectoryAvailableWithoutSuggestingAnIndianNumber(){
+        client.returning=true;tap("Sign in with Google");see("Helpful");
+        screen.onActivity(a->{
+            android.app.AlertDialog dialog=a.talk();
+            assertEquals("Find A Helpline",dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).getText().toString());
+            assertNull(find(dialog.getWindow().getDecorView(),"Dial 14416"));
+            dialog.dismiss();
+        });
+    }
+    @Test public void countIsOptInIndependentOfCloudHistoryAndNeverSynthetic(){
+        begin();see("Helpful");see("You’re here. That’s enough.");
+        assertFalse(client.history.enabled());
+        assertFalse(client.presenceRequests.contains(true));
+        client.count=7;tap("I’m here");see("I’m here  ✓");see("7 people paused here this edition.");
+        screen.recreate();see("I’m here  ✓");
+        assertEquals(java.util.Arrays.asList(false,true),client.presenceRequests);
+        assertTrue(client.historyActions.isEmpty());
+    }
+    @Test public void failedJoinDoesNotClaimAPauseAndCanRetry(){
+        client.failPresence=true;begin();see("Helpful");tap("I’m here");
+        see("Couldn’t join. Tap I’m here when connected.");
+        client.failPresence=false;tap("I’m here");see("I’m here  ✓");
+        see("You’re here. That’s enough.");
+        screen.onActivity(a->assertNull(find(a.content,"1 people paused here this edition.")));
+    }
+    @Test public void capacityMessageLeavesNewAccountOutsideToday(){
+        client.full=true;begin();
+        see("Statify is full for now. Thank you for coming. Please try again another day.");
+        assertNull(City.restore(client.prefs));
+        client.full=false;tap("See my edition");see("Helpful");
+    }
+    @Test public void legacyTopicsNeverOptSomeoneIntoRestrictedCategories(){
+        client.returning=client.oldProfile=true;tap("Sign in with Google");see("Helpful");
+        assertEquals("categories",client.registration.get("topicMode"));
+        assertEquals(java.util.Collections.emptyList(),client.registration.get("topics"));
+        assertTrue(new EditionBook(client.prefs).categories().isEmpty());
     }
     @Test public void privacyAndContactOpenOnlyStatifyWithoutAccountData(){
         java.util.List<Intent> seen=new java.util.ArrayList<>();
@@ -144,61 +181,14 @@ public class AppFlows {
             }
         }finally{IntentStubberRegistry.reset();}
     }
-    @Test public void publisherOpensOnlyOnExplicitTap(){
-        client.embeddedArticle=true;
-        java.util.List<Intent> seen=new java.util.ArrayList<>();
-        IntentStubberRegistry.load(intent->{
-            if(!Intent.ACTION_VIEW.equals(intent.getAction()))return null;
-            seen.add(new Intent(intent));
-            return new Instrumentation.ActivityResult(Activity.RESULT_CANCELED,null);
-        });
-        try{
-            begin();tap("A new walking trail winds beneath Cubbon Park’s rain trees");
-            see(OfflineClient.SUMMARY);see(OfflineClient.READ_ON);assertTrue(seen.isEmpty());
-            tap(OfflineClient.READ_ON);
-            assertEquals(1,seen.size());
-            Intent intent=seen.get(0);
-            assertEquals(Intent.ACTION_VIEW,intent.getAction());
-            assertTrue(intent.hasCategory(Intent.CATEGORY_BROWSABLE));
-            assertEquals(OfflineClient.SOURCE,intent.getDataString());
-            assertNull(intent.getExtras());assertNull(intent.getClipData());
-            assertEquals(0,client.articleRequests);see(OfflineClient.SUMMARY);
-            tap("Back");see("Helpful");
-        }finally{IntentStubberRegistry.reset();}
-    }
-    @Test public void readsInsideStatifyAndReopensWithoutNetwork(){
-        String headline="A new walking trail winds beneath Cubbon Park’s rain trees";
-        begin();tap(headline);see(OfflineClient.SUMMARY);see("AI-assisted summary by Statify");
-        screen.onActivity(a->{
-            assertNull(find(a.content,"Read full article  ↗"));
-            assertTrue(find(a.content,OfflineClient.SUMMARY) instanceof TextView);
-        });
-        assertEquals(1,client.articleRequests);
-        tap("Back");client.failArticle=true;tap(headline);see(OfflineClient.SUMMARY);
-        screen.recreate();see(OfflineClient.SUMMARY);assertEquals(1,client.articleRequests);
-    }
-    @Test public void readerRetriesAndKeepsTheThoughtWhenTheSourceIsUnavailable(){
-        client.noArticle=true;begin();tap("A new walking trail winds beneath Cubbon Park’s rain trees");
-        see("A verified summary isn’t available yet.");see(OfflineClient.READ_ON);see("From this edition");
-        client.noArticle=false;client.failArticle=true;tap("Try again");
-        see("The summary couldn’t load. Please try again.");
-        client.failArticle=false;tap("Try again");see(OfflineClient.SUMMARY);tap("Back");see("Helpful");
-    }
-    @Test public void lateArticleCannotReopenReaderOrModifyHome(){
-        client.pendingArticle=new com.google.android.gms.tasks.TaskCompletionSource<>();
-        begin();tap("A new walking trail winds beneath Cubbon Park’s rain trees");see("Loading summary…");
-        tap("Back");client.pendingArticle.setException(new IOException("Offline"));
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();see("Helpful");
-        screen.onActivity(a->{assertEquals(MainActivity.HOME,a.page);assertNull(find(a.content,"Try again"));});
-    }
     @Test public void createEditSaveReopen(){
-        begin();see("Helpful");tap("Settings");tap("Personalisation");tap("Interests");
-        tap("Nature");tap("Culture");tap("Use these interests");tap("Save preferences");see("Helpful");
+        begin();see("Helpful");tap("Settings");tap("Personalisation");tap("Thought categories");
+        tap("Life");tap("Love");tap("Use these categories");tap("Save preferences");see("Helpful");
         screen.close();screen=ActivityScenario.launch(MainActivity.class);
-        see("Helpful");tap("Settings");tap("Personalisation");tap("Interests");
+        see("Helpful");tap("Settings");tap("Personalisation");tap("Thought categories");
         screen.onActivity(a->{
-            assertTrue(find(a.body,"Culture").isSelected());
-            assertFalse(find(a.body,"Nature").isSelected());
+            assertTrue(find(a.body,"Love").isSelected());
+            assertFalse(find(a.body,"Life").isSelected());
         });
     }
     @Test public void rejectInvalidInput(){
@@ -210,84 +200,107 @@ public class AppFlows {
     }
     private void localThoughtOnly(){
         screen.onActivity(a->{
-            assertNotNull(find(a.body,ThoughtLibrary.forWindow(a,a.currentWindow(),client.thoughtStyle())));
-            assertNull(find(a.body,"Share thought"));
+            assertNotNull(find(a.body,ThoughtLibrary.forWindow(a,a.currentWindow(),client)));
+            assertNotNull(find(a.body,"Share thought"));
             assertNull(find(a.body,"Helpful"));
-            assertNull(find(a.body,"Report a story or thought"));
-            assertNull(find(a.body,"No verified story yet"));
+            assertNull(find(a.body,"Report this thought"));
             assertNull(find(a.body,"Try again"));
-            assertNull(find(a.body,"Checking local news…"));
-            assertNull(find(a.body,"Couldn’t refresh local news"));
-            assertNotNull(find(a.body,"Write a line"));
-            assertNull(find(a.body,"A new walking trail winds beneath Cubbon Park’s rain trees"));
+            assertNotNull(find(a.body,"Write privately"));
         });
     }
 
     @Test public void recoverOffline(){
-        client.failEdition=true;begin();see("Write a line");
-        localThoughtOnly();
-        client.failEdition=false;tap("Settings");tap("Refresh edition");see("Share thought");
-        see("A new walking trail winds beneath Cubbon Park’s rain trees");
+        client.failEdition=true;begin();see("Write privately");localThoughtOnly();
+        screen.close();client.failEdition=false;
+        screen=ActivityScenario.launch(MainActivity.class);
+        see("Helpful");see(OfflineClient.REFLECTION);
         assertTrue(client.active());assertTrue(client.sync());
     }
     @Test public void cancelledSignInStaysSignedOut(){
         client.cancelled=true;tap("Sign in with Google");see("Sign in with Google");
         assertFalse(client.active());see("Privacy & account deletion");
     }
-    @Test public void noContentDoesNotDisplayFixtures(){
-        client.noStory=true;begin();see("Write a line");localThoughtOnly();
-        screen.recreate();see("Write a line");localThoughtOnly();
-        client.noStory=false;tap("Settings");tap("Refresh edition");
-        see("A new walking trail winds beneath Cubbon Park’s rain trees");
+    @Test public void emptyResponseKeepsTheLocalThought(){
+        client.empty=true;begin();see("Write privately");localThoughtOnly();
+        screen.recreate();see("Write privately");localThoughtOnly();
     }
-    @Test public void slowNewsNeverHidesTheThought(){
+    @Test public void delayedEditionDoesNotEraseDraftOrChangeTheWritingTarget(){
         client.pending=new com.google.android.gms.tasks.TaskCompletionSource<>();
-        begin();see("Write a line");localThoughtOnly();
-        client.pending.setResult(java.util.Collections.singletonMap("edition",null));
-        see("Write a line");localThoughtOnly();
+        begin();see("Write privately");localThoughtOnly();tap("Write privately");
+        screen.onActivity(a->((EditText)find(a.content,"What’s on your mind?")).setText("A private draft"));
+        java.util.Map<String,Object> response=new java.util.HashMap<>();
+        response.put("edition",null);response.put("reflection",client.edition(false));
+        client.pending.setResult(response);
+        screen.recreate();see("A private draft");tap("Keep it");see("Helpful");
+        tap("Profile");tap("Saved thoughts");tap("Edit writing");see("A private draft");
+        assertTrue(client.historyActions.isEmpty());
     }
-    @Test public void standaloneReflectionCanBeRatedSavedAndReportedWithoutTraining(){
-        client.noStory=true;client.newsStatus="quiet";
-        topics();tap("Nature");tap("Continue with my interests");tap("Learn from my activity");
-        tap("See my edition");see(OfflineClient.REFLECTION);see("Share thought");tap("Helpful");see("Feedback saved");
+    @Test public void reflectionCanBeRatedSavedAndReportedWithoutTraining(){
+        begin();see("Helpful");see("Share thought");tap("Helpful");see("Feedback saved");
         tap("Save thought");see("Remove saved thought");
-        screen.onActivity(a->{
-            assertNull(find(a.body,"Try again"));
-            assertFalse(client.prefs.contains(LiveEdition.CACHE+a.currentWindow()));
-            assertTrue(client.events.isEmpty());assertTrue(client.historyActions.isEmpty());
-        });
-        tap("Report a story or thought");tap("Something else");tap("Send report");see("Report received");tap("Done");
+        assertTrue(client.historyActions.isEmpty());
+        tap("Report this thought");tap("Something else");tap("Send report");see("Report received");tap("Done");
         tap("Profile");tap("Saved thoughts");see(OfflineClient.REFLECTION);
         tap("Remove saved thought");see("A place to return to");
-        tap("Back");tap("Back");
-        client.sensitive=true;client.newsStatus="unavailable";tap("Settings");tap("Refresh edition");
-        see(OfflineClient.REFLECTION);
+    }
+    @Test public void lettingGoDoesNotSaveDraftOrJoinTheCount(){
+        begin();see("Helpful");tap("Settings");tap("Privacy & history");
+        tap("Cloud history");see("Clear cloud history");tap("Back");tap("Back");
+        tap("Write privately");see("Keep it");
+        String secret="These words stay here.";
         screen.onActivity(a->{
-            assertNull(find(a.body,"Share thought"));assertNull(find(a.body,"Helpful"));assertTrue(client.events.isEmpty());
+            EditText area=(EditText)find(a.content,"What’s on your mind?");
+            assertFalse(area.isSaveEnabled());
+            assertFalse(find(a.content,"Keep it").isEnabled());
+            assertFalse(find(a.content,"Let it go").isEnabled());
+            area.setText("  \n ");
+            assertFalse(find(a.content,"Let it go").isEnabled());
+            assertTrue(client.historyActions.isEmpty());
+            assertEquals(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS,area.getImportantForAutofill());
+            assertTrue((a.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE)!=0);
+            area.setText(secret);
         });
-        client.sensitive=client.noStory=false;client.newsStatus=null;
-        tap("Settings");tap("Refresh edition");see("A new walking trail winds beneath Cubbon Park’s rain trees");
+        tap("Let it go");see("You paused today.");
+        screen.onActivity(a->{
+            assertNull(a.live.draft);assertNull(a.live.writing);assertTrue(a.pauses.items().isEmpty());
+            assertFalse(client.prefs.getAll().toString().contains(secret));
+            assertEquals(java.util.Collections.singletonList("wrote"),client.historyActions);
+            assertFalse(client.presenceRequests.contains(true));
+        });
+        screen.recreate();tap("Write privately");
+        screen.onActivity(a->assertEquals(0,((EditText)find(a.content,"What’s on your mind?")).length()));
+    }
+    @Test public void backAbandonsDraftAndReducedMotionSkipsTheReleaseAnimation(){
+        client.prefs.edit().putBoolean("motion",false).commit();begin();see("Helpful");
+        for(String action:new String[]{"Back","Let it go"}){
+            tap("Write privately");
+            screen.onActivity(a->((EditText)find(a.content,"What’s on your mind?")).setText("Never saved."));
+            tap(action);see("Write privately");
+            screen.onActivity(a->{assertNull(a.live.draft);assertNull(a.live.writing);
+                assertFalse(client.prefs.getAll().toString().contains("Never saved."));});
+        }
+        assertTrue(client.historyActions.isEmpty());
+        assertFalse(client.presenceRequests.contains(true));
     }
     @Test public void optionalCloudHistoryDoesNotUploadWordsOrRequireLearning(){
-        client.noStory=true;client.newsStatus="quiet";begin();see(OfflineClient.REFLECTION);
+        begin();see("Helpful");see(OfflineClient.REFLECTION);
         assertFalse(client.history.enabled());assertFalse(client.learning());
         tap("Settings");tap("Privacy & history");tap("Cloud history");see("Clear cloud history");
-        tap("Back");tap("Back");tap("Helpful");tap("Save thought");tap("Write a line");
-        final String words="A private sentence";
+        tap("Back");tap("Back");tap("Helpful");tap("Save thought");tap("Write privately");
+        final String words=new String(new char[300]).replace('\0','a')+"\n\nSecond paragraph.";
         screen.onActivity(a->{
-            EditText input=(EditText)find(a.content,"One line for yourself");
+            EditText input=(EditText)find(a.content,"What’s on your mind?");
             assertFalse(input.isSaveEnabled());input.setText(words);
         });
-        screen.recreate();see(words);tap("Save line");see("Edit private line");
-        tap("Profile");tap("Saved thoughts");see(OfflineClient.REFLECTION);see("Edit private line");
+        screen.recreate();see(words);tap("Keep it");see("Edit writing");
+        tap("Profile");tap("Saved thoughts");see(OfflineClient.REFLECTION);see("Edit writing");
         screen.onActivity(a->{
             assertNull(find(a.content,words));
             assertEquals(java.util.Arrays.asList("heart","save","wrote"),client.historyActions);
-            assertTrue(client.events.isEmpty());
         });
-        tap("Edit private line");see(words);
-        screen.onActivity(a->((EditText)find(a.content,"One line for yourself")).setText("A new phrase"));
-        tap("Save line");tap("Edit private line");see("A new phrase");see("Delete line");
+        tap("Edit writing");see(words);
+        screen.onActivity(a->((EditText)find(a.content,"What’s on your mind?")).setText("A new phrase"));
+        tap("Keep it");tap("Edit writing");see("A new phrase");see("Delete writing");
         tap("Back");tap("Back");tap("Back");tap("Profile");
         screen.onActivity(a->a.live.end(a,false));
         see("Sign in with Google");assertTrue(client.prefs.getAll().isEmpty());
@@ -295,7 +308,8 @@ public class AppFlows {
 
     @Test public void clearingRotatesGrantAndDiscardsOfflineSavesWithoutTouchingLearning(){
         begin();see("Helpful");
-        tap("Settings");tap("Privacy & history");tap("Learn from my activity");see("Cloud history");
+        client.prefs.edit().putBoolean("learning",true).commit();
+        tap("Settings");tap("Privacy & history");see("Cloud history");
         tap("Cloud history");see("Clear cloud history");
         String old=client.history.grant();
         client.failHistory=true;tap("Back");tap("Back");tap("Save thought");see("Remove saved thought");
@@ -309,31 +323,10 @@ public class AppFlows {
         assertTrue(client.learning());see("Remove saved thought");
     }
 
-    @Test public void offlineGentleLinesDoNotRepeatUntilTheirSlotIsExhausted() throws Exception {
-        try(InputStream source=app.getAssets().open("thoughts.json");
-            java.util.Scanner reader=new java.util.Scanner(source,"UTF-8")){
-            org.json.JSONArray rows=new org.json.JSONObject(reader.useDelimiter("\\A").next()).getJSONArray("thoughts");
-            for(int slot:new int[]{1,3}){
-                java.util.List<String> expected=new java.util.ArrayList<>();
-                for(int i=0;i<rows.length();i++){
-                    org.json.JSONObject item=rows.getJSONObject(i);
-                    if(!"gentle".equals(item.getString("tone")))continue;
-                    org.json.JSONArray slots=item.getJSONArray("slots");
-                    for(int n=0;n<slots.length();n++)if(slots.getInt(n)==slot)expected.add(item.getString("text"));
-                }
-                java.util.Set<String> seen=new java.util.HashSet<>();
-                for(int day=0;day<expected.size();day++){
-                    String copy=ThoughtLibrary.forWindow(app,4L*day+slot,"");
-                    assertEquals(expected.get(day),copy);assertTrue(seen.add(copy));
-                }
-                assertEquals(expected.get(0),ThoughtLibrary.forWindow(app,4L*expected.size()+slot,"motivational"));
-            }
-        }
-    }
-
-    @Test public void foregroundAlertUsesOnlyReviewedOrdinaryLibraryText(){
+    @Test public void foregroundAlertUsesReviewedLibraryTextForBothTones(){
         assertEquals(ThoughtLibrary.text(app,"life-001"),EditionMessagingService.preview(app,"life-001"));
-        for(String id:new String[]{null,"unknown-999","not a library id","gentle-001"})
+        assertEquals(ThoughtLibrary.text(app,"gentle-003"),EditionMessagingService.preview(app,"gentle-003"));
+        for(String id:new String[]{null,"unknown-999","not a library id"})
             assertEquals("Your edition is ready.",EditionMessagingService.preview(app,id));
         begin();see("Helpful");tap("Settings");tap("Notifications");see("Two daily editions");
         screen.onActivity(a->assertNull(find(a.body,"Four daily editions")));
@@ -341,53 +334,26 @@ public class AppFlows {
 
     @Test public void currentCacheSurvivesOutageButExpiredAndOtherCityCopiesAreDiscarded() throws Exception {
         begin();see("Helpful");screen.close();client.failEdition=true;
-        screen=ActivityScenario.launch(MainActivity.class);see("Saved copy  ·  Tap to retry");
-        see("A new walking trail winds beneath Cubbon Park’s rain trees");
-        tap("Saved copy  ·  Tap to retry");see("Saved copy  ·  Tap to retry");see("Helpful");
+        screen=ActivityScenario.launch(MainActivity.class);see("Helpful");see(OfflineClient.REFLECTION);
         for (String field:new String[]{"expiresMs","city"}) {
             screen.close();
-            long window=LiveEdition.now(java.time.ZoneId.of("Asia/Kolkata"));
-            String key=LiveEdition.CACHE+window;
+            long window=EditionThought.now(java.time.ZoneId.of("Asia/Kolkata"));
+            String key=EditionThought.CACHE+window;
             org.json.JSONObject invalid=new org.json.JSONObject(client.edition(false));
             invalid.put(field,field.equals("city")?"London":1L);
             client.prefs.edit().putString(key,invalid.toString()).commit();
-            screen=ActivityScenario.launch(MainActivity.class);see("Write a line");
+            screen=ActivityScenario.launch(MainActivity.class);see("Write privately");
             localThoughtOnly();assertFalse(client.prefs.contains(key));
         }
     }
-    @Test public void nearbyCreditFollowsTheStoryWithoutMovingTheReader() throws Exception {
-        client.nearby=true;begin();
-        String credit="Mysuru  ·  about 128 km away";
-        see(credit);see("Nature  ·  City Journal");see(" 21°  Mist");
-        assertEquals("Bengaluru",City.restore(client.prefs).city);
-        tap("Mysuru opens a riverside trail");see(credit);see(OfflineClient.NEARBY_SUMMARY);
-        tap("Back");screen.close();
-        client.failEdition=true;
-        screen=ActivityScenario.launch(MainActivity.class);
-        see("Saved copy  ·  Tap to retry");see(credit);screen.close();
-
-        // Move the cached item one slot back and restore a local story for Today.
-        long current=LiveEdition.now(java.time.ZoneId.of("Asia/Kolkata"));
-        String previousDate=java.time.LocalDate.ofEpochDay(Math.floorDiv(current-1,4)).toString();
-        int slot=Math.floorMod(current-1,4);
-        org.json.JSONObject older=new org.json.JSONObject(client.prefs.getString(LiveEdition.CACHE+current,null));
-        older.put("localDate",previousDate).put("slot",slot).put("editionId",previousDate+"-"+slot);
-        client.prefs.edit().remove(LiveEdition.CACHE+current)
-                .putString(LiveEdition.CACHE+(current-1),older.toString()).commit();
-        client.failEdition=client.nearby=false;
-        screen=ActivityScenario.launch(MainActivity.class);
-        see("Around you  ·  Nature  ·  City Journal");
-        tap("Earlier editions  ");see("History");see(credit);
-        tap("Mysuru opens a riverside trail");see(credit);see(OfflineClient.NEARBY_SUMMARY);
-    }
     @Test public void sensitiveEditionSuppressesFeedbackAndShare(){
-        client.sensitive=true;begin();see("Take the long way if it gives you room to think.");
+        client.sensitive=true;begin();see("Report this thought");
         screen.onActivity(a->{assertNull(find(a.body,"Share thought"));assertNull(find(a.body,"Helpful"));});
     }
     @Test public void manualCityWithoutPermissions(){
         int notifications=app.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS);
         int coarse=app.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION);
-        topics();tap("Use city edition only");tap("See my edition");see("Helpful");
+        topics();tap("Skip for now");tap("See my edition");see("Helpful");
         assertFalse(client.notifications());assertFalse(client.learning());assertFalse(client.sync());
         assertEquals(coarse,app.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION));
         assertEquals(notifications,app.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS));
@@ -395,24 +361,20 @@ public class AppFlows {
     @Test public void automaticCityFollowsAnUnambiguousMove(){
         tap("Sign in with Google");see("City name");
         screen.onActivity(a->{a.live.automatic=true;a.live.search("Bengaluru","IN",false);});
-        see("What moves you?");tap("Use city edition only");tap("See my edition");see("Helpful");
+        see("What moves you?");tap("Skip for now");tap("See my edition");see("Helpful");
         screen.onActivity(a->a.live.search("London","GB",true));
         see("Your editions now follow London, GB. Tap the city to change it.");
         assertEquals("Europe/London",client.prefs.getString("zone",""));
         tap("Settings");tap("Your city");tap("Keep this city manually");
         assertFalse(client.prefs.getBoolean("automatic",true));
     }
-    @Test public void learningRecordsViewsBeforeVotes(){
-        topics();tap("Nature");tap("Continue with my interests");tap("Learn from my activity");
-        tap("See my edition");see("Helpful");
-        long limit=SystemClock.elapsedRealtime()+3000;
-        while(client.events.isEmpty()&&SystemClock.elapsedRealtime()<limit)SystemClock.sleep(50);
-        tap("Helpful");InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-        screen.onActivity(a->assertEquals(java.util.Arrays.asList("shown","heart"),client.events));
-        tap("Settings");tap("Privacy & history");tap("Learn from my activity");
-        see("Privacy & account deletion");assertFalse(client.learning());
-        assertFalse(client.prefs.contains("pending"));
-        for(String key:client.prefs.getAll().keySet())assertFalse(key.startsWith("shown.")||key.startsWith("queued."));
+    @Test public void legacyPreferencesCanBeRemovedWithoutReenablingTraining(){
+        client.prefs.edit().putBoolean("learning",true).putStringSet("pending",java.util.Collections.singleton("test")).commit();
+        begin();see("Helpful");
+        tap("Settings");screen.onActivity(a->assertNull(find(a.content,"Refresh edition")));
+        tap("Privacy & history");screen.onActivity(a->assertNull(find(a.content,"Learn from my activity")));
+        tap("Remove past learned preferences");see("Past learned preferences removed.");
+        assertFalse(client.learning());assertFalse(client.prefs.contains("withdrawing"));
     }
     @Test public void signOutUnregistersAndClearsLocalAccount(){
         begin();see("Helpful");tap("Profile");
@@ -425,7 +387,7 @@ public class AppFlows {
         client.returning=true;tap("Sign in with Google");see("Helpful");
         assertEquals("London, England, GB",City.restore(client.prefs).display());
         assertEquals("practical",client.thoughtStyle());assertTrue(client.sync());
-        assertTrue(new EditionBook(client.prefs).interests().contains("Culture"));
+        assertTrue(new EditionBook(client.prefs).categories().contains("emotions"));
         assertFalse(client.notifications());assertFalse(client.learning());
     }
     @Test public void cancellingAccountVerificationPreservesAccount(){
@@ -440,24 +402,24 @@ public class AppFlows {
         see("Sign in with Google");assertFalse(client.active());
     }
     @Test public void reportsSensitiveEditionWithoutLearningOrExternalNavigation(){
-        client.sensitive=true;begin();tap("Report a story or thought");
+        client.sensitive=true;begin();tap("Report this thought");
         screen.onActivity(a->assertFalse(find(a.body,"Send report").isEnabled()));
         tap("Harmful or inappropriate");screen.recreate();tap("Send report");
         see("Report received");assertEquals(2,client.report.size());
         assertEquals("harmful",client.report.get("reason"));
         screen.onActivity(a->assertEquals(a.live.current.id,client.report.get("editionId")));
-        assertTrue(client.events.isEmpty());tap("Done");see("Report a story or thought");
+        tap("Done");see("Report this thought");
     }
-    @Test public void reportFromReaderCanRetryWithoutSharingArticleText(){
-        begin();tap("A new walking trail winds beneath Cubbon Park’s rain trees");
-        tap("Report a story or thought");tap("Incorrect or misleading");
+    @Test public void reportCanRetryWithoutSharingThoughtText(){
+        begin();see("Helpful");
+        tap("Report this thought");tap("Incorrect or misleading");
         client.failReport=true;tap("Send report");see("We couldn’t send the report. Please try again.");
         assertNull(client.report);client.failReport=false;tap("Send report");see("Report received");
         assertEquals(2,client.report.size());assertEquals("incorrect",client.report.get("reason"));
-        tap("Done");see(OfflineClient.SUMMARY);
+        tap("Done");see(OfflineClient.REFLECTION);
     }
     @Test public void settingsReportsDoNotRequireConsent(){
-        begin();see("Helpful");tap("Settings");tap("Report a story or thought");
+        begin();see("Helpful");tap("Settings");tap("Report this thought");
         tap("Something else");tap("Send report");see("Report received");
         assertEquals("other",client.report.get("reason"));assertFalse(client.learning());
     }
@@ -496,11 +458,11 @@ public class AppFlows {
         see("Sign in with Google");
         screen.onActivity(a->assertNull(find(a.body,"Continue as guest")));
         if(!"true".equals(InstrumentationRegistry.getArguments().getString("capture")))return;
-        client.archiveCapture=true;SystemClock.sleep(800);shot("signin");
-        topics();shot("topics-empty");tap("Nature");tap("Sports");tap("Philanthropy");tap("Culture");shot("topics");
-        tap("Continue with my interests");shot("setup");
+        SystemClock.sleep(800);shot("signin");
+        topics();shot("topics-empty");tap("Life");tap("Emotions");tap("Gentle");tap("Love");shot("topics");
+        tap("Continue with my choices");shot("setup");
         tap("See my edition");see("Helpful");shot("light");
-        tap("Tribes Art Fest (TAF) 2026 Inaugurated at NGMA Bengaluru to Celebrate India’s Indigenous Artistic Heritage");shot("reader");tap("Back");
+        tap("Profile");shot("profile");tap("Back");
         tap("Share thought");shot("share-light");editorTap("Close");
         tap("Settings");tap("Appearance");tap("Dark");tap("Back");tap("Back");see("Helpful");shot("dark");
         tap("Share thought");shot("share");editorTap("Invert");shot("inverted");editorTap("Invert");

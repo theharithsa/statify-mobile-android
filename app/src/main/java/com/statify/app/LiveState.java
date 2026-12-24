@@ -15,23 +15,26 @@ import java.util.*;
 public final class LiveState extends ViewModel {
     LiveClient client;
     SharedPreferences prefs;
-    boolean busy, loading, failed, sync, learning, reminders, automatic, locating;
+    boolean busy, loading, failed, sync, reminders, automatic, locating;
     String style = "", message = "", query = "";
     City chosen;
     final Set<String> selected = new LinkedHashSet<>();
     final List<City> results = new ArrayList<>();
     enum Destination { HOME, WELCOME, CITY, REVIEW, TOPICS, SETUP }
     Destination destination;
-    LiveEdition current;
+    EditionThought current;
+    private long presenceWindow = -1;
+    private int presenceRequest;
+    boolean joining, joined, joinFailed;
+    Integer count;
     EditionThought reportTarget;
     PauseBook.Item writing;
-    String draft;
+    String draft, pausedDate;
     final Map<String,String> syncedSaves = new HashMap<>();
-    EditionThought reflection;
     private long lastCheck;
     String reportReason = "";
     boolean reported;
-    private Runnable listener;
+    private Runnable listener, presenceListener;
     private boolean dirty;
     private long requested = -1;
     private int generation;
@@ -47,19 +50,20 @@ public final class LiveState extends ViewModel {
         chosen = City.restore(prefs);
         automatic = prefs.getBoolean("automatic", false);
         selected.clear();
-        selected.addAll(new EditionBook(prefs).interests());
+        selected.addAll(new EditionBook(prefs).categories());
         sync = client.sync();
         style = client.thoughtStyle();
         reminders = client.notifications();
-        learning = client.learning();
         results.clear();
         query = "";
         message = "";
     }
 
-    void listen(Runnable callback) {
+    void listen(Runnable callback, Runnable onPresence) {
         listener = callback;
+        presenceListener = onPresence;
         if (dirty && listener != null) changed();
+        if (presenceListener != null) presenceListener.run();
     }
 
     void changed() {
@@ -77,7 +81,10 @@ public final class LiveState extends ViewModel {
         generation++;
         requested = -1;
         current = null;
-        reflection = null;
+        presenceWindow = -1;
+        presenceRequest++;
+        joined = joining = joinFailed = false;
+        count = null;
         lastCheck = 0;
         chooseReport(null);
         loading = failed = false;
@@ -106,7 +113,7 @@ public final class LiveState extends ViewModel {
                 case UNAUTHENTICATED: message = "Please sign in again to continue."; break;
                 case PERMISSION_DENIED: message = "Unable to verify this app or account. Check your installation."; break;
                 case FAILED_PRECONDITION: message = "This change isn’t available yet. Check your settings."; break;
-                case INVALID_ARGUMENT: message = "Check your city and interests, then try again."; break;
+                case INVALID_ARGUMENT: message = "Check your city and categories, then try again."; break;
                 default: message = "The service is unavailable. Check your connection and retry.";
             }
         } else message = "Couldn’t connect. Check your internet connection and try again.";
@@ -140,12 +147,12 @@ public final class LiveState extends ViewModel {
                 Map<?, ?> profile = (Map<?, ?>) data;
                 chosen = City.read(profile);
                 sync = Boolean.TRUE.equals(profile.get("sync"));
-                learning = Boolean.TRUE.equals(profile.get("learning")) && !prefs.getBoolean("withdrawing", false);
+                boolean learning = Boolean.TRUE.equals(profile.get("learning")) && !prefs.getBoolean("withdrawing", false);
                 style = profile.get("thoughtStyle") instanceof String ? (String)profile.get("thoughtStyle") : "";
                 selected.clear();
-                if (profile.get("topics") instanceof List) {
+                if ("categories".equals(profile.get("topicMode")) && profile.get("topics") instanceof List) {
                     for (Object item : (List<?>) profile.get("topics")) {
-                        for (String topic : Edition.topics) if (topic.equalsIgnoreCase(String.valueOf(item))) selected.add(topic);
+                        if (Arrays.asList(Edition.categories).contains(item)) selected.add((String)item);
                     }
                 }
                 // Device permission and an FCM token never carry over between installations.
@@ -213,7 +220,7 @@ public final class LiveState extends ViewModel {
         SharedPreferences.Editor edit = prefs.edit().putBoolean("automatic", automatic)
                 .putBoolean("notifications", reminders).putBoolean("sync", sync)
                 .putString("style", sync ? style : "")
-                .putStringSet("interests", sync ? new LinkedHashSet<>(selected) : Collections.emptySet());
+                .remove("interests").putStringSet("categories", sync ? new LinkedHashSet<>(selected) : Collections.emptySet());
         chosen.write(edit);
         edit.apply();
     }
@@ -225,10 +232,17 @@ public final class LiveState extends ViewModel {
         begin();
         client.register(chosen, reminders, sync, selected, style).onSuccessTask(response -> {
             persist();
-            return (learning != client.learning() || prefs.getBoolean("withdrawing", false))
-                    ? client.consent(learning) : Tasks.forResult(response);
+            return prefs.getBoolean("withdrawing", false) ? client.withdrawLearning() : Tasks.forResult(response);
         }).addOnCompleteListener(task -> {
-            if (!task.isSuccessful()) { failure(task.getException()); return; }
+            if (!task.isSuccessful()) {
+                Exception e = task.getException();
+                if (City.restore(prefs) == null && e instanceof FirebaseFunctionsException &&
+                        ((FirebaseFunctionsException)e).getCode() == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED) {
+                    message = "Statify is full for now. Thank you for coming. Please try again another day.";
+                    finish(null);
+                } else failure(e);
+                return;
+            }
             clear();
             restore();
             if (moved) message = "Your editions now follow " + chosen.display() + ". Tap the city to change it.";
@@ -236,11 +250,11 @@ public final class LiveState extends ViewModel {
         });
     }
 
-    void changeLearning(boolean enabled) {
+    void withdrawLearning() {
         begin();
-        client.consent(enabled).addOnCompleteListener(task -> {
-            learning = client.learning();
+        client.withdrawLearning().addOnCompleteListener(task -> {
             if (!task.isSuccessful()) { failure(task.getException()); return; }
+            message = "Past learned preferences removed.";
             finish(null);
         });
     }
@@ -284,7 +298,7 @@ public final class LiveState extends ViewModel {
         bookmarkRequest++;
         // A deletion request retires consent on the server in the same transaction.
         Task<Map<String,Object>> cleanup = !delete && prefs.getBoolean("withdrawing", false)
-                ? client.consent(false) : Tasks.forResult(LiveClient.EMPTY);
+                ? client.withdrawLearning() : Tasks.forResult(LiveClient.EMPTY);
         cleanup.onSuccessTask(done -> !delete && !client.history.removal().isEmpty()
                         ? client.history(client.history.removal()) : Tasks.forResult(done))
                 .onSuccessTask(done -> delete ? client.deleteAccount(activity) : client.signOut())
@@ -293,7 +307,7 @@ public final class LiveState extends ViewModel {
                     clear();
                     syncedSaves.clear();
                     writing = null;
-                    draft = null;
+                    draft = pausedDate = null;
                     restore();
                     if (delete) message = "Account deletion requested. You’re signed out and local history is cleared.";
                     finish(Destination.WELCOME);
@@ -306,8 +320,7 @@ public final class LiveState extends ViewModel {
 
     boolean needsRefresh(long window) {
         City city = City.restore(prefs);
-        return (current != null && !valid(current, city, window)) ||
-                (reflection != null && !valid(reflection, city, window));
+        return current != null && !valid(current, city, window);
     }
 
     void returning() {
@@ -316,43 +329,74 @@ public final class LiveState extends ViewModel {
                 SystemClock.elapsedRealtime() - lastCheck >= (failed ? 60000L : 600000L)) retry();
     }
 
-    LiveEdition get(long window) {
+    EditionThought get(long window) {
         if (!client.active()) return null;
-        if (needsRefresh(window)) clear();
+        if (needsRefresh(window) || (requested != -1 && requested != window)) clear();
         if (requested == window || busy) return current;
         requested = window;
-        if (current == null && reflection == null) current = LiveEdition.cached(prefs, window);
+        Set<String> categories = new EditionBook(prefs).categories();
+        if (current == null) current = EditionThought.cached(prefs, window);
+        if (current != null && !ThoughtLibrary.allowed(current.thoughtId,categories)) current = null;
         loading = true;
         failed = false;
         int request = ++generation;
+        String owner = client.uid();
         client.currentEdition().addOnCompleteListener(task -> {
-            if (request != generation || !client.active()) return;
+            if (request != generation || !client.active() || !owner.equals(client.uid())) return;
             loading = false;
             lastCheck = SystemClock.elapsedRealtime();
             if (!task.isSuccessful()) failed = true;
             else {
                 try {
                     EditionResult result = new EditionResult(task.getResult(), City.restore(prefs), window);
-                    // A sensitivity hold supersedes any cached copy. A transient
-                    // outage alone should not erase a valid edition.
-                    if (result.edition != null) {
-                        current = result.edition;
-                        reflection = null;
+                    current = result.thought;
+                    if (current != null && ThoughtLibrary.allowed(current.thoughtId,categories)) {
                         current.cache(prefs);
-                    } else if (!result.retryable || current == null ||
-                            (result.reflection != null && result.reflection.sensitive)) {
+                        ThoughtLibrary.record(prefs,window,current.thoughtId);
+                    } else {
                         current = null;
-                        if (result.reflection != null || !result.retryable) reflection = result.reflection;
-                        prefs.edit().remove(LiveEdition.CACHE + window).apply();
+                        prefs.edit().remove(EditionThought.CACHE + window).apply();
                     }
-                    failed = result.retryable;
                 } catch (org.json.JSONException | RuntimeException invalid) {
                     failed = true;
                 }
             }
             changed();
         });
+        if (presenceWindow != window || !joining) presence(window, false);
         return current;
+    }
+
+    static Integer visibleCount(Object value) {
+        if (!(value instanceof Number)) return null;
+        double n = ((Number)value).doubleValue();
+        return n >= 3 && n <= Integer.MAX_VALUE && Math.rint(n) == n ? (int)n : null;
+    }
+
+    void presence(long window, boolean join) {
+        if (!client.active() || busy || (join && (joining || joined))) return;
+        if (presenceWindow != window) {
+            presenceWindow = window;
+            joined = joining = joinFailed = false;
+            count = null;
+        }
+        int request = ++presenceRequest;
+        String owner = client.uid();
+        joining = join;
+        joinFailed = false;
+        client.pausePresence(join,window).addOnCompleteListener(task -> {
+            City saved = City.restore(prefs);
+            if (request != presenceRequest || !client.active() || !owner.equals(client.uid()) ||
+                    saved == null || EditionThought.now(java.time.ZoneId.of(saved.zone)) != window) return;
+            joining = false;
+            Map<String,Object> result = task.isSuccessful() ? task.getResult() : null;
+            count = visibleCount(result == null ? null : result.get("count"));
+            boolean accepted = result != null && result.containsKey("count") &&
+                    (org.json.JSONObject.NULL.equals(result.get("count")) || count != null);
+            if (join) { joined = accepted; joinFailed = !accepted; }
+            if (presenceListener != null) presenceListener.run();
+        });
+        if (join && presenceListener != null) presenceListener.run();
     }
 
     void chooseReport(EditionThought target) {

@@ -12,8 +12,7 @@ public class StatifyEndpointTest {
         paths.put(StatifyEndpoint.DELETE_ACCOUNT, "deleteAccount");
         paths.put(StatifyEndpoint.GET_PROFILE, "getProfile");
         paths.put(StatifyEndpoint.PAUSE_HISTORY, "pauseHistory");
-        paths.put(StatifyEndpoint.READ_ARTICLE, "readArticle");
-        paths.put(StatifyEndpoint.RECORD_EVENT, "recordEvent");
+        paths.put(StatifyEndpoint.PAUSE_PRESENCE, "pausePresence");
         paths.put(StatifyEndpoint.REGISTER_DEVICE, "registerDevice");
         paths.put(StatifyEndpoint.REPORT_EDITION, "reportEdition");
         paths.put(StatifyEndpoint.REQUEST_TEST_NOTIFICATION, "requestTestNotification");

@@ -26,9 +26,12 @@ public class PauseHistoryTest {
     }
 
     @Test public void linesAreBoundedPlainTextAndDoNotSplitSurrogatePairs() {
-        assertEquals("One line", PauseBook.clean("\nOne\r\nline\t"));
-        assertEquals("a".repeat(240), PauseBook.clean("a".repeat(241)));
-        String prefix = "x".repeat(239);
+        assertEquals("\nOne\nline\t", PauseBook.clean("\nOne\r\nline\t"));
+        assertEquals("",PauseBook.clean("   \n  "));
+        String words="A long paragraph. ".repeat(64)+"\n\nAnd another.";
+        assertEquals(words,PauseBook.clean(words));
+        assertEquals("a".repeat(PauseBook.MAX_LENGTH), PauseBook.clean("a".repeat(PauseBook.MAX_LENGTH+1)));
+        String prefix = "x".repeat(PauseBook.MAX_LENGTH-1);
         assertEquals(prefix, PauseBook.clean(prefix + "\ud83d\udc99"));
     }
 

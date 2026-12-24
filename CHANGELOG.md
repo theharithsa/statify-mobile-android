@@ -2,6 +2,12 @@
 
 The current template version and migration history are recorded in [docs/template-changelog.md](docs/template-changelog.md). Generated applications may use this root file for their own releases; keep template provenance separate.
 
+## Android 0.5.0 review candidate · build 10
+
+A morning or evening thought now has space for private writing. Keep it on this device or let it go. You can also join the anonymous count for your edition. The count stays hidden until three people join. **Talk to someone** is available even when the app is offline.
+
+Choose thought categories in place of the earlier topic list. This candidate removes the article view, weather, manual refresh and activity learning. Previous private lines remain editable. You can still remove preferences learned in older builds.
+
 ## Android 0.4.1 candidate · build 9
 
 Statify API calls, privacy, account deletion guidance and contact links move to [statify.today](https://statify.today/). Google sign-in, app verification and push delivery still use Google services. Links to original articles still open the publisher's site.

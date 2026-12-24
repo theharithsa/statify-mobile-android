@@ -4,28 +4,16 @@ import java.util.Map;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** currentEdition response. Standalone copy is never a reportable story. */
+/** Accept either envelope during a rolling upgrade. Never retain article fields. */
 final class EditionResult {
-    final LiveEdition edition;
-    final EditionThought reflection;
-    final boolean retryable;
+    final EditionThought thought;
 
-    EditionResult(Map<String, Object> result, City city, long window) throws JSONException {
+    EditionResult(Map<String,Object> result, City city, long window) throws JSONException {
         if (!result.containsKey("edition")) throw new JSONException("Missing edition");
         Object item = result.get("edition");
-        Object line = result.get("reflection");
-        if (!JSONObject.NULL.equals(item)) {
-            edition = new LiveEdition(object(item), window);
-            if (!edition.matches(city)) throw new JSONException("City changed");
-            reflection = null;
-            retryable = false;
-        } else {
-            edition = null;
-            reflection = JSONObject.NULL.equals(line) ? null : new EditionThought(object(line), window);
-            if (reflection != null && !reflection.matches(city)) throw new JSONException("City changed");
-            // Before standalone reflections, quiet slots returned just {edition: null}.
-            retryable = result.containsKey("newsStatus") && !"quiet".equals(result.get("newsStatus"));
-        }
+        if (JSONObject.NULL.equals(item)) item = result.get("reflection");
+        thought = JSONObject.NULL.equals(item) ? null : new EditionThought(object(item), window);
+        if (thought != null && !thought.matches(city)) throw new JSONException("City changed");
     }
 
     private static JSONObject object(Object value) throws JSONException {

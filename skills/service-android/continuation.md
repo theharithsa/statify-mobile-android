@@ -1,3 +1,11 @@
+# Android 0.5.0 review candidate · build 10
+
+[Issue #20](https://github.com/theharithsa/statify-mobile-android/issues/20) starts from `88d0b0b9f77c566c3da8195684158dd0a8f5a309`. The 25 December 2026 IST candidate keeps two city-local editions and adds [private writing, explicit presence and support](../../docs/live-android.md#read-an-edition). The app discards article fields, stops activity-learning events and distinguishes category choices from old topic selections. No new Android permissions or public sample Functions changes.
+
+Reviewed project-implementation, project-testing, project-documentation, project-deployment and project-handoff under `skills/`. Updated `skills/service-android/SKILL.md`, this continuation and `skills/catalog.json`. The clean unconfigured tree passed debug and instrumentation APK assembly, unsigned minified release bundle generation, release lint and 26 JVM tests. The first 39-case isolated instrumentation run passed before the final presence feedback and support test changes. The expanded suite initially checked support intents before Android dispatched the dialog callbacks. AppFlows now waits for the UI queue to become idle. Verify the 40-case run on the PR before release. The foundation suite passed 62 tests plus local links and the public docs build. The 121-row asset matched the current backend checkout byte for byte. Confirm again after each content change.
+
+Verify the [privacy and support actions](../../docs/testing.md#two-editions-and-privacy), six required GitHub checks, approved content, the new Hosting route, backend compatibility and rollout disclosures before a signed candidate. Keep sign-in, hardware, installed version and wall-clock alerts separate from emulator evidence. Preserve multiline notes and old routes during recovery.
+
 # Android 0.4.1 candidate · build 9
 
 [Issue #18](https://github.com/theharithsa/statify-mobile-android/issues/18) starts from `7bcc7bbde511e25862253a1fb9eb7a32afe59200`. [StatifyEndpoint](../../app/src/main/java/com/statify/app/StatifyEndpoint.java) supplies the fixed first-party URLs. LiveClient uses the Firebase SDK with Auth and App Check intact. Statify owns the callable, privacy and contact routes. Preserve external source links. There is no preference migration or new permission. The historical sample Functions remain unchanged.

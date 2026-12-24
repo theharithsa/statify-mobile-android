@@ -8,6 +8,7 @@ import org.json.JSONObject;
 
 /** Account-scoped, device-only bookmarks and writing. Never pass this object to a transport. */
 final class PauseBook {
+    static final int MAX_LENGTH = 12000;
     static final String PREFIX = "pause.local.";
     private final SharedPreferences data;
 
@@ -61,9 +62,12 @@ final class PauseBook {
     }
 
     static String clean(String text) {
-        String line = text.replaceAll("[\\p{Cc}\\p{Zl}\\p{Zp}]+", " ").trim();
-        if (line.length() <= 240) return line;
-        return line.substring(0, Character.isHighSurrogate(line.charAt(239)) ? 239 : 240);
+        String line = text.replace("\r\n", "\n").replace('\r','\n')
+                .replace('\u2028','\n').replace('\u2029','\n')
+                .replaceAll("[\\p{Cc}&&[^\\n\\t]]", "");
+        if (line.trim().isEmpty()) return "";
+        if (line.length() <= MAX_LENGTH) return line;
+        return line.substring(0, Character.isHighSurrogate(line.charAt(MAX_LENGTH-1)) ? MAX_LENGTH-1 : MAX_LENGTH);
     }
 
     Item item(String edition, String id, String text) {

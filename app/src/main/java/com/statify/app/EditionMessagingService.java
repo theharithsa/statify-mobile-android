@@ -39,7 +39,7 @@ public final class EditionMessagingService extends FirebaseMessagingService {
     // For background notification+data payloads FCM uses the manifest defaults and launcher.
     // Use bundled reviewed text only. Never display free-form data or private writing.
     static String preview(Context context, String id) {
-        String line = EditionThought.validId(id) && !id.startsWith("gentle-")
+        String line = EditionThought.validId(id)
                 ? ThoughtLibrary.text(context, id) : null;
         return line == null ? "Your edition is ready." : line;
     }

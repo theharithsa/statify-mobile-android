@@ -12,24 +12,13 @@ final class OfflineClient extends LiveClient {
     final List<String> historyActions = new ArrayList<>();
     String historyGrant;
     boolean failHistory;
-    final List<String> events = new ArrayList<>();
-    boolean nearby, cancelled, noStory, sensitive, archiveCapture, unregistered, returning, failReport, failEdition;
-    Map<String,Object> report;
+    final List<Boolean> presenceRequests = new ArrayList<>();
+    boolean cancelled, empty, sensitive, unregistered, returning, failReport, failEdition, full;
+    boolean failPresence, oldProfile;
+    Integer count;
+    Map<String,Object> report, registration;
     TaskCompletionSource<Map<String,Object>> pending;
-    String newsStatus;
-    boolean noArticle, failArticle, embeddedArticle;
-    String articleStatus;
-    int articleRequests;
-    TaskCompletionSource<Map<String,Object>> pendingArticle;
-    private final long publishedMs = System.currentTimeMillis() - 900000;
-    // Fictional reporting for the isolated Android reader journeys.
-    static final String SUMMARY = "A 1.4 km loop now connects the State Central Library and the bandstand in Cubbon Park. "
-            + "A new 180-metre stretch lets walkers finish the circuit without crossing a road. "
-            + "A turn marked halfway along the path shortens the walk to 800 metres.";
-    static final String NEARBY_SUMMARY = "A 1.4 km walking circuit in Mysuru follows the river and returns through a grove of rain trees. A shorter path is open near the entrance.";
-    static final String SOURCE = "https://news.example/garden?story=24&lang=en";
-    static final String READ_ON = "Read on City Journal  ↗";
-    static final String REFLECTION = "A pause can be a place to start.";
+    static final String REFLECTION = "The quietest hour can hold a question without needing an answer.";
 
     OfflineClient(StatifyApp context) { super(context); }
     @Override void resume() {}
@@ -58,7 +47,8 @@ final class OfflineClient extends LiveClient {
                 profile.put("zone","Europe/London");profile.put("id","london");profile.put("sync",true);
                 profile.put("historyEnabled",historyGrant!=null);
                 profile.put("historyGrant",historyGrant);
-                profile.put("topics",Collections.singletonList("culture"));
+                profile.put("topicMode",oldProfile?"interests":"categories");
+                profile.put("topics",Collections.singletonList(oldProfile?"business":"emotions"));
                 profile.put("thoughtStyle","practical");profile.put("notifications",true);
                 reply.put("profile", returning ? profile : null); break;
             case SEARCH_CITIES:
@@ -74,15 +64,16 @@ final class OfflineClient extends LiveClient {
             case CURRENT_EDITION:
                 if (pending != null) return pending.getTask();
                 if (failEdition) return Tasks.forException(new java.io.IOException("Offline"));
-                reply.put("edition", noStory ? null : edition(sensitive));
-                if (newsStatus != null) {
-                    Map<String,Object> reflection = edition(sensitive);
-                    reflection.keySet().retainAll(Arrays.asList("localDate", "slot", "editionId", "city",
-                            "country", "zone", "expiresMs", "sensitive", "thoughtId"));
-                    reflection.put("thought", REFLECTION);
-                    reply.put("reflection", reflection);
-                    reply.put("newsStatus", newsStatus);
-                }
+                reply.put("edition", null);
+                if(!empty)reply.put("reflection",edition(sensitive));
+                reply.put("newsStatus","quiet");
+                break;
+            case PAUSE_PRESENCE:
+                if (body.size()!=1 || !(body.get("join") instanceof Boolean))
+                    throw new AssertionError("Only join may leave the phone");
+                presenceRequests.add((Boolean)body.get("join"));
+                if (failPresence) return Tasks.forException(new java.io.IOException("Offline"));
+                reply.put("count",count);
                 break;
             case PAUSE_HISTORY:
                 if(failHistory)return Tasks.forException(new java.io.IOException("Offline"));
@@ -103,30 +94,21 @@ final class OfflineClient extends LiveClient {
                 reply.put("enabled",historyGrant!=null);
                 reply.put("grant",historyGrant);
                 break;
-            case READ_ARTICLE:
-                if (body.size() != 1 || !(body.get("editionId") instanceof String))
-                    throw new AssertionError("Only the requested edition ID may leave the phone");
-                articleRequests++;
-                if (pendingArticle != null) return pendingArticle.getTask();
-                if (failArticle) return Tasks.forException(new java.io.IOException("Offline"));
-                if (noArticle || articleStatus != null || archiveCapture) {
-                    reply.put("article", null);
-                    reply.put("status", articleStatus == null ? "unavailable" : articleStatus);
-                } else {
-                    reply.put("article", article());
-                }
-                break;
             case REPORT_EDITION:
                 if (failReport) return Tasks.forException(new java.io.IOException("Offline"));
                 report = new HashMap<>(body);reply.put("accepted", true);break;
-            case RECORD_EVENT:
-                events.add((String)body.get("action"));reply.put("accepted", true);break;
             case REGISTER_DEVICE:
+                registration=new HashMap<>(body);
+                if(full)return Tasks.forException(new com.google.firebase.functions.FirebaseFunctionsException(
+                        "Statify is full for now.",com.google.firebase.functions.FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED,null));
                 if (body.containsKey("token") || Boolean.TRUE.equals(body.get("notifications")))
                     throw new AssertionError("Unexpected token registration");
                 break;
             case UNREGISTER_DEVICE: unregistered = true; break;
-            case SET_TRAINING_CONSENT: break;
+            case SET_TRAINING_CONSENT:
+                if(!Collections.singletonMap("enabled",false).equals(body))
+                    throw new AssertionError("Legacy controls can only remove consent");
+                break;
             default: throw new AssertionError(endpoint);
         }
         return Tasks.forResult(reply);
@@ -138,51 +120,20 @@ final class OfflineClient extends LiveClient {
             throw new AssertionError("Only action metadata can leave the phone");
     }
 
-    private Map<String,Object> article() {
-        Map<String,Object> article = new HashMap<>();
-        article.put("url", SOURCE);
-        article.put("summary", nearby ? NEARBY_SUMMARY : SUMMARY);
-        return article;
-    }
-
     Map<String,Object> edition(boolean sensitive) {
         Map<String,Object> item = new HashMap<>();
         ZonedDateTime now = ZonedDateTime.now(ZoneId.of(prefs.getString("zone","Asia/Kolkata")));
         int slot = Edition.slot(now.getHour());
         item.put("localDate", Edition.dateAt(now).toString());
         item.put("slot", slot);
-        item.put("thoughtId", sensitive?"gentle-001":"life-001");
+        item.put("thoughtId", sensitive?"gentle-003":"life-001");
         item.put("editionId", Edition.dateAt(now)+"-"+slot);
         item.put("zone", now.getZone().getId());
         item.put("city", prefs.getString("city","Bengaluru"));
         item.put("country", prefs.getString("country","IN"));
-        item.put("topic", "nature");item.put("sensitive", sensitive);
-        item.put("headline", "A new walking trail winds beneath Cubbon Park’s rain trees");
-        item.put("thought", "Take the long way if it gives you room to think.");
-        item.put("publisher", "City Journal");item.put("url", SOURCE);
-        item.put("publishedMs", publishedMs);
+        item.put("sensitive", sensitive);
+        item.put("thought", sensitive ? "This hour asks nothing of you." : REFLECTION);
         item.put("expiresMs", System.currentTimeMillis() + 3600000);
-        Map<String,Object> weather = new HashMap<>();
-        weather.put("category", "mist");weather.put("temperatureC", 21);
-        item.put("weather", weather);
-        if (nearby) {
-            item.put("scope", "region");
-            item.put("storyCity", "Mysuru");
-            item.put("distanceKm", 128);
-            item.put("headline", "Mysuru opens a riverside trail");
-        }
-        if (embeddedArticle && !archiveCapture) item.put("article", article());
-        if (archiveCapture) {
-            // Prior Android live capture, rendered offline solely for product screenshots.
-            item.put("topic", "culture");
-            item.put("publisher", "Press Information Bureau, Bengaluru");
-            item.put("headline", "Tribes Art Fest (TAF) 2026 Inaugurated at NGMA Bengaluru to Celebrate India’s Indigenous Artistic Heritage");
-            item.put("thought", "A quiet afternoon offers time to explore traditional crafts nearby.");
-            item.put("url", "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2353761&lang=1&reg=20");
-            item.put("publishedMs", Instant.parse("2026-12-23T10:07:00Z").toEpochMilli());
-            weather.put("category", "cloudy");
-            weather.put("temperatureC", 26);
-        }
         return item;
     }
 }

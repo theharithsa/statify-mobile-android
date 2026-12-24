@@ -38,7 +38,7 @@ public class EditionTest {
         assertEquals(EditionBook.window(day,3)+1,EditionBook.window(day.plusDays(1),0));
     }
     @Test public void topicsAreUnique(){
-        assertEquals(14,new HashSet<>(Arrays.asList(Edition.topics)).size());
+        assertEquals(10,new HashSet<>(Arrays.asList(Edition.categories)).size());
     }
     @Test public void automaticCityRequiresOneExactMatchWithinTheCountry(){
         City gb = new City("1","London","GB","Europe/London","England");

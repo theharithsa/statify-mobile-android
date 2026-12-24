@@ -5,19 +5,10 @@ import java.time.ZonedDateTime;
 
 final class Edition {
     static final String[] period = {"Midnight", "Morning", "Noon", "Evening"};
-    static final String[] topics = {
-        "Nature", "Culture", "Sports", "Politics", "Philanthropy", "Technology", "Music",
-        "Food", "Science", "Books", "Travel", "Design", "Business", "Wellness"
-    };
-    static final class Story {
-        final int topic;
-        final String headline, thought;
-        Story(int topic, String headline, String thought) {
-            this.topic = topic;
-            this.headline = headline;
-            this.thought = thought;
-        }
-    }
+    static final String[] categories = {"love", "life", "emotions", "gentle", "growth",
+            "motivation", "habits", "business", "inventions", "rich-mindset"};
+    static final String[] labels = {"Love", "Life", "Emotions", "Gentle", "Growth",
+            "Motivation", "Effective Habits", "Business", "Inventions", "Rich Mindset"};
     // Keep the four-slot ID format so pre-upgrade history and links remain readable.
     static int slot(int hour) { return hour >= 6 && hour < 18 ? 1 : 3; }
     static LocalDate dateAt(ZonedDateTime local) {

@@ -1,10 +1,10 @@
 # Statify
 
-A thought each morning and evening, with one local story when a suitable report is available.
+A thought each morning and evening. A private space to write, and a way to say you’re here.
 
 [Statify website and guides](https://statify.today/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Logo files](output/brand) · [Project board](https://github.com/users/theharithsa/projects/10)
 
-## Android 0.4.1 test candidate · build 9
+## Android 0.5.0 review candidate · build 10
 
 This build uses [statify.today](https://statify.today/) for Statify service requests, [privacy and deletion](https://statify.today/docs/privacy.html) and support. Check [the domain and callable routes](docs/live-android.md#statify-service-addresses) before installing a configured build.
 
@@ -12,11 +12,11 @@ Google Play uses `com.theharithsa.statify`. For an upload candidate, follow the 
 
 1. Sign in with Google. A working internet connection and a configured Firebase app are required. The unconfigured build stops at sign-in.
 2. Allow foreground approximate location to find your city, or choose a city by name. You can change it when you travel.
-3. Select interests, a writing style and optional reminders. Decide separately whether Statify can learn from your activity.
-4. Read a thought immediately, even if the news is still loading or the phone is offline. Your editions start at 6 am and 6 pm in your selected city. The evening edition stays until the following morning. If your city has no eligible story, Statify can show one from the nearest covered city within 200 km. Look for the city name and approximate distance above the headline. You can bookmark a thought, write a private line, or share an eligible thought as a card.
-5. Tap a headline on **Today** or in **History** to [read its summary](docs/live-android.md#read-inside-statify). For the complete article, tap the publisher link. The header shrinks as you scroll. **Back** stays visible and returns you to your previous position.
-
-6. Find your bookmarks and private lines in **Profile → Saved thoughts**. Signing out permanently erases these device copies. In **Settings → Privacy & history**, decide separately whether to [enable cloud history](docs/live-android.md#bookmarks-lines-and-cloud-history). Only the fact that you wrote can sync. Your words stay on this phone.
+3. Choose thought categories and a style, or tap **Skip for now**. Turn on reminders only if you want them. A full beta displays a message and lets you retry another day.
+4. **Today** shows one reviewed thought at 6 am and 6 pm by your selected city’s clock. The previous evening continues until 6 am. You can read, bookmark or share a thought offline.
+5. Tap **Write privately**. **Keep it** saves paragraphs on this phone. **Let it go** fades the words away. Either choice counts as a pause. Find saved writing under **Profile → Saved thoughts**. Signing out erases the device copies.
+6. **I’m here** optionally adds one to the count for this edition. The app shows a number only once three people have joined. **Talk to someone** stays available on Today, the writing page and Profile.
+7. [Cloud history](docs/live-android.md#bookmarks-lines-and-cloud-history) starts off. Only the fact that you wrote can sync, never your words.
 
 See [setup, attribution and verification](docs/live-android.md). The PDF and walkthrough above show the earlier design prototype. The public website has its own sample content.
 
