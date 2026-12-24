@@ -1,3 +1,9 @@
+# Android 0.4.1 callable timeout fix
+
+25 December 2026 IST. [Issue #28](https://github.com/theharithsa/statify-mobile-android/issues/28) starts from `a661e271b46c2558c6a1007a6bf7b1b58f9a6628` and preserves the current release line, request bodies and account state. The isolated [callable test](../../docs/testing.md#statify-domain) uses the packaged Android SDK without invoking the server. Check Google sign-in, profile loading and a current edition on the exact signed candidate before rollout. Preserve the URL and timeout together in any recovery build.
+
+The clean unconfigured build passed 36 JVM checks and 40 API 37 emulator cases with no skips. The regression exercised all 13 callable references in airplane mode. Restoring only the old copying method in an isolated control build failed the same-object check on the first route. Reviewed project-implementation, project-testing, project-documentation and project-handoff. Updated the Android skill, this continuation and the service catalog. No change to the deployed backend, Hosting routes, private writing or measurement settings.
+
 # Android 0.4.1 candidate · build 9
 
 [Issue #18](https://github.com/theharithsa/statify-mobile-android/issues/18) starts from `7bcc7bbde511e25862253a1fb9eb7a32afe59200`. [StatifyEndpoint](../../app/src/main/java/com/statify/app/StatifyEndpoint.java) supplies the fixed first-party URLs. LiveClient uses the Firebase SDK with Auth and App Check intact. Statify owns the callable, privacy and contact routes. Preserve external source links. There is no preference migration or new permission. The historical sample Functions remain unchanged.

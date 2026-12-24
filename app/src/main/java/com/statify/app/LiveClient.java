@@ -12,6 +12,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.functions.FirebaseFunctions;
+import com.google.firebase.functions.HttpsCallableReference;
 import com.google.firebase.messaging.FirebaseMessaging;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -119,9 +120,15 @@ class LiveClient {
         return Tasks.forException(new IllegalStateException(message));
     }
 
+    static HttpsCallableReference configureTimeout(HttpsCallableReference target) {
+        // Functions 23.0.1 withTimeout() copies the name and drops a custom URL.
+        // Each request has its own reference, so configure that instance in place.
+        target.setTimeout(120, TimeUnit.SECONDS);
+        return target;
+    }
+
     Task<Map<String,Object>> call(StatifyEndpoint endpoint, Map<String,Object> body) {
-        return functions.getHttpsCallableFromUrl(endpoint.url)
-                .withTimeout(120, TimeUnit.SECONDS).call(body)
+        return configureTimeout(functions.getHttpsCallableFromUrl(endpoint.url)).call(body)
                 .onSuccessTask(result -> {
                     if (!(result.getData() instanceof Map)) return failure("Invalid response.");
                     Map<String,Object> parsed = new HashMap<>();
