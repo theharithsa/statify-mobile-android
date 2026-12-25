@@ -14,6 +14,7 @@ import java.util.*;
 /** Session-bound state survives activity recreation. No Activity is stored here. */
 public final class LiveState extends ViewModel {
     LiveClient client;
+    GoodThings goods;
     SharedPreferences prefs;
     boolean busy, loading, waiting, failed, sync, reminders, automatic, locating;
     String style = "", message = "", query = "";
@@ -43,6 +44,7 @@ public final class LiveState extends ViewModel {
         if (client != null) return;
         client = transport;
         prefs = client.prefs;
+        goods = new GoodThings(client);
         restore();
     }
 
@@ -310,6 +312,7 @@ public final class LiveState extends ViewModel {
                     listFailed = false;
                     writing = null;
                     draft = pausedDate = null;
+                    goods.clearSession();
                     restore();
                     if (delete) message = "Account deletion requested. You’re signed out and local history is cleared.";
                     finish(Destination.WELCOME);
@@ -442,7 +445,11 @@ public final class LiveState extends ViewModel {
             count = visibleCount(result == null ? null : result.get("count"));
             boolean accepted = result != null && result.containsKey("count") &&
                     (org.json.JSONObject.NULL.equals(result.get("count")) || count != null);
-            if (join) { joined = accepted; joinFailed = !accepted; }
+            if (join) {
+                joined = accepted;
+                joinFailed = !accepted;
+                if (accepted) goods.paused(Edition.id(window),false);
+            }
             if (presenceListener != null) presenceListener.run();
         });
         if (join && presenceListener != null) presenceListener.run();

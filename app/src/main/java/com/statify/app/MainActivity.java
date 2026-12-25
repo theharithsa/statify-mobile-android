@@ -35,6 +35,10 @@ public class MainActivity extends Surface {
     String page;
     TextView joinButton, sharedCount, joinHint;
     int historyIndex,homeOffset;
+    private LinearLayout goodPanel;
+    private boolean goodTab;
+    private String expandedGood;
+    private int goodLimit = 20;
     long shownWindow;
     CityLocator locator;
     boolean locatedOnce;
@@ -103,12 +107,18 @@ public class MainActivity extends Surface {
     }
     long currentWindow(){return EditionThought.now(zone());}
     @Override protected void onStart(){
-        super.onStart();live.listen(this::liveChanged,this::updatePresence);
+        super.onStart();
+        live.goods.foreground(this::updateGoodThing);
+        live.listen(this::liveChanged,this::updatePresence);
+        updateGoodThing();
         if(live.client.active())live.client.flush();
         if(HOME.equals(page))live.returning();
         if(HOME.equals(page)&&prefs.getBoolean("automatic",false)&&permitted()&&!locatedOnce)locate(true);
     }
     @Override protected void onStop(){
+        live.goods.background(isChangingConfigurations());
+        if (goodPanel != null) goodPanel.removeAllViews();
+        if (!isChangingConfigurations()) expandedGood = null;
         live.listen(null,null);cancelLocation();locatedOnce=false;super.onStop();
     }
     void liveChanged(){
@@ -118,6 +128,7 @@ public class MainActivity extends Surface {
             switch(target){
                 case HOME:reset(HOME);schedule();return;
                 case WELCOME:
+                    goodTab=false;expandedGood=null;goodLimit=20;
                     savedLimit=20;locatedOnce=false;getIntent().removeExtra("editionId");
                     reset(WELCOME);return;
                 case CITY:reset(CITY);return;
@@ -135,6 +146,10 @@ public class MainActivity extends Surface {
         clock.removeCallbacks(tick);
         ZonedDateTime now=ZonedDateTime.now(zone());
         ZonedDateTime next=Edition.nextAt(now);
+        if (live.goods.enabled()) {
+            ZonedDateTime midnight=now.toLocalDate().plusDays(1).atStartOfDay(now.getZone());
+            if (midnight.isBefore(next)) next=midnight;
+        }
         long delay=Duration.between(now,next).toMillis();
         EditionThought shown=live.current;
         if(HOME.equals(page)&&shown!=null)delay=Math.min(delay,shown.expiresMs-now.toInstant().toEpochMilli());
@@ -189,6 +204,7 @@ public class MainActivity extends Surface {
         page=stack.get(stack.size()-1);
         if(LINE.equals(page))getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(!LINE.equals(page));
+        goodPanel=null;
         joinButton=sharedCount=joinHint=null;
         begin();
         if(!HOME.equals(page)&&!WELCOME.equals(page)){
@@ -403,6 +419,11 @@ public class MainActivity extends Surface {
         rise(quote,65);
         todayActions(shown,thought);
         if(recorded.toString().equals(live.pausedDate))label("You paused today.",14,MUTED,16);
+        if (shown==null || !shown.sensitive) {
+            goodPanel=column();
+            body.addView(goodPanel,-1,-2);
+            updateGoodThing();
+        }
         LinearLayout end=row(21);
         flex(end,type("Next edition at "+(s==1?"6 pm":"6 am"),14,MUTED,false));
         for(int n=1;n<=3;n+=2){
@@ -435,6 +456,69 @@ public class MainActivity extends Surface {
         historyIndex=Math.min(historyIndex,past.size()-1);
         history(panel,past,0);
     }
+    private void chooseGoodThing(boolean yes) {
+        expandedGood=null;
+        live.goods.choose(yes);
+        updateGoodThing();
+        schedule();
+    }
+
+    // Draw only this panel when the request completes. Preserve writing, scroll and Orbit.
+    private void updateGoodThing() {
+        if (goodPanel==null || !HOME.equals(page)) return;
+        goodPanel.removeAllViews();
+        if (City.restore(prefs)==null || shownWindow!=currentWindow()) return;
+        LinearLayout previous=body;
+        body=goodPanel;
+        try {
+            if (live.goods.offer()) {
+                divider(20);
+                label("Would you like one good thing from the world too?",20,INK,18);
+                label("Download a daily read written and checked with AI. Change this anytime in Settings.",14,MUTED,8);
+                LinearLayout answers=row(12);
+                flex(answers,pill("Yes",false,()->chooseGoodThing(true)));
+                answers.addView(new View(this),dp(10),1);
+                flex(answers,pill("No thanks",false,()->chooseGoodThing(false)));
+                return;
+            }
+            ZoneId clockZone=zone();
+            GoodThing item=live.goods.forDay(LocalDate.now(clockZone),clockZone.getId());
+            if (item==null) return;
+            boolean expanded=item.id.equals(expandedGood);
+            divider(16);
+            LinearLayout header=row(0);
+            header.setMinimumHeight(dp(58));
+            flex(header,type("One good thing today",16,INK,true));
+            header.addView(new Glyph(this,expanded?DOWN:RIGHT,INK,17),dp(22),dp(24));
+            androidx.core.view.ViewCompat.setStateDescription(header,expanded?"Expanded":"Collapsed");
+            click(header,()->{expandedGood=expanded?null:item.id;updateGoodThing();});
+            if (expanded) goodDetails(item,false);
+            divider(0);
+        } finally { body=previous; }
+    }
+
+    private void goodDetails(GoodThing item,boolean fromSaved) {
+        label(item.title,22,INK,6);
+        label(item.text,16,INK,10);
+        label(GoodThing.BYLINE,14,MUTED,14);
+        LinearLayout actions=row(0);
+        TextView source=type("Original source · "+item.source+" ↗",15,INK,true);
+        source.setMinHeight(dp(48));
+        source.setGravity(Gravity.CENTER_VERTICAL);
+        click(source,()->openSource(item.url));
+        flex(actions,source);
+        boolean saved=live.goods.saved(item);
+        Glyph mark=icon(actions,saved?"Remove saved good thing":"Save good thing",Glyph.SAVE,()->{
+            live.goods.toggle(item);
+            if (fromSaved) draw(0); else updateGoodThing();
+            toast(saved?"Removed from good things":"Saved on this phone");
+        });
+        if (saved) mark.p.setStyle(android.graphics.Paint.Style.FILL_AND_STROKE);
+        icon(actions,"Share good thing",Glyph.SHARE,()->ThoughtShare.openGoodThing(this,item,dark));
+        label(GoodThing.DISCLAIMER,13,MUTED,2);
+        body.addView(new View(this),-1,dp(12));
+    }
+
     boolean reportable(EditionThought shown){
         return shown!=null&&shown.expiresMs>System.currentTimeMillis();
     }
@@ -498,6 +582,7 @@ public class MainActivity extends Surface {
         Glyph mark=icon(row,item.saved?"Remove saved thought":"Save thought",Glyph.SAVE,()->{
             boolean save=!item.saved;
             pauses.store(item.bookmark(save));
+            if (save) live.goods.paused(item.edition,false);
             if(item.issued()){
                 if(!save)live.syncedSaves.remove(item.edition);
                 live.client.remember(item.edition,save?"save":"unsave");
@@ -650,6 +735,27 @@ public class MainActivity extends Surface {
         });
     }
     void savedThoughts(){
+        if (goodTab || live.goods.enabled() || live.goods.hasSaves()) {
+            LinearLayout tabs=row(18);
+            flex(tabs,pill("Thoughts",!goodTab,()->{goodTab=false;draw(0);}));
+            tabs.addView(new View(this),dp(10),1);
+            flex(tabs,pill("Good things",goodTab,()->{goodTab=true;draw(0);}));
+            if (goodTab) {
+                List<GoodThing> items=live.goods.savedItems();
+                if (items.isEmpty()) center("Good things you save will stay on this phone.",16,MUTED,32);
+                int count=0;
+                for (GoodThing item:items) {
+                    if (++count>goodLimit) {
+                        button("Show earlier saves",false,12,()->{goodLimit+=20;draw(0);});
+                        break;
+                    }
+                    divider(18);
+                    label(item.day,14,MUTED,18);
+                    goodDetails(item,true);
+                }
+                return;
+            }
+        }
         Map<String,PauseBook.Item> items=new TreeMap<>(Comparator.reverseOrder());
         List<PauseBook.Item> device=pauses.items();
         if(live.client.history.enabled()){
@@ -784,6 +890,7 @@ public class MainActivity extends Surface {
         return false;
     }
     void recordPause(PauseBook.Item item,boolean kept){
+        live.goods.paused(item.edition,!kept);
         live.pausedDate=item.edition.substring(0,10);
         if(item.issued())live.client.remember(item.edition,kept?"wrote":item.line.isEmpty()?"pause":"eraseLine");
     }
@@ -802,6 +909,7 @@ public class MainActivity extends Surface {
         artwork(1,144,true);
         option(CITY,prefs.getBoolean("automatic",false)?"Automatic":"Manual",()->open(CITY));
         option(SAVED,"",()->{
+            goodTab=false;
             open(SAVED);
             if(live.client.history.enabled())live.refreshBookmarks();
         });
@@ -822,6 +930,12 @@ public class MainActivity extends Surface {
         label("Your experience",23,INK,32);divider(16);
         option(CITY,prefs.getString("city",""),()->open(CITY));
         option(CUSTOM,"",()->open(CUSTOM));
+        option("One good thing",live.goods.enabled()?"On":"Off",()->{
+            chooseGoodThing(!live.goods.enabled());
+            draw(0);
+        });
+        label("Download one AI-written summary for Today when available. Saved copies stay on this phone.",14,MUTED,8);
+        divider(16);
         option(LOOK,prefs.contains("dark")?dark?"Dark":"Light":"System",()->open(LOOK));
         option(ALERTS,live.client.notifications()?"On":"Off",()->open(ALERTS));
         option(PRIVACY,"",()->open(PRIVACY));
@@ -853,8 +967,8 @@ public class MainActivity extends Surface {
         label("Optional. For up to a year, store edition and thought IDs, reactions, saves and whether you kept writing. Your words stay on this phone.",14,MUTED,12);
         divider(20);
         option("Delete device saves","",()->confirmRemoval("Delete device saves?",
-                "This permanently removes bookmarks and private writing on this phone. Synced bookmarks may still appear from your cloud history.",()->{
-                    pauses.clear();liveChanged();toast("Device saves deleted");
+                "This permanently removes bookmarks, saved good things and private writing on this phone. Synced bookmarks may still appear from your cloud history.",()->{
+                    pauses.clear();live.goods.clearSaved();liveChanged();toast("Device saves deleted");
                 }));
         label("Bookmarks and private writing stay on this phone until removed or signed out.",14,MUTED,10);
         divider(20);
@@ -924,6 +1038,7 @@ public class MainActivity extends Surface {
     void vote(EditionThought item,boolean yes,LinearLayout row){
         if(book.voted(item)||item.sensitive||live.needsRefresh(currentWindow()))return;
         book.vote(item,yes);
+        live.goods.paused(item.id,false);
         String action=yes?"heart":"minus";
         if(!item.thoughtId.isEmpty())live.client.remember(item.id,action);
         row.removeViews(0,2);

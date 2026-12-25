@@ -8,6 +8,16 @@ Supply the matching ignored `app/google-services.json` from Firebase. Use [Googl
 
 Use [debug App Check](https://firebase.google.com/docs/app-check/android/debug-provider) on an isolated debug install. Revoke temporary registrations after testing. For release use [Play Integrity](https://firebase.google.com/docs/app-check/android/play-integrity-provider) with the Play signing certificate, the matching Firebase registration and a Play-installed build. Keep configuration, signing files, tokens and device logs out of git.
 
+## Daily card and Play disclosure draft
+
+The review branch uses one optional public HTTPS GET to `https://statify.today/good-things.json` when Today is loaded after consent. It rechecks on foreground entry and at the selected city’s calendar midnight, independently of the 6 am and 6 pm thought schedule. No background reader, user-specific URL, authorization header, analytics event or reminder is added. Hosting receives normal connection metadata such as the IP address. The selected city, pause activity, bookmarks and writing are absent from this request.
+
+The UI waits for the file. Failure, redirects, non-JSON, invalid UTF-8, oversized content, malformed entries, duplicate keys, unsupported sources, a disabled switch or no entry for the city’s current date leave Today quiet. A failed request can retry on the next foreground visit. The remote switch takes effect on the next read, while switching off locally hides the panel immediately. No unsaved card survives a foreground session. Saved cards are private, offline copies. Signing out clears them. They do not enter cloud history.
+
+**Draft for the next Play submission.** Readers may choose a daily public download with a short summary written and checked with AI by Statify. NASA is the original source and has no responsibility for the summary’s accuracy. An explicit tap opens the source website. Bookmarks and the preference stay on the device. Sharing sends a picture only through the destination the reader chooses. Reconcile actual Hosting processing, retention and disclosures with the privacy policy and Play Data safety answers before release. No form was submitted in this change.
+
+Keep publication disabled during review. Before enabling, verify the deployed file with synthetic data, the [acceptance checks](testing.md#daily-card-checks), the approved library on the serving backend, required Play disclosures and a signed upgrade. To withdraw new content, set `enabled` to false in the website file, verify Hosting and check a fresh foreground request. Keep reader services and previously saved copies intact.
+
 ## Statify service addresses
 
 Call [setTimeout](https://firebase.google.com/docs/reference/android/com/google/firebase/functions/HttpsCallableReference) on each original Firebase URL reference. Functions 23.0.1 drops the URL if the timeout is applied by copying the reference. Presence has a ten-second limit. The other requests keep their two-minute limit. Check the [device regression](testing.md#statify-domain) on each SDK update.

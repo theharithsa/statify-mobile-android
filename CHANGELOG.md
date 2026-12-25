@@ -2,6 +2,12 @@
 
 The current template version and migration history are recorded in [docs/template-changelog.md](docs/template-changelog.md). Generated applications may use this root file for their own releases; keep template provenance separate.
 
+## Unreleased · [One good thing](https://github.com/theharithsa/statify-mobile-android/issues/32)
+
+After two days with a pause, choose whether to see one daily item. Change that choice in Settings. Save an item for offline reading or share its image with the original source and AI credit. Letting go keeps the rest of the visit quiet.
+
+The bundled library includes 50 additional reviewed Love and Emotions thoughts. The Android copy matches the approved file at backend revision `3adbe9d`. This review leaves the release version and notifications unchanged.
+
 ## Android 0.5.0 · build 11 for internal testing
 
 The reader retains the Firebase timeout fix from build 10. It also prevents repeated thoughts after travel and stale responses at the evening change. Back asks before discarding edits. A failed save leaves your words on screen. The city and sharing controls accommodate larger type.

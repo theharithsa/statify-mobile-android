@@ -1,3 +1,11 @@
+# One good thing · review branch · 25 December 2026
+
+[Issue #32](https://github.com/theharithsa/statify-mobile-android/issues/32) starts at `321dc8865d1439c0ef2142c2966e6be3c4c17290`. Reviewed project implementation, testing, documentation and handoff guidance. Updated the Android service skill and catalog. The [opt-in reader](../../docs/statify.md#one-good-thing) keeps its question, preference and saved summaries on the phone. The app reads only after consent. A disabled, unavailable or invalid batch shows no daily item. Reminders and cloud history stay separate. The approved 171-record thought asset matches backend revision `3adbe9d9a522fe2dc60b2ebc6fc0da9aa762b271` byte for byte in the project and unsigned AAB. Both rotation vectors come from the backend selector.
+
+Local offline checks produced the debug APK, test APK and unsigned minified AAB with mapping. All 34 JVM tests passed. Release lint found zero errors and seven existing warnings. OfflineRunner passed 68 tests on a fresh API 37 emulator in airplane mode, including strict parsing, omission on invalid input, offer suppression, opt-out during a pending response, source intent interception, offline reading, sharing and account cleanup. Synthetic screenshots are local review evidence only. The foundation suite passed 66 tests. No real account, Hosting response, installation from Play or service deployment was tested.
+
+Next verify the required PR checks, disabled Hosting file, city-local midnight, signed upgrade and [Play disclosure draft](../../docs/live-android.md#daily-card-and-play-disclosure-draft) before seeking release approval. Keep the public switch off during review. No version change, store submission, analytics or rollout belongs to this patch.
+
 # Android reader verification · 25 December 2026
 
 [Build 10](../../docs/live-android.md#internal-testing-snapshot) reached internal testing on 25 December. Reviewed the reader at `05c2f484ec8de81733022f5986c9bae790c9b4c7` with the main release at `908e584cfdd54d8d09390c438e667f08c8b2a6e0` for [PR #25](https://github.com/theharithsa/statify-mobile-android/pull/25). The app subtree stays identical to the reviewed reader, including the timeout fix. Updated release notes, installation steps, tests, service guidance, continuation and catalog.

@@ -82,6 +82,17 @@ class LiveClient {
     }
 
     boolean active() { return !uid().isEmpty() && uid().equals(prefs.getString("uid", "")); }
+    // No Firebase callable, location, profile, authorization or reader identifier.
+    Task<GoodThing> goodThing(java.time.LocalDate date) {
+        com.google.android.gms.tasks.TaskCompletionSource<GoodThing> answer =
+                new com.google.android.gms.tasks.TaskCompletionSource<>();
+        new Thread(() -> {
+            try { answer.setResult(GoodThing.read(GoodThing.download(),date)); }
+            catch (java.io.IOException | RuntimeException unavailable) { answer.setResult(null); }
+        }, "Statify daily card").start();
+        return answer.getTask();
+    }
+
     boolean notifications() { return active() && prefs.getBoolean("notifications", false); }
     boolean learning() { return active() && prefs.getBoolean("learning", false); }
     boolean sync() { return active() && prefs.getBoolean("sync", false); }

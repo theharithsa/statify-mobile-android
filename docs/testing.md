@@ -1,5 +1,13 @@
 # Foundation checks
 
+## Daily card checks
+
+Use a fresh disposable emulator and the unconfigured checkout. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest bundleRelease lintRelease`, then `./gradlew connectedDebugAndroidTest` with only that emulator connected. The repository’s OfflineRunner supplies synthetic JSON, intercepts original-source navigation and never opens a real account. For the additional local screenshot walkthrough, pass `-Pandroid.testInstrumentationRunnerArguments.captureGoods=true` to the connected task. The screenshots stay in the test installation.
+
+- `GoodThingTest` checks the exact fixed endpoint, plain text, strict calendar dates, field bounds and article URLs. `GoodThingFileTest` exercises the Android parser, duplicate entries, disabled files, missing days and malformed input.
+- Run `AppFlows` with airplane mode on. Check a declined or ignored offer, a successful opt-in, switching off with a request outstanding, private release, rotation, missing data, offline bookmarks, source navigation, attribution in each image format and sign-out deletion. No remote call should precede consent. Compare a fresh foreground check with a previously saved item.
+- Before rollout, independently check a real disabled Hosting response, then verify city-local midnight, original-source navigation, large type, TalkBack and the opt-out on a signed candidate. Keep the review build and Play verification separate.
+
 ## Android news and thought recovery
 
 Use the [Android prerequisites](../README.md#run-locally). Run the following on a clean checkout without Google services configuration.

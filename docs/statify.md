@@ -8,6 +8,14 @@ The [two editions](live-android.md#morning-and-evening) remain at 6 am and 6 pm 
 
 The city provides a clock. The [category choices](live-android.md#read-an-edition) guide the rotation. A warm unprompted thought is the default. The app no longer requests article details or sends learning events. The website and backend are separate releases.
 
+## One good thing
+
+This change is under review. After a pause on two different edition dates, Today asks once whether you want a daily read. A reaction, a thought bookmark, finishing private writing or successfully tapping **I’m here** counts. Opening the app alone never counts. **Let it go** keeps both the offer and the daily item out of view until you reopen the app.
+
+Choose **Yes** or **No thanks**. Change your mind in **Settings → One good thing**. Only after opting in does Today check for the shared file. The daily item starts closed below your thought. If there’s no valid item for today, nothing appears. Reminders stay about your thought.
+
+Tap **One good thing today** to read the summary. The original source opens in your browser only when you tap its link. Save a copy under **Profile → Saved thoughts → Good things** to read offline, even after switching daily items off. Remove a copy with its bookmark. **Delete device saves**, signing out and deleting your account clear device copies. The existing share editor includes the source, AI credit and accuracy disclaimer on the image.
+
 ## Android 0.2 design review archive
 
 The app opens with the C3 butterfly above a ripple. Its silhouette is shared by the launcher, splash, header and exported PNGs. Plus Jakarta Sans in two locally bundled weights keeps headings and article paragraphs distinct. Native pages use 24 dp margins, a pure black or white reading surface and outline controls. The current edition occupies at least one viewport. Its moving contours morph over 8.8 seconds. Scroll down to a grey archive with an open ribbon that moves over 10.5 seconds. Both graphics pause when hidden or unfocused. Respect the Android animation setting and the in-app artwork switch.

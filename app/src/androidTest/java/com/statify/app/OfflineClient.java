@@ -18,6 +18,13 @@ final class OfflineClient extends LiveClient {
     String reader = "offline-test";
     TaskCompletionSource<Map<String,Object>> pendingPresence;
     int editionRequests;
+    int goodRequests;
+    byte[] publicFile;
+    TaskCompletionSource<GoodThing> pendingGood;
+    @Override Task<GoodThing> goodThing(LocalDate date) {
+        goodRequests++;
+        return pendingGood != null ? pendingGood.getTask() : Tasks.forResult(GoodThing.read(publicFile,date));
+    }
     Integer count;
     Map<String,Object> report, registration;
     TaskCompletionSource<Map<String,Object>> pending;
