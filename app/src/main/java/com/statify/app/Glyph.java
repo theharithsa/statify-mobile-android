@@ -12,6 +12,7 @@ final class Glyph extends View {
     static final String USER="M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M15.5 9A3.5 3.5 0 1 1 8.5 9A3.5 3.5 0 1 1 15.5 9M5 19Q12 10 19 19";
     static final String SETTINGS="M3 7H8M14 7H21M3 17H12M18 17H21M14 7A3 3 0 1 1 8 7A3 3 0 1 1 14 7M18 17A3 3 0 1 1 12 17A3 3 0 1 1 18 17";
     static final String HEART="M12 21L4 13C-2 6 6 0 12 6C18 0 26 6 20 13Z";
+    static final String FLAG="M5 22V3H19L15 8L19 13H5";
     static final String LESS="M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M8 12H16";
     static final String SAVE="M5 21V5Q5 3 7 3H17Q19 3 19 5V21L12 16Z";
     static final String WRITE="M4 16L16 4Q18 2 20 4Q22 6 20 8L8 20L3 21ZM14 6L18 10";
@@ -23,8 +24,10 @@ final class Glyph extends View {
         p.setStrokeJoin(Paint.Join.ROUND);p.setStrokeCap(Paint.Cap.ROUND);
     }
     @Override protected void onDraw(Canvas c){
+        int checkpoint=c.save();
         float width=size*getResources().getDisplayMetrics().density;
         c.translate((getWidth()-width)/2,(getHeight()-width)/2);
         c.scale(width/24,width/24);c.drawPath(path,p);
+        c.restoreToCount(checkpoint);
     }
 }

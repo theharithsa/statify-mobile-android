@@ -42,11 +42,15 @@ public final class AgreementFlowTest {
         flow.screen.close();
         SharedPreferences.Editor reader = prefs.edit().putString("uid", "reader")
                 .putBoolean("usage", true).putBoolean("notifications", true)
-                .putInt(Agreement.VERSION_KEY, 0).putLong(Agreement.DATE_KEY, 1);
+                .putInt(Agreement.VERSION_KEY, 2).putLong(Agreement.DATE_KEY, 1);
         new City("london", "London", "GB", "Europe/London").write(reader);
         assertTrue(reader.commit());
         flow.screen = ActivityScenario.launch(MainActivity.class);
         flow.see("Before you begin");
+        flow.see(Agreement.COUNT);
+        flow.see(Agreement.LIMIT);
+        assertEquals(3, Agreement.VERSION);
+        assertFalse(flow.client.pausePresence(true,EditionThought.now(java.time.ZoneId.of("Europe/London"))).isSuccessful());
         flow.screen.onActivity(a -> {
             assertNull(flow.find(a.content, "Sign in with Google"));
             assertFalse(a.usage.answered());
@@ -123,7 +127,7 @@ public final class AgreementFlowTest {
         });
         if(capture)flow.shot("analytics");
         flow.tap("Yes, share");
-        flow.see("Helpful");
+        flow.see("Write");
         flow.screen.onActivity(a -> assertTrue(a.usage.enabled()));
         flow.tap("Settings");
         flow.see(Agreement.STOP);
@@ -144,10 +148,10 @@ public final class AgreementFlowTest {
         flow.tap("Agree and continue");
         flow.see("Help improve Statify?");
         flow.tap("No, thanks");
-        flow.see("Helpful");
+        flow.see("Write");
         flow.screen.close();
         flow.screen = ActivityScenario.launch(MainActivity.class);
-        flow.see("Helpful");
+        flow.see("Write");
         flow.screen.onActivity(a -> assertFalse(a.usage.enabled()));
         assertTrue(Agreement.current(prefs));
     }
@@ -205,7 +209,7 @@ public final class AgreementFlowTest {
         flow.client.reader = "reader";
         flow.tap("Sign in with Google");
         flow.tap("No, thanks");
-        flow.see("Helpful");
+        flow.see("Write");
         assertTrue(flow.client.active());
         assertEquals("kept locally", prefs.getString("private.fixture", ""));
         assertEquals(accepted, prefs.getLong(Agreement.DATE_KEY, 0));

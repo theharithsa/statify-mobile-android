@@ -100,7 +100,7 @@ public class ReaderWindowTest {
         try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(MainActivity.class)){
             AppFlows flow=new AppFlows();
             flow.screen=screen;
-            flow.see("Helpful");
+            flow.see("Write");
             screen.onActivity(a->{
                 a.open(MainActivity.OPTIONS);
                 a.onNewIntent(new Intent().putExtra("editionId",Edition.id(current-2)));

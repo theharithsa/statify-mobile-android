@@ -1,0 +1,202 @@
+package com.statify.app;
+
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.*;
+import androidx.core.view.ViewCompat;
+import java.time.LocalDate;
+
+/** The same edition stays bound to its words while either reading page is open. */
+final class HomeEdition {
+    private final MainActivity a;
+    private final long window;
+    private final EditionThought shown;
+    private final String thought,id;
+    private final boolean evening;
+    private final LocalDate day;
+    private final int gold;
+    private final int accent;
+    private final int slot;
+
+    HomeEdition(MainActivity host, EditionThought edition) {
+        a=host;
+        window=a.shownWindow;
+        shown=edition;
+        day=Visits.date(window);
+        slot=Math.floorMod(window,4);
+        evening=slot==3;
+        thought=shown==null ? ThoughtLibrary.forWindow(a,window,a.live.client) : shown.thought;
+        id=shown==null?VisibleThought.id(a.prefs,window):shown.thoughtId;
+        gold=a.dark?0xffffcf6b:0xffd2930f;
+        accent=a.dark?0xffffcf6b:0xff7c540c;
+    }
+
+    static void sky(MainActivity a) {
+        a.PAPER=a.dark?0xff070707:0xfffffefb;
+        a.INK=a.dark?0xfffdfaf4:0xff1c1a17;
+        a.MUTED=a.dark?0xffb9b4aa:0xff6a645a;
+        a.SOFT=a.dark?0xff38342d:0xffddd5c5;
+        a.content.setBackgroundColor(a.PAPER);
+        a.scroll.setBackgroundColor(0);
+        a.stage.setBackgroundColor(a.PAPER);
+        int[] colors=a.dark?new int[]{0x66e9a93a,0x1ae9a93a,0x00e9a93a}:
+                new int[]{0x42f0ba52,0x12f0ba52,0x00f0ba52};
+        View glow=new View(a) {
+            final Paint light=new Paint();
+            @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
+                light.setShader(new RadialGradient(w/2f,a.dp(170),a.dp(320),colors,
+                        new float[]{0,.58f,1}, Shader.TileMode.CLAMP));
+            }
+            @Override protected void onDraw(Canvas c){c.drawPaint(light);}
+        };
+        glow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        a.content.addView(glow,0,new FrameLayout.LayoutParams(-1,a.dp(490)));
+    }
+
+    void draw() {
+        int days=Visits.count(a.prefs);
+        int scaleCost=(int)(120*Math.max(0,a.getResources().getConfiguration().fontScale-1));
+        int hero=Math.max(120,Math.min(262,a.height()-556-scaleCost));
+        Orbit orbit=a.todayArt=a.artwork(slot,hero,false);
+        boolean first=day.equals(a.live.drawVisit);
+        orbit.useButterfly(a.dark,days,first);
+        if(first)androidx.core.view.OneShotPreDrawListener.add(orbit,()->{
+            if(a.todayArt==orbit && day.equals(a.live.drawVisit))a.live.drawVisit=null;
+        });
+        LinearLayout visit=a.row(4);
+        View line=new View(a);line.setBackground(a.capsule(gold,0));
+        visit.addView(line,a.dp(18),a.dp(3));
+        TextView count=a.type("  "+days+(days==1?" day here.":" days here."),14,a.INK,true);
+        visit.addView(count);
+        a.flex(visit,a.type(" Today’s line is gold.",14,a.MUTED,false));
+        TextView quote=a.label(thought,thought.codePointCount(0,thought.length())>92?28:33,a.INK,15);
+        ViewCompat.setAccessibilityHeading(quote,true);
+        if(android.os.Build.VERSION.SDK_INT>=29)quote.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
+        a.rise(quote,65);
+        String[] reflection=shown!=null&&shown.sensitive?null:Reflection.find(a,thought);
+        if(reflection!=null) {
+            a.bindReflection(quote,orbit,reflection);
+            LinearLayout hint=a.row(0);
+            hint.setMinimumHeight(a.dp(48));
+            hint.addView(a.type("Stay with this thought",16,accent,true));
+            View dash=new View(a);dash.setBackground(a.capsule(accent,0));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(a.dp(30),a.dp(2));
+            lp.leftMargin=a.dp(12);hint.addView(dash,lp);
+            a.click(hint,quote::performClick);
+            if(a.motion()){
+                dash.setPivotX(0);
+                dash.setScaleX(.25f);
+                dash.animate().scaleX(1f).setDuration(1530).setInterpolator(Surface.EASE);
+            }
+        } else a.body.addView(new View(a),-1,a.dp(48));
+        a.sharedCount=a.center("",14,a.MUTED,0);
+        a.sharedCount.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        a.updatePresence();
+        a.space();
+        a.body.addView(new Horizon(a,a.dark,a.zone(),a.motion()),-1,a.dp(64));
+        TextView next=a.label("Next edition at "+(evening?"6 am":"6 pm"),13,a.MUTED,0);
+        next.setGravity(Gravity.END);
+        a.goodPanel=a.column();
+        a.goodPanel.setPadding(a.dp(14),a.dp(9),a.dp(14),a.dp(8));
+        a.body.addView(a.goodPanel,-1,-2);
+        doors();
+    }
+
+    boolean current(){
+        if(!a.live.client.active()||window!=a.currentWindow()||a.live.needsRefresh(window))return false;
+        String visible=VisibleThought.id(a.prefs,window);
+        if(!java.util.Objects.equals(id,visible)||id!=null&&OnlineLibrary.hidden("thought",id))return false;
+        if(shown==null)return id==null||VisibleThought.local(a.prefs,window);
+        EditionThought actual=a.live.current;
+        return !VisibleThought.local(a.prefs,window)&&shown.matches(City.restore(a.prefs))
+                &&shown.expiresMs>System.currentTimeMillis()
+                &&(actual==null||actual.thoughtId.equals(id)&&actual.sensitive==shown.sensitive&&actual.thought.equals(thought));
+    }
+    private boolean active(){
+        return a.reading==null&&!a.live.busy&&MainActivity.HOME.equals(a.page)&&current();
+    }
+
+    private LinearLayout door(String art, String title, String caption, Runnable tap){
+        LinearLayout side=a.column();
+        side.setMinimumHeight(a.dp(48));
+        side.setPadding(a.dp(12),0,a.dp(7),a.dp(5));
+        side.addView(new WisdomArt(a,art,true),a.dp(90),a.dp(74));
+        TextView heading=a.type(title,17,a.INK,true);
+        heading.setPadding(0,a.dp(6),0,a.dp(3));side.addView(heading);
+        side.addView(a.type(caption,13,a.MUTED,false));
+        a.click(side,tap);
+        return side;
+    }
+
+    // Only the two doors change when a public news download finishes.
+    void doors(){
+        if (a.goodPanel==null || !MainActivity.HOME.equals(a.page) || a.reading!=null || window!=a.shownWindow) return;
+        a.goodPanel.removeAllViews();
+        if(window!=a.currentWindow()||City.restore(a.prefs)==null)return;
+        LinearLayout pair=new LinearLayout(a);
+        pair.setBaselineAligned(false);
+        a.goodPanel.addView(pair,-1,-2);
+        if((shown==null || !shown.sensitive)&&a.live.goods.visible()){
+            LocalDate date=a.live.client.cardDate(day);
+            DailyCard.Wisdom book=evening?DailyCard.library(a).evening(date):null;
+            GoodThing story=evening?null:a.live.goods.forDay(date,a.zone().getId());
+            if(book!=null||story!=null){
+                LinearLayout left=door(evening?book.art:WisdomArt.storyKey(story),
+                        evening?"One wise line":"One good thing",evening?book.origin():"Today’s story",()->{
+                    if(!active()||!a.live.goods.visible())return;
+                    View anchor=pair.getChildAt(0);
+                    if(evening){
+                        if(OnlineLibrary.hidden("wisdom",book.id))return;
+                        a.reading=new ReadingLayer(a,anchor,"Wisdom");
+                        a.reading.wisdom(book);
+                        a.usage.record(Usage.Action.WISDOM);
+                    }else{
+                        if(OnlineLibrary.hidden("news",story.id))return;
+                        a.reading=new ReadingLayer(a,anchor,"Good thing");
+                        a.reading.story(story);
+                        a.usage.record(Usage.Action.GOOD_NEWS);
+                    }
+                });
+                pair.addView(left,new LinearLayout.LayoutParams(0,-1,1));
+                View split=new View(a);split.setBackgroundColor(a.SOFT);
+                pair.addView(split,a.dp(1),-1);
+            }
+        }
+        PauseBook.Item current=item();
+        LinearLayout write=door("write","Write", !current.line.isEmpty()?"Edit writing":
+                day.toString().equals(a.live.pausedDate)?"You paused today.":"Keep it, or let it go",()->{
+            if(active())a.startWriting(item());
+        });
+        pair.addView(write,new LinearLayout.LayoutParams(0,-1,1));
+    }
+
+    PauseBook.Item item(){
+        String edition=Edition.id(window);
+        PauseBook.Item local=shown==null?a.pauses.offline(edition,VisibleThought.id(a.prefs,window),thought,a)
+                :a.pauses.item(edition,shown.thoughtId,thought);
+        return a.live.client.history.enabled()&&local.thoughtId.equals(a.live.syncedSaves.get(edition))
+                ?local.bookmark(true):local;
+    }
+
+    void actions(LinearLayout actions){
+        if(!current())return;
+        if(a.reportable(shown)&&!shown.sensitive){
+            if(!a.book.voted(shown)){
+                a.icon(actions,"Helpful",Glyph.HEART,()->{if(current())a.vote(shown,true,actions);});
+                a.icon(actions,"Less like this",Glyph.LESS,()->{if(current())a.vote(shown,false,actions);});
+            }else a.savedVote(actions);
+        }
+        a.flex(actions,new View(a));
+        a.saveControl(actions,item(),this);
+        if(shown==null||!shown.sensitive)a.icon(actions,"Share thought",Glyph.SHARE,()->{
+            if(!current()){a.reset(MainActivity.HOME);return;}
+            ThoughtShare.open(a,thought,slot,a.dark);
+        });
+        if(id!=null&&!OnlineLibrary.hidden("thought",id))a.icon(actions,"Report this thought",Glyph.FLAG,
+                ()->{if(current())a.reportReading("thought",id,thought);});
+    }
+}

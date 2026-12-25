@@ -16,6 +16,7 @@ final class PinnedNavigation extends FrameLayout {
     private final float reduction;
     private final Rect visible = new Rect();
     private int offset;
+    private final boolean blendSky;
 
     PinnedNavigation(Surface screen, LinearLayout controls, View heading, boolean brand) {
         super(screen);
@@ -26,6 +27,7 @@ final class PinnedNavigation extends FrameLayout {
         titleTravel = screen.dp(44);
         reduction = brand ? .25f : .18f;
         boolean animate = screen.motion();
+        blendSky=brand;
         setBackgroundColor(screen.PAPER);
         addView(controls, -1, compact);
         separator = new View(screen);
@@ -58,10 +60,11 @@ final class PinnedNavigation extends FrameLayout {
         controls.setTranslationY((extra - offset) / 2f);
         separator.setTranslationY(-offset);
         separator.setAlpha((float) offset / extra);
+        if(blendSky)getBackground().setAlpha(255*offset/extra);
         // Drive type directly from scroll position. There is no animation
         // queue to catch up after a fling, a reversal or a restored offset.
         float progress = Math.min(1f, Math.max(0, y) / (float) titleTravel);
-        float scale = 1f - reduction * (animate ? progress * (2f - progress) : 1f);
+        float scale = 1f - reduction * (animate ? progress * (2f - progress) : progress);
         heading.setScaleX(scale);
         heading.setScaleY(scale);
     }

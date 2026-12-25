@@ -1,5 +1,15 @@
 # Foundation checks
 
+## Build 14 home checks
+
+Use a disposable, unconfigured Android image and the offline runner. Keep the demo data separate from real accounts. [Issue #44](https://github.com/theharithsa/statify-mobile-android/issues/44) records the evidence.
+
+- Exercise days 1, 34, 35 and 68, a gap, the second visit and both sides of a city-local edition boundary. Check the butterfly, horizon, whole door targets and a 320 dp layout at enlarged text size. Test with and without motion.
+- In both themes open and reverse a reading. Verify a source URL, the matching illustration, offline bookmarks, focus return, support and history. A missing or withdrawn reflection leaves the thought unlinked. Save and write from the same reading, then check both on return. A delayed sensitivity change must remove stale controls.
+- Start with agreement 2 and a saved account. Declining, opening a reminder and a direct request cannot join. Accept version 3, refuse analytics, keep cloud history off and verify a single authenticated join. Exercise rotation, a pending download, a failed request, another city and totals of two, three and seven. Use the service emulator to test cross-device contention, deletion and expiry.
+- Check the 59 packaged pairs and the old cache upgrade. Interrupt a correction check, reopen, then deliver the old callback. The visible edition must remain usable.
+- Verify screen and crash replay stay disabled. Static render tests of public synthetic content cannot establish replay masking on a phone.
+
 ## Build 13 reader checks
 
 [Android 0.6.1 (13)](https://github.com/theharithsa/statify-mobile-android/issues/42) combines the earlier reader with local days (Change 8) and online readings and reporting (Change 9). The earlier review results below describe predecessor components. Record fresh results for this candidate separately.
@@ -78,7 +88,7 @@ Use a test note in an older debug build, update in place, then open and edit the
 - In `AppFlows`, check blank input, Keep it, Let it go, Back, rotation, sign-out, grant rotation, history opt-out and an offline request that finishes after the writing page opens. Check that text never appears in an intent, share card, network body, saved instance, device backup or notification. Test delayed callbacks with motion both enabled and disabled.
 - Verify the same locally displayed thought after a late response, app recreation and a cold launch. Reject a duplicate reminder and a mismatched reaction, report or cloud save. Keep the local copy when a reminder and fetch race. Allow a new thought after city changes, restricted-category withdrawal and an edition boundary.
 - Run `ReaderRestartTest` in three separate instrumentation invocations with `-e reader a`, `-e reader b` and `-e reader a`. Force-stop the isolated app between invocations. On a disposable device with notification permission, verify a posted notification is removed too. The test checks for stale account preferences and cached share images before signing in.
-- Confirm counts below three are hidden, a failed join can be retried, opening the page never joins and cloud history can remain disabled. Repeat on the backend emulator with two simultaneous joins for one account. Exercise the 51st registration and recovery after a place opens.
+- Confirm that the edition total stays hidden below three and a failed join can retry on a later open. Verify cloud history can remain disabled. Test two simultaneous joins for one account. Exercise the 51st registration and recovery after a place opens.
 - Check [city-local boundaries](live-android.md#morning-and-evening), a neutral lock-screen alert and correct thought selection on opening for ordinary, Gentle and unknown IDs. Confirm real lock-screen and scheduled delivery separately.
 
 ## Native reader and navigation

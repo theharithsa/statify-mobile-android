@@ -1,5 +1,14 @@
 # Changelog
 
+## Android 0.7.0 · build 14 testing candidate · 25 December 2026
+
+[Build 14 verification](https://github.com/theharithsa/statify-mobile-android/issues/44) · [Upgrade plan](docs/release-plan.md#build-14-rollout)
+
+- The butterfly adds a line for each day you open Statify. A missed day never takes a line away. A sun or moon follows the current edition.
+- Open **One good thing** in the morning or **One wise line** in the evening. The page keeps the source, bookmark, sharing and reporting together. Write stays within reach on Today.
+- **Stay with this thought** appears only for a reviewed reflection. [Library 3](https://statify.today/library.json) includes 53 additions and all six earlier reflections, available offline.
+- After [agreement version 3](https://statify.today/docs/privacy.html), opening the app online counts a signed-in account once per dated edition. The manual button is gone. Optional analytics and cloud history stay separate. Screen recording stays off.
+
 ## Android 0.6.1 · build 13 testing candidate · 25 December 2026
 
 [Build 13 release record](https://github.com/theharithsa/statify-mobile-android/issues/42) · [Upgrade and recovery plan](docs/release-plan.md#build-13-rollout)

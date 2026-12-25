@@ -4,6 +4,12 @@ A thought each morning and evening. A private space to write, and a way to say y
 
 [Statify website and guides](https://statify.today/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Logo files](output/brand) · [Project board](https://github.com/users/theharithsa/projects/10)
 
+## Android 0.7.0 · build 14 testing candidate
+
+The [new home](docs/statify.md#home-and-readings--build-14) has a growing butterfly and a horizon that follows your city’s day. **Stay with this thought** opens a longer reflection where available. All 59 approved reflections travel with the app. Use **One good thing** for a morning story or **One wise line** in the evening. Save, share, report and read the source on the page itself.
+
+Check [testing availability](https://github.com/theharithsa/statify-mobile-android/issues/44) before updating. [Policy version 3](https://statify.today/docs/privacy.html) explains why opening Statify counts your account once per edition. You can still decline usage analytics. Screen recording stays off.
+
 ## Android 0.6.1 · build 13 testing candidate
 
 Check [build 13 availability](https://github.com/theharithsa/statify-mobile-android/issues/42) before updating through Google Play. Keep Statify installed and stay signed in to preserve private writing. You’ll see the updated [policy notes](https://statify.today/docs/privacy.html) before signing in. You can read, write and report a mistake with analytics off.
@@ -28,8 +34,8 @@ Google Play uses `com.theharithsa.statify`. For an upload candidate, follow the 
 2. Allow foreground approximate location to find your city, or choose a city by name. You can change it when you travel.
 3. Choose thought categories and a style, or tap **Skip for now**. Turn on reminders only if you want them. A full beta displays a message and lets you retry another day.
 4. **Today** shows one reviewed thought at 6 am and 6 pm by your selected city’s clock. The previous evening continues until 6 am. An [offline thought](docs/live-android.md#offline-reading) stays in place when you reconnect. You can read, bookmark or share it on this phone.
-5. Tap **Write privately**. **Keep it** saves paragraphs on this phone. **Let it go** fades the words away. Either choice counts as a pause. Find saved writing under **Profile → Saved thoughts**. Signing out erases the device copies.
-6. **I’m here** optionally adds one to the count for this edition. The app shows a number only once three people have joined. **Talk to someone** stays available on Today, the writing page and Profile.
+5. Tap **Write**. **Keep it** saves paragraphs on this phone. **Let it go** fades the words away. Either choice counts as a pause. Find saved writing under **Profile → Saved thoughts**. Signing out erases the device copies.
+6. Opening online after signing in and accepting version 3 counts your account once per edition. Only totals of three or more are visible. **Talk to someone** stays available on Today, the writing page and Profile.
 7. [Cloud history](docs/live-android.md#bookmarks-lines-and-cloud-history) starts off. A pause can sync for an issued thought. Only **Keep it** marks writing as kept. Your words stay on your device.
 
 See [setup, attribution and verification](docs/live-android.md). The PDF and walkthrough above show the earlier design prototype. The public website has its own sample content.

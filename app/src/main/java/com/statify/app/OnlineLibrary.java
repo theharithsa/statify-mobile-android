@@ -15,6 +15,7 @@ import org.json.*;
 
 /** A public, immutable edition of the reader. Publication and temporary holds have independent clocks. */
 final class OnlineLibrary {
+    static final int BUNDLED_VERSION=3;
     static final int MAX_BYTES=1048576;
     private static final ExecutorService worker=Executors.newSingleThreadExecutor();
     private static volatile OnlineLibrary live;
@@ -96,7 +97,7 @@ final class OnlineLibrary {
         if(!"https".equals(link.getScheme())||link.getHost()==null||link.getUserInfo()!=null||link.getPort()!=-1)
             throw new JSONException("Invalid attribution");
     }
-    static int version(){return live==null?1:live.version;}
+    static int version(){return live==null?BUNDLED_VERSION:live.version;}
     static JSONObject data(){return live==null?null:live.data;}
     static boolean hidden(String kind,String id) {
         String key=kind+":"+id;
@@ -128,7 +129,8 @@ final class OnlineLibrary {
         try{
             String json=p.getString("copy",null);
             if(json!=null)disk=new OnlineLibrary(json,null);
-            tag=p.getString("etag",null);
+            if(disk!=null&&disk.version<BUNDLED_VERSION)disk=null;
+            tag=disk==null?null:p.getString("etag",null);
         }catch(JSONException|RuntimeException invalid){disk=null;tag=null;}
         use(disk,p.getStringSet("holds",Collections.emptySet()));
     }
@@ -166,6 +168,7 @@ final class OnlineLibrary {
             if(conn.getResponseCode()!=200)return;
             String json=read(conn);
             OnlineLibrary next=new OnlineLibrary(json,disk);
+            if(next.version<BUNDLED_VERSION)return;
             String nextTag=conn.getHeaderField("ETag");
             if(store(app).edit().putString("copy",json).putString("etag",nextTag).commit()){
                 synchronized(OnlineLibrary.class){disk=next;tag=nextTag;}

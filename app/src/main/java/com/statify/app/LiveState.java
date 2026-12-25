@@ -27,11 +27,16 @@ public final class LiveState extends ViewModel {
     EditionThought current;
     private long presenceWindow = -1;
     private int presenceRequest;
+    private String presenceCity;
     boolean joining, joined, joinFailed;
     Integer count;
     String reportTarget,reportKind,reportTitle;
     int reportVersion;
     long backgroundAt=-1;
+    java.time.LocalDate drawVisit;
+    void visit(long window){
+        if(Visits.record(prefs,window))drawVisit=Visits.date(window);
+    }
     void libraryChanged(){
         if(!busy){clear();goods.reset();}
     }
@@ -90,10 +95,6 @@ public final class LiveState extends ViewModel {
         generation++;
         requested = -1;
         current = null;
-        presenceWindow = -1;
-        presenceRequest++;
-        joined = joining = joinFailed = false;
-        count = null;
         lastCheck = 0;
         chooseReport(null);
         loading = waiting = failed = false;
@@ -257,7 +258,7 @@ public final class LiveState extends ViewModel {
             }
             clear();
             restore();
-            if (moved) message = "Your editions now follow " + chosen.display() + ". Tap the city to change it.";
+            if (moved) message = "Your editions now follow " + chosen.display() + ". To change it, open Your city in Settings.";
             finish(Destination.HOME);
         });
     }
@@ -335,7 +336,16 @@ public final class LiveState extends ViewModel {
                 });
     }
 
+    private void clearPresence() {
+        presenceWindow = -1;
+        presenceCity = null;
+        presenceRequest++;
+        joined = joining = joinFailed = false;
+        count = null;
+    }
+
     private void finishExit(String notice) {
+        clearPresence();
         clear();
         syncedSaves.clear();
         listFailed = false;
@@ -382,7 +392,6 @@ public final class LiveState extends ViewModel {
         if (VisibleThought.local(prefs,window)) {
             prefs.edit().remove(EditionThought.CACHE + window).apply();
             current = null;
-            presence(window, false);
             return null;
         }
         loading = true;
@@ -438,7 +447,6 @@ public final class LiveState extends ViewModel {
             }
             changed();
         });
-        if (presenceWindow != window || !joining) presence(window, false);
         return current;
     }
 
@@ -448,39 +456,38 @@ public final class LiveState extends ViewModel {
         return n >= 3 && n <= Integer.MAX_VALUE && Math.rint(n) == n ? (int)n : null;
     }
 
-    void presence(long window, boolean join) {
-        if (!client.active() || busy || (join && (joining || joined))) return;
-        if (presenceWindow != window) {
+    // The service uses an expiring account marker to deduplicate different devices.
+    // A failed foreground attempt may retry on the next open. There is no offline queue.
+    void countOpening(long window,boolean returning) {
+        if (!Agreement.current(prefs) || !client.active() || busy || !usage.answered()) return;
+        City origin = City.restore(prefs);
+        if (!sameWindow(origin,window)) return;
+        if (presenceWindow != window || !origin.id.equals(presenceCity)) {
+            clearPresence();
             presenceWindow = window;
-            joined = joining = joinFailed = false;
-            count = null;
+            presenceCity = origin.id;
         }
+        if (joining || joined || (joinFailed && !returning)) return;
         int request = ++presenceRequest;
         String owner = client.uid();
-        joining = join;
+        joining = true;
         joinFailed = false;
-        City origin = City.restore(prefs);
-        client.pausePresence(join,window).addOnCompleteListener(task -> {
+        client.pausePresence(true,window).addOnCompleteListener(task -> {
             if (request != presenceRequest || !client.active() || !owner.equals(client.uid())) return;
-            if (!sameWindow(origin,window)) {
-                joining = joined = false;
+            joining = false;
+            if (!sameWindow(origin,window) || !Agreement.current(prefs)) {
+                joined = false;
                 count = null;
-                changed();
+                if (presenceListener != null) presenceListener.run();
                 return;
             }
-            joining = false;
             Map<String,Object> result = task.isSuccessful() ? task.getResult() : null;
             count = visibleCount(result == null ? null : result.get("count"));
-            boolean accepted = result != null && result.containsKey("count") &&
-                    (org.json.JSONObject.NULL.equals(result.get("count")) || count != null);
-            if (join) {
-                joined = accepted;
-                joinFailed = !accepted;
-                if (accepted) goods.paused(Edition.id(window),false);
-            }
+            joined = result != null && result.containsKey("count") &&
+                    (result.get("count")==null || org.json.JSONObject.NULL.equals(result.get("count")) || count != null);
+            joinFailed = !joined;
             if (presenceListener != null) presenceListener.run();
         });
-        if (join && presenceListener != null) presenceListener.run();
     }
 
     void chooseReport(EditionThought target) {
