@@ -1,3 +1,11 @@
+# Morning and evening readings · 25 December 2026
+
+[Issue #35](https://github.com/theharithsa/statify-mobile-android/issues/35). One closed Daily card follows the edition. Seven morning summaries and eleven sourced evening lines are packaged for review. Nine traditions take turns. The opening follows the card’s bounds, then reveals each stroke, source and paragraph. The new butterfly uses the existing visibility-aware animation clock.
+
+Seven focused API 37 tests passed in airplane mode, including three cycles of tradition rotation, all seven mornings, opt-out during download, no-file cases, release suppression, saved stories, source intents and sign-out. An additional on-device walkthrough exercised the native reflection, Back and evening opening. The offline source check matched 11 passages and rejected 64 mutations.
+
+Before release, verify the signed upgrade, content judgement, publishers, screen reader, frame pacing and two unassisted readers. The test package does not activate the public feed. Its emergency withdrawal needs a new build. Keep automation and deployment separate.
+
 # Open a reflection · 25 December 2026
 
 [Issue #34](https://github.com/theharithsa/statify-mobile-android/issues/34). Tap a thought with a reviewed companion to read it offline. The butterfly and the same line of type travel together. Back reverses the transition. Write about it opens the private editor. Let it go clears the editor immediately and the remaining letters drift away. Only life-004 has a checked reflection. A missing companion or a sensitive edition stays still.

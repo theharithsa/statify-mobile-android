@@ -13,3 +13,7 @@ Statify issue #2 tracks Project 10. Verified public link, views, fields and issu
 ## Ownership check for #21
 
 Applied App Launchpad candidate f074435 to the service check and Git fixtures. Local Python 3.12 checks passed with encoding warnings treated as errors. Android retains its existing foundation and five platform checks. Read back CI on the current PR before merging. Existing app builds and deployment targets are unchanged.
+
+## January reader checks · 25 December 2026
+
+Issue #35 adds two editorial tests through standard unittest discovery. The new verifier matched eleven entries and detected all 64 mutations. All 68 repository tests passed locally. The entrypoint contract caught an extra shell invocation during development. The verifier now runs inside the discovered suite on each platform. Check the Windows jobs for encoding issues and compare any future fixture edits with their named sources.

@@ -23,10 +23,12 @@ final class ReadingLayer {
     private final ArrayList<View> appearing=new ArrayList<>();
     private ValueAnimator clock;
     private float time,returnFrom;
+    private int closeMs=1050;
     private int returnScroll;
     private float flight(float ms,int duration){
         if(!closing || returnFrom==0)return ease(ms,0,duration);
-        return ease(returnFrom,0,duration)*Surface.EASE.getInterpolation(ms/returnFrom);
+        float t=ms/returnFrom;
+        return ease(returnFrom,0,duration)*t*t*(3-2*t);
     }
     private boolean closing,disposed;
     private Runnable restore=()->{};
@@ -71,7 +73,7 @@ final class ReadingLayer {
         return label;
     }
     void credit(String title){
-        paragraph("Written and checked with AI",14,host.MUTED,false);
+        paragraph(title.startsWith("Reflection ·")?"Written and checked with AI":"Explanation written and checked with AI",14,host.MUTED,false);
         TextView report=paragraph("Report a mistake",15,host.INK,true);
         report.setMinHeight(host.dp(48));
         report.setPadding(host.dp(24),0,host.dp(24),0);
@@ -168,6 +170,50 @@ final class ReadingLayer {
         });
     }
 
+    void wisdom(DailyCard.Wisdom book){
+        closeMs=850;
+        Rect startBounds=new Rect();
+        int[] screen=new int[2];
+        host.content.getLocationOnScreen(screen);
+        if(anchor.getGlobalVisibleRect(startBounds))startBounds.offset(-screen[0],-screen[1]);
+        else startBounds.set(0,host.content.getHeight()-1,host.content.getWidth(),host.content.getHeight());
+        panel.setBackgroundColor(host.dark?0xff0b0a08:0xfffffdf9);
+        close.setBackground(host.capsule(host.GRAY,0));
+        WisdomArt art=new WisdomArt(host,book.art,false);
+        page.setPadding(0,host.dp(24),0,host.dp(42));
+        page.addView(art,-1,host.dp(Math.min(258,Math.max(165,host.height()/3))));
+        paragraph(book.origin()+" · "+book.reference,15,host.dark?0xffefc683:0xff765018,true);
+        TextView line=paragraph(book.line,25,host.INK,true);
+        ViewCompat.setAccessibilityHeading(line,true);
+        TextView link=paragraph(book.translator+" ↗",15,host.MUTED,false);
+        link.setMinHeight(host.dp(48));
+        host.click(link,()->host.openSource(book.url));
+        for(String part:book.explanation.split("\n\n")){
+            boolean question=part.endsWith("?");
+            paragraph(part,17,question?(host.dark?0xffefc683:0xff765018):host.INK,question);
+        }
+        paragraph("Statify’s reading of this passage.",14,host.MUTED,false);
+        credit(book.name+" · "+book.reference);
+        host.todayArt.setFrozen(true);
+        restore=()->{art.rest(false);host.todayArt.setFrozen(!host.motion());};
+        panel.setClipToOutline(true);
+        panel.setOutlineProvider(new ViewOutlineProvider(){
+            @Override public void getOutline(View v, Outline out){
+                float left=1-flight(time,950);
+                out.setRoundRect(Math.round(startBounds.left*left),Math.round(startBounds.top*left),
+                    Math.round(v.getWidth()+(startBounds.right-v.getWidth())*left),
+                    Math.round(v.getHeight()+(startBounds.bottom-v.getHeight())*left),host.dp(28)*left);
+            }
+        });
+        start(Math.max(WisdomArt.DURATION_MS,930+170*(appearing.size()-1)+1100),ms->{
+            panel.invalidateOutline();
+            close.setAlpha(flight(ms,950));
+            art.seek((long)ms);
+            art.rest(!closing&&ms>=WisdomArt.DURATION_MS);
+            reveal(ms,930);
+        });
+    }
+
     private float ease(float ms,int delay,int duration){
         return Surface.EASE.getInterpolation(Math.max(0,Math.min(1,(ms-delay)/duration)));
     }
@@ -212,7 +258,7 @@ final class ReadingLayer {
         if(closing||disposed)return;
         closing=true;
         returnFrom=time;returnScroll=scroll.getScrollY();
-        animate(0,Math.min((long)time,1050));
+        animate(0,Math.min((long)time,closeMs));
     }
     void dispose(){
         if(disposed)return;

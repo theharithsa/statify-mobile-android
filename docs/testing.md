@@ -1,5 +1,11 @@
 # Foundation checks
 
+## Morning and evening readings · review candidate
+
+Seven focused API 37 tests passed in airplane mode, including three cycles of tradition rotation, all seven mornings, opt-out during download, no-file cases, release suppression, saved stories, source intents and sign-out. An additional on-device walkthrough exercised the native reflection, Back and evening opening. The offline source check matched 11 passages and rejected 64 mutations.
+
+Before release, verify the signed upgrade, content judgement, publishers, screen reader, frame pacing and two unassisted readers. The test package does not activate the public feed. Its emergency withdrawal needs a new build. Keep automation and deployment separate.
+
 ## Open a reflection · review candidate
 
 On an isolated API 37 emulator in airplane mode, three focused AppFlows tests passed. They cover an exact evening match, reuse of the same view, Back during the animation, the writing link, reduced motion and a missing companion. An initial run used the wrong edition. The fixture now selects an evening zone. Debug assembly and JVM tests passed.
@@ -11,8 +17,9 @@ Check a physical mid-range phone, TalkBack focus, enlarged type and two unassist
 Use a fresh disposable emulator and the unconfigured checkout. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest bundleRelease lintRelease`, then `./gradlew connectedDebugAndroidTest` with only that emulator connected. The repository’s OfflineRunner supplies synthetic JSON, intercepts original-source navigation and never opens a real account. For the additional local screenshot walkthrough, pass `-Pandroid.testInstrumentationRunnerArguments.captureGoods=true` to the connected task. The screenshots stay in the test installation.
 
 - `GoodThingTest` checks the exact fixed endpoint, plain text, strict calendar dates, field bounds and article URLs. `GoodThingFileTest` exercises the Android parser, duplicate entries, disabled files, missing days and malformed input.
-- Run `AppFlows` with airplane mode on. Check a declined or ignored offer, a successful opt-in, switching off with a request outstanding, private release, rotation, missing data, offline bookmarks, source navigation, attribution in each image format and sign-out deletion. No remote call should precede consent. Compare a fresh foreground check with a previously saved item.
-- Before rollout, independently check a real disabled Hosting response, then verify city-local midnight, original-source navigation, large type, TalkBack and the opt-out on a signed candidate. Keep the review build and Play verification separate.
+- Run `AppFlows` with airplane mode on. Check a closed card, three nine-day cycles, the local switch during a request, private release, rotation, missing data, saved stories, source handling, attribution and sign-out. The trial date override is in OfflineClient only.
+- Run `python3 scripts/verify_wisdom.py --self-test`. Compare the title-page excerpt and first-edition scans before approving any source fixture change. Review all nine traditions with readers before public distribution.
+- Before rollout, verify disabled Hosting data, city-local boundaries, large type, TalkBack and a signed upgrade. No simulated navigation is proof of publisher availability.
 
 ## Android news and thought recovery
 

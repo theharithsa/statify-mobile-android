@@ -1,5 +1,9 @@
 # Statify experience and implementation plan
 
+## Morning and evening readings · review candidate
+
+One closed Daily card follows the edition. Seven morning summaries and eleven sourced evening lines are packaged for review. Nine traditions take turns. The opening follows the card’s bounds, then reveals each stroke, source and paragraph. The new butterfly uses the existing visibility-aware animation clock.
+
 ## Open a reflection · review candidate
 
 Tap a thought with a reviewed companion to read it offline. The butterfly and the same line of type travel together. Back reverses the transition. Write about it opens the private editor. Let it go clears the editor immediately and the remaining letters drift away. Only life-004 has a checked reflection. A missing companion or a sensitive edition stays still.
@@ -14,11 +18,11 @@ The city provides a clock. The [category choices](live-android.md#read-an-editio
 
 ## One good thing
 
-This change is under review. After a pause on two different edition dates, Today asks once whether you want a daily read. A reaction, a thought bookmark, finishing private writing or successfully tapping **I’m here** counts. Opening the app alone never counts. **Let it go** keeps both the offer and the daily item out of view until you reopen the app.
+A closed card sits below the thought. The selected city sets the clock. From 6 am it opens a short good story. From 6 pm until 6 am it opens the evening passage. Both are optional. **Settings → Daily card** hides both and stops downloads. **Let it go** hides the card through the rest of that visit. A missing or sensitive item leaves no placeholder. Reminders contain neither card.
 
-Choose **Yes** or **No thanks**. Change your mind in **Settings → One good thing**. Only after opting in does Today check for the shared file. The daily item starts closed below your thought. If there’s no valid item for today, nothing appears. Reminders stay about your thought.
+Tap **One good thing today** to read more. Saved stories are available under **Profile → Saved thoughts → Good things** on this phone. The share image names the original source and credits the AI summary. Use the bookmark again to remove it. Signing out or deleting device saves also clears bookmarks.
 
-Tap **One good thing today** to read the summary. The original source opens in your browser only when you tap its link. Save a copy under **Profile → Saved thoughts → Good things** to read offline, even after switching daily items off. Remove a copy with its bookmark. **Delete device saves**, signing out and deleting your account clear device copies. The existing share editor includes the source, AI credit and accuracy disclaimer on the image.
+Tap **Open one line of wisdom** to see the drawing, original text, edition and an explanation. The translator link opens the source. Back returns to the closed card. Report a mistake identifies the passage or story before opening an email draft. You decide what to send.
 
 ## Android 0.2 design review archive
 

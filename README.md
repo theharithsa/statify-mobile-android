@@ -4,9 +4,9 @@ A thought each morning and evening. A private space to write, and a way to say y
 
 [Statify website and guides](https://statify.today/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Logo files](output/brand) · [Project board](https://github.com/users/theharithsa/projects/10)
 
-## In review · One good thing
+## In review · January reader
 
-[One good thing](docs/statify.md#one-good-thing) is a proposed optional read below Today’s thought. The [review checklist](docs/live-android.md#daily-card-and-play-disclosure-draft) covers the disabled file, source attribution and Play disclosures. This candidate has no release assignment.
+[One daily card](docs/statify.md#one-good-thing) offers a good story in the morning and an illustrated reading in the evening. Both open by choice. The [review checklist](docs/live-android.md#daily-card-and-play-disclosure-draft) covers the disabled feed, source checks and Play disclosures. This build has no release assignment.
 
 ## Android 0.5.0 · build 11 for internal testing
 

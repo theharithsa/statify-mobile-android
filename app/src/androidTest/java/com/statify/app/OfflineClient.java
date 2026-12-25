@@ -29,6 +29,8 @@ final class OfflineClient extends LiveClient {
     Map<String,Object> report, registration;
     TaskCompletionSource<Map<String,Object>> pending;
     boolean companion;
+    LocalDate fixtureDate;
+    @Override LocalDate cardDate(LocalDate edition){return fixtureDate==null?edition:fixtureDate;}
     // life-004 is an evening thought. Keep the synthetic edition eligible on every CI clock.
     static String zoneAtHour(int hour) {
         int utc=ZonedDateTime.now(ZoneOffset.UTC).getHour();
@@ -74,7 +76,7 @@ final class OfflineClient extends LiveClient {
                     record.put("zone","Europe/London");record.put("id","london");
                 } else {
                     record.put("city","Bengaluru");record.put("country","IN");
-                    record.put("zone",companion?zoneAtHour(20):"Asia/Kolkata");record.put("id","bengaluru");
+                    record.put("zone",companion?zoneAtHour(20):fixtureDate!=null?zoneAtHour(10):"Asia/Kolkata");record.put("id","bengaluru");
                 }
                 reply.put("cities", Collections.singletonList(record)); break;
             case CURRENT_EDITION:

@@ -1,0 +1,84 @@
+package com.statify.app;
+
+import android.content.Context;
+import org.json.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.*;
+
+/** Reviewed bundled seeds. The published feed uses its own stricter, unrelated parser. */
+final class DailyCard {
+    static final LocalDate FIRST=LocalDate.of(2027,1,1);
+    private static final String[] GROUPS={"Hindu","Muslim","Christian","Zoroastrian","Jain",
+            "Buddhist","Jewish","Sikh","Greek philosophy"};
+    private static DailyCard loaded;
+    private final Map<LocalDate,GoodThing> mornings=new HashMap<>();
+    private final Map<String,List<Wisdom>> readings=new HashMap<>();
+
+    static final class Wisdom {
+        final String name,art,tradition,line,reference,translator,url,explanation;
+        String origin(){
+            if(name.equals("Greek"))return "Greek philosophers";
+            if(Arrays.asList("Jain","Buddhist","Sikh","Jewish").contains(name))return name+" tradition";
+            return name;
+        }
+        Wisdom(JSONObject o) throws JSONException {
+            name=o.getString("name");art=o.getString("art");tradition=o.getString("tradition");
+            line=o.getString("line");reference=o.getString("reference");
+            translator=o.getString("translator")+" · "+o.getInt("year");
+            url=o.getString("sourceUrl");explanation=o.getString("explanation");
+            if(line.trim().isEmpty()||explanation.trim().isEmpty()||!url.startsWith("https://"))
+                throw new JSONException("Incomplete reading");
+        }
+    }
+
+    static synchronized DailyCard library(Context context){
+        if(loaded==null)loaded=new DailyCard(context.getApplicationContext());
+        return loaded;
+    }
+
+    private static JSONArray read(Context app,String name) throws IOException,JSONException {
+        try(BufferedReader in=new BufferedReader(new InputStreamReader(
+                app.getAssets().open(name+".json"),StandardCharsets.UTF_8))){
+            StringBuilder data=new StringBuilder();
+            for(String line;(line=in.readLine())!=null;)data.append(line);
+            return new JSONArray(data.toString());
+        }
+    }
+    private DailyCard(Context app){
+        try{
+            JSONArray stories=read(app,"mornings");
+            for(int i=0;i<stories.length();i++){
+                GoodThing story=GoodThing.bundled(stories.getJSONObject(i));
+                if(mornings.put(LocalDate.parse(story.day),story)!=null)throw new JSONException("Duplicate day");
+            }
+        }catch(IOException|JSONException|RuntimeException bad){mornings.clear();}
+        try{
+            JSONArray books=read(app,"wisdom");
+            for(int i=0;i<books.length();i++){
+                Wisdom book=new Wisdom(books.getJSONObject(i));
+                readings.computeIfAbsent(book.tradition,k->new ArrayList<>()).add(book);
+            }
+        }catch(IOException|JSONException|RuntimeException bad){readings.clear();}
+    }
+    GoodThing morning(LocalDate date){return mornings.get(date);}
+    boolean testWeek(LocalDate date){return !date.isBefore(FIRST)&&date.isBefore(FIRST.plusDays(7));}
+    GoodThing restore(String copy){
+        for(GoodThing item:mornings.values())if(copy.equals("bundled:"+item.id))return item;
+        return null;
+    }
+    // Every city sees the same permutation per nine dates. Hindu books share one slot.
+    Wisdom evening(LocalDate date){
+        long day=date.toEpochDay()-FIRST.toEpochDay();
+        if(day<0)return null;
+        long cycle=day/GROUPS.length;
+        List<String> order=new ArrayList<>(Arrays.asList(GROUPS));
+        Collections.shuffle(order,new Random(20270101L+cycle));
+        order.removeIf(name->!readings.containsKey(name));
+        int turn=(int)(day%GROUPS.length);
+        if(turn>=order.size())return null;
+        List<Wisdom> choices=readings.get(order.get(turn));
+        return choices.get((int)(cycle%choices.size()));
+    }
+}

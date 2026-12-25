@@ -83,6 +83,8 @@ class LiveClient {
 
     boolean active() { return !uid().isEmpty() && uid().equals(prefs.getString("uid", "")); }
     // No Firebase callable, location, profile, authorization or reader identifier.
+    java.time.LocalDate cardDate(java.time.LocalDate date) { return date; }
+
     Task<GoodThing> goodThing(java.time.LocalDate date) {
         com.google.android.gms.tasks.TaskCompletionSource<GoodThing> answer =
                 new com.google.android.gms.tasks.TaskCompletionSource<>();

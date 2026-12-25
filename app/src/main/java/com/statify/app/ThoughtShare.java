@@ -133,7 +133,7 @@ public final class ThoughtShare extends ComponentActivity {
 
         preview = new ImageView(this);
         preview.setContentDescription(source == null ? thought : thought+"\n"+GoodThing.BYLINE+
-                "\nOriginal source · "+source+"\n"+GoodThing.DISCLAIMER);
+                "\nOriginal source · "+source+("NASA".equals(source)?"\n"+GoodThing.DISCLAIMER:""));
         preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         preview.setMinimumHeight(dp(210));
         preview.setPadding(dp(14), dp(14), dp(14), dp(14));
@@ -279,7 +279,7 @@ public final class ThoughtShare extends ComponentActivity {
             canvas.drawText("Original source · " + source, WIDTH / 2f, height * .705f, paint);
             paint.setTextSize(24);
             canvas.drawText(GoodThing.BYLINE, WIDTH / 2f, height * .74f, paint);
-            canvas.drawText(GoodThing.DISCLAIMER, WIDTH / 2f, height * .775f, paint);
+            if("NASA".equals(source))canvas.drawText(GoodThing.DISCLAIMER, WIDTH / 2f, height * .775f, paint);
             paint.setTypeface(context.getResources().getFont(R.font.display));
             paint.setTextAlign(Paint.Align.LEFT);
             paint.setLetterSpacing(-.04f);
