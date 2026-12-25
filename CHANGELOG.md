@@ -1,5 +1,12 @@
 # Changelog
 
+## Android 0.12.1 · build 24 · 26 December 2026
+
+[Issue #64](https://github.com/theharithsa/statify-mobile-android/issues/64) · [Recovery guide](docs/live-android.md#build-24)
+
+- Make portrait support optional for installation. The QR scanner keeps its original orientation. Readers can enter a recovery key manually.
+- Carry forward the saved readings, encrypted writing, Settings and sharing changes from the unpublished build 23 Play draft.
+
 ## Android 0.12.0 · build 23 · 26 December 2026
 
 [Issue #62](https://github.com/theharithsa/statify-mobile-android/issues/62) · [Reader and sync guide](docs/live-android.md#build-23)

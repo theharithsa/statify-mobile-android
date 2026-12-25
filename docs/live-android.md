@@ -1,5 +1,11 @@
 # Statify on Android
 
+## Build 24
+
+[Issue #64](https://github.com/theharithsa/statify-mobile-android/issues/64) · Android 0.12.1
+
+Statify can be installed without portrait support. If scanning is unavailable, open **Settings → Saved & sync → Writing & backup → Restore with a key** on the new device. Enter your private recovery key there. Keep it out of messages and screenshots. The [setup and sharing guide](#build-23) also applies to this build.
+
 ## Build 23
 
 [Issue #62](https://github.com/theharithsa/statify-mobile-android/issues/62) · Android 0.12.0

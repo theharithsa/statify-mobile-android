@@ -5,6 +5,12 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Android 0.12.1 · build 24
+
+[Issue #64](https://github.com/theharithsa/statify-mobile-android/issues/64) · [Checks](../../docs/testing.md#build-24-checks) · [Rollout](../../docs/release-plan.md#build-24-rollout)
+
+Keep `android.hardware.screen.portrait` optional in the app manifest. Leave the scanner delegate unchanged and preserve manual recovery through **Restore with a key**. After a scanner or manifest change, inspect APK badging for implied screen requirements and verify Play device coverage before rollout. The build 23 sync and privacy rules below still apply.
+
 ## Android 0.12.0 · build 23
 
 [Issue #62](https://github.com/theharithsa/statify-mobile-android/issues/62) · [Reader guide](../../docs/live-android.md#build-23) · [Checks](../../docs/testing.md#build-23-checks) · [Rollout](../../docs/release-plan.md#build-23-rollout)
