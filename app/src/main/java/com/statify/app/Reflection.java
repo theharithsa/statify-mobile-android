@@ -21,8 +21,12 @@ final class Reflection {
 
     static JSONObject catalog(Context context,JSONObject library) throws IOException,org.json.JSONException {
         if(library!=null)return library.getJSONObject("reflections");
+        return asset(context,"reflections.json");
+    }
+
+    static JSONObject asset(Context context,String file) throws IOException,org.json.JSONException {
         try(BufferedReader in=new BufferedReader(new InputStreamReader(
-                context.getAssets().open("reflections.json"), StandardCharsets.UTF_8))){
+                context.getAssets().open(file), StandardCharsets.UTF_8))){
             StringBuilder json=new StringBuilder();
             String row;
             while((row=in.readLine())!=null)json.append(row);

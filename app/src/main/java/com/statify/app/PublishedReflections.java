@@ -62,6 +62,8 @@ final class PublishedReflections {
         require(tag.equals(ThoughtLibrary.digest(String.join("\0",projection))));
     }
 
+    Set<String> ids() { return Collections.unmodifiableSet(notes.keySet()); }
+
     boolean removed(String id) { return removed.contains(id); }
 
     String[] resolve(String id, String title, String bundled) {

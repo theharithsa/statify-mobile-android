@@ -18,15 +18,18 @@ final class PauseBook {
     static final class Item {
         final String edition, thoughtId, text;
         final boolean saved;
+        // A local display restriction travels with the existing item, never with a cloud backup.
+        final boolean quoteOnly;
         final String line, localId;
         // Local wall clock at the first successful Keep. No location or UTC offset is stored.
         final LocalDateTime keptAt;
 
         Item(String edition, String thoughtId, String text, boolean saved, String line) {
-            this(edition,thoughtId,text,saved,line,"",null);
+            this(edition,thoughtId,text,saved,line,"",null,false);
         }
         private Item(String edition, String thoughtId, String text, boolean saved, String line,
-                     String localId, LocalDateTime keptAt) {
+                     String localId, LocalDateTime keptAt, boolean quoteOnly) {
+            this.quoteOnly=quoteOnly;
             this.localId=localId;
             this.edition = edition;
             this.thoughtId = thoughtId;
@@ -52,15 +55,18 @@ final class PauseBook {
         boolean empty() { return !saved && line.isEmpty(); }
         LocalDate editionDate(){return LocalDate.parse(edition.substring(0,10));}
         LocalDate writingDate(){return keptAt==null?editionDate():keptAt.toLocalDate();}
-        Item bookmark(boolean keep) { return new Item(edition, thoughtId, text, keep, line, localId, keptAt); }
+        Item restrict() { return quoteOnly?this:new Item(edition, thoughtId, text, saved, line, localId, keptAt, true); }
+        Item bookmark(boolean keep) { return new Item(edition, thoughtId, text, keep, line, localId, keptAt, quoteOnly); }
         Item write(String value) { return write(value,null); }
         Item write(String value, LocalDateTime now) {
             LocalDateTime when=line.isEmpty()&&now!=null?now.withSecond(0).withNano(0):keptAt;
-            return new Item(edition, thoughtId, text, saved, clean(value), localId, when);
+            return new Item(edition, thoughtId, text, saved, clean(value), localId, when, quoteOnly);
         }
-        String encode() throws JSONException {
+        String encode() throws JSONException { return encode(false); }
+        private String encode(boolean local) throws JSONException {
             JSONObject data=new JSONObject().put("edition", edition).put("thought", thoughtId)
                     .put("text", text).put("localId", localId).put("saved", saved).put("line", line);
+            if(local&&quoteOnly)data.put("quoteOnly",true);
             if(keptAt!=null)data.put("keptAt",keptAt.toString());
             return data.toString();
         }
@@ -80,7 +86,8 @@ final class PauseBook {
                     catch(java.time.DateTimeException invalid){ /* Keep undated writing readable. */ }
                 }
                 return new Item(edition, id, EditionThought.text(data, "text", 320),
-                        data.getBoolean("saved"), clean(data.getString("line")),local,keptAt);
+                        data.getBoolean("saved"), clean(data.getString("line")),local,keptAt,
+                        data.has("quoteOnly")&&!Boolean.FALSE.equals(data.opt("quoteOnly")));
             } catch (JSONException | RuntimeException bad) { return null; }
         }
     }
@@ -126,7 +133,7 @@ final class PauseBook {
         if (saved == null || !fresh.key().equals(saved.key())) return fresh;
         // The device-only line visible during launch is independent of a future server result.
         if (!fresh.issued() && !text.equals(saved.text)) return fresh;
-        return new Item(edition, id, text, saved.saved, saved.line, saved.localId, saved.keptAt);
+        return new Item(edition, id, text, saved.saved, saved.line, saved.localId, saved.keptAt, saved.quoteOnly);
     }
 
     // Keep the original key and server provenance when the public wording changes.
@@ -134,17 +141,17 @@ final class PauseBook {
         if(id==null||!EditionThought.validId(id))return item(edition,"",text);
         for(Item prior:items()){
             if(!prior.issued()&&edition.equals(prior.edition)&&id.equals(prior.publicId(app)))
-                return new Item(edition,"",prior.text,prior.saved,prior.line,id,prior.keptAt);
+                return new Item(edition,"",prior.text,prior.saved,prior.line,id,prior.keptAt,prior.quoteOnly);
         }
         Item local=item(edition,"",text);
-        return new Item(edition,"",text,local.saved,local.line,id,local.keptAt);
+        return new Item(edition,"",text,local.saved,local.line,id,local.keptAt,local.quoteOnly);
     }
 
     // A bookmark action can outlive its row. Never restore old words or clear newer ones.
     Item setBookmark(Item shown,boolean keep){
         Item current=item(shown.edition,shown.thoughtId,shown.text);
         Item updated=new Item(shown.edition,shown.thoughtId,shown.text,keep,current.line,
-                shown.localId,current.keptAt);
+                shown.localId,current.keptAt,shown.quoteOnly||current.quoteOnly);
         store(updated);
         return updated;
     }
@@ -164,7 +171,7 @@ final class PauseBook {
         String key=ReleasedWriting.name(now);
         try{
             String encoded=WritingKeys.seal(WritingKeys.generate(key,now+ReleasedWriting.DAY),
-                    WritingKeys.bind(data,key),released.encode());
+                    WritingKeys.bind(data,key),released.encode(true));
             if(write(prior.write(""),key,encoded))return true;
         }catch(Exception unavailable){ /* Leave the editor open. */ }
         WritingKeys.forget(key);
@@ -208,10 +215,16 @@ final class PauseBook {
 
     SharedPreferences.Editor put(SharedPreferences.Editor edit,Item item){
         String old=data.getString(item.key(),"");
-        if(!old.isEmpty()&&decode(item.key(),old)==null)throw new IllegalStateException();
+        if(!old.isEmpty()){
+            Item prior=decode(item.key(),old);
+            if(prior==null)throw new IllegalStateException();
+            if(prior.quoteOnly)item=item.restrict();
+        }
         if(item.empty())return edit.remove(item.key());
         try{
-            String encoded=item.encode();
+            String id=item.issued()?item.thoughtId:item.localId;
+            if(!id.isEmpty()&&SavedThought.knownSensitive(data,item,id))item=item.restrict();
+            String encoded=item.encode(true);
             if(!item.line.isEmpty())encoded=SEALED+WritingKeys.seal(WritingKeys.device(data),
                     WritingKeys.bind(data,item.key()),encoded);
             return edit.putString(item.key(),encoded);

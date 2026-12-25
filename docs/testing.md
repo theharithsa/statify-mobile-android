@@ -1,5 +1,13 @@
 # Foundation checks
 
+## Build 21 checks
+
+- Run LibraryRefreshTest with OfflineRunner. Deliver a validated change after the real 1.8 second placeholder deadline, after a brief stop, during reading and during private writing. Verify the exact parent stays pinned, no open text changes under a reader and a draft survives. Check the 51 published book links offline. Compare the bundled version 5 base and revision 2 overlay to the published release before signing.
+- Run ReaderWindowTest and LocalThoughtTest with Remember editions in both states. Include divergent offline and issued histories, already visible reminders, a sensitive edition, one eligible line and a history-free rotation.
+- Run SavedThoughtTest and SavedReadingsTest for an expired edition, an offline bookmark, a synced bookmark and older local text. Exercise both timeline and calendar. Check a revised source after restart, a held explanation, a withdrawn parent and a sensitive cache. Check writing separately from opening the public explanation.
+- Run CityNetworkTest, CityFixTest and the city directory tests. Check permission denial, the Android location switch, an old or conflicting position, ambiguous suburbs and manual search. On a disposable emulator with approximate permission, feed known positions and run CityFixTest#optInDeviceLocation with expectedCountry and expectedFresh=true. Verify the release manifest excludes fine and background location. A mock fix cannot establish physical radio accuracy.
+- Run the full Android suite, JVM tests, release lint and bundle checks. Check the Play-signed upgrade before distribution. Retain the [backup checks](#build-20-checks).
+
 ## Build 20 checks
 
 Run WritingBackupTest with the availability signal absent, malformed and explicitly set. Opening Writing & backup with no signal must offer local restore without Generate recovery key. A direct create call must stop before transport. Close enrollment after a synthetic backup, clear only the synthetic local state, restore with its key and delete the cloud copy. Repeat the [build 19 matrix](#build-19-checks).

@@ -137,9 +137,9 @@ final class ReadingLayer {
 
     private PauseBook.Item savedThought;
 
-    // Saved can contain local or old editions without sensitivity metadata.
-    // Only an exact, unexpired edition can authorise sharing or additional reading.
+    // Only an exact, unexpired, non-sensitive edition can authorise sharing.
     private boolean publicEdition(PauseBook.Item item,String title){
+        if(item.quoteOnly)return false;
         int slot=Integer.parseInt(item.edition.substring(11));
         long window=EditionBook.window(java.time.LocalDate.parse(item.edition.substring(0,10)),slot);
         EditionThought cached=EditionThought.cached(host.prefs,window);
@@ -157,8 +157,7 @@ final class ReadingLayer {
     void savedThought(PauseBook.Item item,String title){
         savedThought=item;
         int slot=Integer.parseInt(item.edition.substring(11));
-        String[] extra=publicEdition(item,title)?Reflection.find(host,title):null;
-        if(extra!=null&&!extra[0].equals(item.thoughtId))extra=null;
+        String[] extra=SavedThought.reflection(host,item,title);
         thought(null,anchor,title,slot,extra,()->{
             if(host.live.client.active()&&reader.equals(host.live.client.uid()))host.startWriting(savedThought);
         });
@@ -276,6 +275,18 @@ final class ReadingLayer {
             host.click(book,()->host.openSource(entry[2]));
         }
         credit("reflection",entry[0],"Reflection · "+entry[0]+" · "+title);
+    }
+
+    // An optional reading is never a synthetic edition, history entry or visit.
+    void libraryReflection(String title,String[] entry){
+        paragraph(title,25,host.INK,true);
+        reflectionText(entry,title);
+        closeMs=230;
+        start(320,ms->{
+            float p=flight(ms,320);
+            panel.setAlpha(p);
+            panel.setTranslationY(host.dp(16)*(1-p));
+        });
     }
 
     void reflect(Orbit art,String[] entry,Runnable write) {

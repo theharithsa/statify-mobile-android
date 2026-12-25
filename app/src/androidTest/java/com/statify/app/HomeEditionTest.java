@@ -271,7 +271,7 @@ public final class HomeEditionTest {
                 if(opened.contains(id)||!ThoughtLibrary.matches(flow.app,id,window))continue;
                 org.json.JSONObject entry=pairs.getJSONObject(id);
                 String title=entry.getString("thought");
-                String[] parts=entry.getString("reflection").split("\n\n");
+                String[] parts=Reflection.find(flow.app,title)[1].split("\n\n");
                 Map<String,Object> source=flow.client.edition(false);
                 source.put("thought",title);
                 source.put("thoughtId",id);

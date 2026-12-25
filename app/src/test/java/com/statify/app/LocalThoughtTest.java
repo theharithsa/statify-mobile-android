@@ -71,6 +71,32 @@ public class LocalThoughtTest {
         return results;
     }
 
+    @Test public void noArchiveUsesTheEditionWithoutChangingThePreferencePhase() throws Exception {
+        ThoughtLibrary copy = new ThoughtLibrary(library());
+        Set<String> choices = Set.of("business","growth");
+        Set<String> distinct = new HashSet<>();
+        List<String> marker = List.of();
+        for (int n=0;n<180;n++) {
+            long at = FIRST + 2L*n;
+            ThoughtLibrary.Rotation rotation = new ThoughtLibrary.Rotation(false,marker);
+            ThoughtLibrary.Line line = copy.pick(at,"practical",choices,rotation,A);
+            assertEquals(line.id,copy.pick(at,"practical",choices,rotation,A).id);
+            assertFalse(marker.contains(line.id));
+            assertTrue(line.slots.contains(Math.floorMod(at,4)));
+            assertTrue(ThoughtLibrary.allowed(line.id,choices));
+            assertEquals(ThoughtLibrary.chosenTurn(at,A), choices.contains(line.category));
+            distinct.add(line.id);
+            marker = List.of(line.id);
+        }
+        assertTrue(distinct.size()>30);
+    }
+
+    @Test public void oneEligibleLineCanStillBeReadWithArchiveOff() throws Exception {
+        ThoughtLibrary copy = new ThoughtLibrary(synthetic(1,1));
+        ThoughtLibrary.Rotation rotation = new ThoughtLibrary.Rotation(false,List.of("life-100"));
+        assertEquals("life-100",copy.pick(FIRST,"",Set.of(),rotation,A).id);
+    }
+
     @Test public void firstTwelveWindowsMatchTheServiceFixtures() throws Exception {
         ThoughtLibrary copy = new ThoughtLibrary(library());
         Set<String> selected=Set.of("business","growth");

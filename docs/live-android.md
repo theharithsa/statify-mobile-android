@@ -1,8 +1,18 @@
 # Statify on Android
 
+## Build 21
+
+**Today** keeps one thought per edition. At 6 am and 6 pm in your chosen city the next edition begins. A book explanation can change while the first line stays the same. Tap the line or **Stay with this thought** to open it.
+
+In **Settings → Reading library**, choose **Check for updates** to refresh or open any entry under **From books**. These readings work offline and leave Today unchanged. Updates wait for you to finish reading or writing. A missing connection leaves the last checked copy available.
+
+In **Profile → Saved**, tap a thought marked **Read reflection** in the timeline or calendar. An older bookmark follows the current reviewed explanation for that exact thought. **Read the source** opens the book when linked. A sensitive edition or a withdrawn explanation can still show the line alone. **Read writing** opens your own words separately.
+
+To update, install over your existing app. Signing out removes device-only data. New backup setup remains paused on both test tracks. If you have a recovery key, you can still restore or remove an existing backup.
+
 ## Build 20 availability
 
-All four widgets and the local recovery controls described below are in closed build 20. New cloud backup enrollment is currently limited to internal build 19. If you previously used encrypted backup, choose **Already have a recovery key?** for restore or deletion. With no existing backup, your writing stays encrypted on the phone and **Let it go** still has its local 24-hour window.
+All four widgets and the local recovery controls described below are in closed build 20. Build 19 allowed new backup enrollment in internal testing. If you previously used encrypted backup, choose **Already have a recovery key?** for restore or deletion. With no existing backup, your writing stays encrypted on the phone and **Let it go** still has its local 24-hour window.
 
 ## Pin a widget
 
@@ -32,7 +42,9 @@ Backup is off until you generate a recovery key on the phone, save it outside th
 
 ## Finding your city and reading sources
 
-When Profile shows **Check location**, tap the city row to retry. Android uses approximate location. A fix older than 30 seconds cannot move the clock automatically. Check nearby options within 25 km when the match is uncertain. You can still choose a city manually.
+Choose **Settings → Your city → Use approximate location**. Allow approximate location while using the app and turn on Android Location. Google Location Accuracy can use nearby Wi-Fi and mobile networks when available. If the phone cannot find a recent position, open location settings, check your connection and retry.
+
+The phone compares that estimate with listed city centres. A suburb may appear before the larger city. Confirm the city you want to follow. Only a clear, newly measured position can change the clock automatically. Older positions or conflicting readings require confirmation. Statify sends the selected city ID to its service and keeps coordinates out of the request. Search by name to stay on a fixed city.
 
 Reviewed explanations can refresh from Firestore through the normal safety check. A matching parent ID and wording, two review passes and an increasing publication version are required. Follow **Read the source** for the original book. A phone offline can only know its latest received corrections. When a reflection alone is withdrawn, the parent remains readable.
 

@@ -5,6 +5,14 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Android 0.10.2 · build 21
+
+[Issue #58](https://github.com/theharithsa/statify-mobile-android/issues/58) · [Reader and location checks](../../docs/testing.md#build-21-checks) · [Test tracks](../../docs/release-plan.md#build-21-rollout)
+
+Keep the display deadline separate from the lifetime of a public update. Apply checked data on an idle reader or on return. Preserve a visible ID, including an alert, and skip an unpinned ordinary repeat when eligible alternatives exist. With history off, derive the order per edition and use only the existing visible marker. Bundle only the released base and independently reviewed public overlay. Reading library never creates a synthetic edition.
+
+A bookmark resolves by public ID and exact current title. Expiry does not remove an explanation. Enforce withdrawals and known sensitivity. Keep sharing tied to a verified live edition and keep the local display restriction out of backup. CityLocator must cancel foreground work on exit. Keep coarse permission only, compare measurements across providers and never auto-follow a cached or disputed position. Confirm the final merged manifest, sensor test limits and Play identity before reporting a rollout.
+
 ## Closed build 20
 
 [Issue #56](https://github.com/theharithsa/statify-mobile-android/issues/56) · [Rollout and activation](../../docs/release-plan.md#build-20-rollout) · [Regression checks](../../docs/testing.md#build-20-checks)

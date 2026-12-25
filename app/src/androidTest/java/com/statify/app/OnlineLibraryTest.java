@@ -233,12 +233,12 @@ public final class OnlineLibraryTest {
     }
 
     @Test public void oldDiskCannotReplaceTheReviewedAssetOrClearAHold() throws Exception {
-        JSONObject older = new JSONObject(seed).put("version", 3);
+        JSONObject older = new JSONObject(seed).put("version", 4);
         older.getJSONObject("reflections").remove("emotions-002");
-        disk.edit().putString("copy", older.toString()).putString("etag","v3")
+        disk.edit().putString("copy", older.toString()).putString("etag","v4")
                 .putStringSet("holds", Collections.singleton("reflection:" + ID)).commit();
         OnlineLibrary.restore(app);
-        assertEquals(4, OnlineLibrary.version());
+        assertEquals(5, OnlineLibrary.version());
         assertNull(OnlineLibrary.data());
         assertNotNull(Reflection.find(app, ThoughtLibrary.text(app, "emotions-002")));
         assertNull(Reflection.find(app, ThoughtLibrary.text(app, ID)));
@@ -321,11 +321,11 @@ public final class OnlineLibraryTest {
         row.put("thought",title);row.put("reflection",words);row.put("sourceUrl",source);row.put("reviewed",true);
         review.put("editor","PASS");review.put("independent","PASS");
         publicCopy.put("status","published");publicCopy.put("reviews",review);
-        publicCopy.put("version",1);publicCopy.put("libraryVersion",1);
+        publicCopy.put("version",3);publicCopy.put("libraryVersion",5);
         publicCopy.put("removed",Collections.emptyList());
         publicCopy.put("reflections",Collections.singletonMap(ID,row));
         publicCopy.put("contentDigest","27e9355f746fae68f53c7100f0bcd9e8579f72cdd825a79de056f2485f110869");
-        publicCopy.put("tag","c3a6ceb7433824a377c15b2d440b7633f4ba783e35aca786bad31e0290f8a80a");
+        publicCopy.put("tag","eeed8aa0a93b1c83a6ae952c0affd98a1ce9a785dcc2cab6e249fdafddf9e269");
         OnlineLibrary.acceptCheck(app,Collections.emptySet(),publicCopy);
         assertEquals(original,Reflection.find(app,title)[1]);
         assertTrue(OnlineLibrary.apply(app));

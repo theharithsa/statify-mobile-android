@@ -162,6 +162,14 @@ public final class CityFixTest {
         } finally { flow.close(); }
     }
 
+    @Test public void playRequestIsBoundedFreshAndCoarse() {
+        com.google.android.gms.location.CurrentLocationRequest request=CityLocator.currentRequest();
+        assertEquals(com.google.android.gms.location.Granularity.GRANULARITY_COARSE,request.getGranularity());
+        assertEquals(com.google.android.gms.location.Priority.PRIORITY_BALANCED_POWER_ACCURACY,request.getPriority());
+        assertEquals(0,request.getMaxUpdateAgeMillis());
+        assertTrue(request.getDurationMillis()>0 && request.getDurationMillis()<=11000);
+    }
+
     @Test public void optInDeviceLocation() throws Exception {
         String expected=InstrumentationRegistry.getArguments().getString("expectedCountry");
         OfflineRunner.TestApp app=ApplicationProvider.getApplicationContext();
@@ -180,6 +188,8 @@ public final class CityFixTest {
                 assertEquals(CityLocator.Issue.PERMISSION,status.get());
                 assertNull(fix);
             }else{
+                if ("true".equals(InstrumentationRegistry.getArguments().getString("expectedFresh")))
+                    assertNull("A cached position must not pass the live-fix test",status.get());
                 assertNotNull(fix);
                 assertFalse(fix.city.city.isEmpty());
                 assertEquals(expected,fix.city.country);

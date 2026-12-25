@@ -169,11 +169,28 @@ final class ThoughtLibrary {
         return new ArrayList<>(next);
     }
 
+    // An empty remembered list (first launch) still follows the service's per-reader order.
+    // With the archive off, vary that order by edition. Keep the widget and reader in sync.
+    static final class Rotation {
+        final boolean remember;
+        final List<String> seen;
+
+        Rotation(boolean remember, List<String> seen) {
+            this.remember = remember;
+            this.seen = seen;
+        }
+    }
+
     Line pick(long window, String style, Set<String> selected, List<String> recent, String uid) {
+        return pick(window,style,selected,new Rotation(true,recent),uid);
+    }
+
+    Line pick(long window, String style, Set<String> selected, Rotation rotation, String uid) {
         Set<String> eligible = pool(window, selected);
         if (eligible.isEmpty()) return null;
-        eligible.removeAll(retained(eligible, recent));
+        eligible.removeAll(retained(eligible, rotation.seen));
         String seed = digest("statify-pause-v1:" + uid);
+        String order = rotation.remember ? seed : digest(seed + ":" + window);
         boolean chosen = !selected.isEmpty() && scheduled(window, seed);
         List<String> preferred = new ArrayList<>(), warm = new ArrayList<>();
         for (String id : eligible) {
@@ -183,7 +200,7 @@ final class ThoughtLibrary {
         }
         List<String> group = !preferred.isEmpty() ? preferred : !warm.isEmpty() ? warm : new ArrayList<>(eligible);
         Map<String,String> rank = new HashMap<>();
-        for (String id : group) rank.put(id, digest(seed + ":" + id));
+        for (String id : group) rank.put(id, digest(order + ":" + id));
         group.sort(Comparator.comparing((String id) -> rank.get(id)).thenComparing(id -> id));
         for (int i = 0; i < Math.min(3, group.size()); i++) {
             Line line = lines.get(group.get(i));
@@ -204,8 +221,20 @@ final class ThoughtLibrary {
         return new ArrayList<>(result);
     }
 
-    static List<String> recent(SharedPreferences prefs, long window) {
-        if (!prefs.getBoolean("remember",true)) return Collections.emptyList();
+    static Rotation recent(SharedPreferences prefs, long window) {
+        boolean remember = prefs.getBoolean("remember",true);
+        List<String> seen = remember ? remembered(prefs,window) : Collections.emptyList();
+        // A previous display can exist without any archive, even just after enabling it.
+        // Read the single marker before it is replaced. Never copy that marker into history.
+        String prior = VisibleThought.id(prefs,window-2);
+        if (prior != null && !seen.contains(prior)) {
+            seen = new ArrayList<>(seen);
+            seen.add(0,prior);
+        }
+        return new Rotation(remember,seen);
+    }
+
+    private static List<String> remembered(SharedPreferences prefs, long window) {
         if (prefs.contains(SEEN)) return Arrays.asList(prefs.getString(SEEN,"").split(","));
         int slot = Math.floorMod(window,4);
         return migrate(prefs.getString("rotation.last",""), prefs.getString("rotation." + (4-slot),""),
@@ -216,7 +245,7 @@ final class ThoughtLibrary {
         ThoughtLibrary copy = load(context);
         if (copy == null || !prefs.getBoolean("remember",true)) return;
         if (prefs.getLong("rotation.window",-1) == window && id.equals(prefs.getString("rotation.last",""))) return;
-        List<String> ids = copy.after(window,new EditionBook(prefs).categories(),recent(prefs,window),id);
+        List<String> ids = copy.after(window,new EditionBook(prefs).categories(),remembered(prefs,window),id);
         prefs.edit().remove("rotation.1").remove("rotation.3").putString(SEEN,String.join(",",ids))
                 .putLong("rotation.window",window).putString("rotation.last",id).apply();
     }
@@ -228,6 +257,23 @@ final class ThoughtLibrary {
         if (copy == null || !copy.archived.containsKey(thought.thoughtId)) return true;
         Line line = copy.lines.get(thought.thoughtId);
         return line != null && line.slots.contains(thought.slot) && (OnlineLibrary.data()!=null||line.text.equals(thought.thought));
+    }
+
+    // An offline choice need not be in the service's seen list. Only intervene before
+    // this edition has a visible ID. A reminder or an existing pin always wins.
+    static boolean repeatsPrevious(LiveClient client, EditionThought issued) {
+        SharedPreferences prefs = client.prefs;
+        long window = issued.window;
+        if (issued.sensitive || VisibleThought.id(prefs,window) != null) return false;
+        String prior = VisibleThought.id(prefs,window-2);
+        if (prior == null && prefs.getBoolean("remember",true) && prefs.getLong("rotation.window",Long.MIN_VALUE) < window)
+            prior = prefs.getString("rotation.last",null);
+        if (!issued.thoughtId.equals(prior)) return false;
+        ThoughtLibrary copy = load(client.app);
+        if (copy == null) return false;
+        Set<String> choices = copy.pool(window,new EditionBook(prefs).categories());
+        choices.remove(prior);
+        return !choices.isEmpty();
     }
 
     static boolean matches(Context context, String id, long window) {
@@ -249,7 +295,7 @@ final class ThoughtLibrary {
             VisibleThought.clear(edit);
             edit.apply();
         }
-        if (copy != null && line == null && prefs.getLong("rotation.window",-1) == window) {
+        if (copy != null && line == null && prefs.getBoolean("remember",true) && prefs.getLong("rotation.window",-1) == window) {
             String last = prefs.getString("rotation.last","");
             if (allowed(last,categories) && matches(context,last,window)) line = copy.lines.get(last);
         }

@@ -389,12 +389,18 @@ final class SavedReadings {
             if(!date.equals(item.writingDate()))stamp=FULL.format(item.writingDate())+" · "+stamp;
             kind="Your writing · "+stamp;
         }
+        if(SavedThought.reflection(a,item,title)!=null)kind+="  ·  Read reflection";
         details(row,kind,title==null?"Private writing":title);
         if(title!=null){
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.addView(new Glyph(a,Surface.RIGHT,a.MUTED,16),dp(18),dp(36));
             button(row,()->{
                 if(a.reading!=null||!MainActivity.SAVED.equals(a.page)||!a.live.client.active())return;
+                // A correction or withdrawal can arrive while the timeline is visible.
+                if(OnlineLibrary.apply(a)){
+                    a.live.libraryChanged();
+                    a.bookmarkChanged();
+                }
                 if(!title.equals(item.title(a))){a.draw(0);return;}
                 a.reading=new ReadingLayer(a,row,"Thought");
                 a.reading.savedThought(item,title);
