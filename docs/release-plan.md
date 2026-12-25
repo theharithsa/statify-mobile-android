@@ -1,5 +1,14 @@
 # Release impact and verification plan
 
+## Build 22 rollout
+
+[Issue #60](https://github.com/theharithsa/statify-mobile-android/issues/60) · Android 0.11.0 · [Build checks](testing.md#build-22-checks) · [User guide](live-android.md#build-22)
+
+1. Verify the policy, consent screen and Play data disclosures for account-linked bookmarks, including wisdom choices that can reveal beliefs. Keep agreement 5 and the separate default-off confirmation on each device. Confirm the backend supports all four saved-reading operations and keeps existing encrypted backup restore and deletion available.
+2. Compare the packaged library 6 and reflection revision 3 with the reviewed sources. Verify the new client still refreshes urgent withdrawals against the earlier callable. Keep any weekly publication schedule separate from the app release.
+3. Check the candidate bundle, package, version and signing certificates. Test an in-place upgrade from build 21 and a clean install. On an authorized Play-installed account, use synthetic bookmarks to verify restore on another device, removals, sign-out and revocation. Do not include account data or writing in evidence.
+4. Use the same verified artifact for internal and closed testing. Check actual availability on each track. Keep new writing backup enrollment gated. In a regression, pause the affected rollout, keep the deletion path available and ship a corrected higher build. Preserve on-device notes and the last checked reading copy.
+
 ## Build 21 rollout
 
 [Issue #58](https://github.com/theharithsa/statify-mobile-android/issues/58) · Verify [the reader and city matrix](testing.md#build-21-checks), the upload certificate and Play signing certificate. Distribute the same 0.10.2 bundle to internal testing and closed Alpha. Do not promote to production. Update in place so existing bookmarks and local writing stay on the device.

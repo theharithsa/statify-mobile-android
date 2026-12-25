@@ -7,7 +7,7 @@ import java.util.*;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Account-scoped local items. Only the encrypted backup frame can reach a transport. */
+/** Account-scoped local items. Only the encrypted backup frame may carry private writing. */
 final class PauseBook {
     static final int MAX_LENGTH = 12000;
     static final String PREFIX = "pause.local.";
@@ -18,7 +18,7 @@ final class PauseBook {
     static final class Item {
         final String edition, thoughtId, text;
         final boolean saved;
-        // A local display restriction travels with the existing item, never with a cloud backup.
+        // Public bookmark sync carries display restrictions. The private backup does not.
         final boolean quoteOnly;
         final String line, localId;
         // Local wall clock at the first successful Keep. No location or UTC offset is stored.
@@ -37,6 +37,11 @@ final class PauseBook {
             this.saved = saved;
             this.line = line;
             this.keptAt = line.isEmpty() ? null : keptAt;
+        }
+
+        // A restored public reference is never proof of a server-issued edition.
+        static Item restoredBookmark(String edition,String id,String text) {
+            return new Item(edition,"",text,true,"",id,null,false);
         }
 
         String key() {
@@ -149,10 +154,17 @@ final class PauseBook {
 
     // A bookmark action can outlive its row. Never restore old words or clear newer ones.
     Item setBookmark(Item shown,boolean keep){
+        SharedPreferences.Editor edit=data.edit();
+        Item updated=setBookmark(edit,shown,keep);
+        edit.apply();
+        return updated;
+    }
+
+    Item setBookmark(SharedPreferences.Editor edit,Item shown,boolean keep){
         Item current=item(shown.edition,shown.thoughtId,shown.text);
         Item updated=new Item(shown.edition,shown.thoughtId,shown.text,keep,current.line,
                 shown.localId,current.keptAt,shown.quoteOnly||current.quoteOnly);
-        store(updated);
+        put(edit,updated);
         return updated;
     }
 

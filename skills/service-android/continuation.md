@@ -1,3 +1,15 @@
+## Android 0.11.0 · build 22
+
+[Issue #60](https://github.com/theharithsa/statify-mobile-android/issues/60) · Inspected base `1a84d5e72d1cebf220afd9182f556945e8ee704c` · [Checks](../../docs/testing.md#build-22-checks) · [Release plan](../../docs/release-plan.md#build-22-rollout)
+
+The candidate replaces the browse list with **Settings → Check for updates** and includes library 6 with all 160 sourced explanations in revision 3. This includes the 111 revised entries, 22 with further edits. Reviewed additions travel on a separate revision of the existing reader check. Keep publishing and its production schedule distinct from client support.
+
+Agreement 5 precedes the optional **Sync saved readings** choice. It restores public thought, story and wisdom references on each enrolled phone. The account grant, offline queue and pending deletion are independent of Cloud history, usage measurement and encrypted writing backup. New writing backup enrollment stays gated.
+
+The weekly reader opens the verse reference within its pinned edition. The weekly refresh accepts up to 560 KiB of cumulative additions. The editorial target is seven verified thoughts and seven independently checked sacred readings a week. Never display a held entry to fill a quota.
+
+An intermediate debug build passed focused JVM tests for `SavedBookmarkTest` and `PauseHistoryTest`. On an API 37 emulator in airplane mode, OfflineRunner passed 6 saved-sync cases, 23 saved reading, thought and backup cases and 5 history and local saving flows. Those checks used synthetic responses. Re-run the complete suite on the final revision. Verify the policy and disclosures, authenticated two-device restore, backend availability and Play artifact before reporting release. No production telemetry, deployment, approval or store status follows from these local results.
+
 ## Android 0.10.2 · build 21
 
 [Issue #58](https://github.com/theharithsa/statify-mobile-android/issues/58) · [Reader and location checks](../../docs/testing.md#build-21-checks) · [Test tracks](../../docs/release-plan.md#build-21-rollout)

@@ -105,7 +105,7 @@
       "id": "service-android",
       "kind": "service",
       "path": "skills/service-android/SKILL.md",
-      "description": "Maintain Statify Android sign-in, home screen widgets, local visit days, city clocks, online and offline readings, saved bookmarks, thought sharing, corrections, reports, encrypted writing, backup availability and recovery, optional analytics, reminders and device tests.",
+      "description": "Maintain Statify Android sign-in, home screen widgets, local visit days, city clocks, online and offline readings, source updates, optional saved reading sync, thought sharing, corrections, reports, encrypted writing, backup availability and recovery, optional analytics, reminders and device tests.",
       "dependsOn": [
         "project-implementation",
         "project-testing",
@@ -181,6 +181,13 @@
         "app/src/main/java/com/statify/app/PublishedReflections.java",
         "app/src/main/java/com/statify/app/WidgetRoute.java",
         "app/src/main/java/com/statify/app/SavedReadings.java",
+        "app/src/main/java/com/statify/app/SavedThought.java",
+        "app/src/main/java/com/statify/app/SavedSettings.java",
+        "app/src/main/java/com/statify/app/SavedBookmark.java",
+        "app/src/main/java/com/statify/app/SavedSync.java",
+        "app/src/main/java/com/statify/app/SavedShelf.java",
+        "app/src/main/java/com/statify/app/OnlineLibrary.java",
+        "app/src/main/java/com/statify/app/WeeklyReadings.java",
         "app/src/main/java/com/statify/app/Agreement.java",
         "app/src/main/java/com/statify/app/Usage.java",
         "app/src/main/java/com/statify/app/UsageSdk.java",
@@ -228,7 +235,7 @@
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "8e6ec71ff7e019370d34e788e6c323a60a23472e"
+      "lastReviewedRevision": "1a84d5e72d1cebf220afd9182f556945e8ee704c"
     },
     {
       "id": "functions",

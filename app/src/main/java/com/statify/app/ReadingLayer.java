@@ -277,18 +277,6 @@ final class ReadingLayer {
         credit("reflection",entry[0],"Reflection · "+entry[0]+" · "+title);
     }
 
-    // An optional reading is never a synthetic edition, history entry or visit.
-    void libraryReflection(String title,String[] entry){
-        paragraph(title,25,host.INK,true);
-        reflectionText(entry,title);
-        closeMs=230;
-        start(320,ms->{
-            float p=flight(ms,320);
-            panel.setAlpha(p);
-            panel.setTranslationY(host.dp(16)*(1-p));
-        });
-    }
-
     void reflect(Orbit art,String[] entry,Runnable write) {
         TextView quote=(TextView)anchor;
         quote.animate().cancel();
@@ -428,7 +416,7 @@ final class ReadingLayer {
             if(before==saved.getAsBoolean())return;
             update.run();
             host.bookmarkChanged();
-            host.toast(before?"Removed from Saved":"Saved on this phone");
+            host.toast(before?"Removed from Saved":"Added to Saved");
         });
         actions.addView(save,-2,-2);
         return actions;

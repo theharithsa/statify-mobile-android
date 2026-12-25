@@ -24,12 +24,27 @@ final class DailyCard {
             if(Arrays.asList("Jain","Buddhist","Sikh","Jewish").contains(name))return name+" tradition";
             return name;
         }
+        // The edition URL is pinned to the original source. Its fragment can
+        // point to the seed verse, so use the exact new reference on later cards.
+        static String source(String id,String art,String reference,String line,String pinned){
+            if(id.equals("wisdom-"+art))return pinned;
+            String document=pinned.split("#",2)[0];
+            if(art.equals("dawn")&&reference.matches("Psalm [0-9]+:[0-9]+.*"))
+                return document+"#"+reference.substring(6).split("[^0-9:]",2)[0];
+            if(art.equals("tree")&&reference.matches("Matthew 11:[0-9]+.*"))
+                return document+"#V"+reference.substring(11).split("[^0-9]",2)[0];
+            if(pinned.contains("#:~:text=")){
+                String words=line.replace("…","").trim();
+                return document+"#:~:text="+android.net.Uri.encode(words.substring(0,Math.min(words.length(),70)));
+            }
+            return pinned;
+        }
         Wisdom(JSONObject o) throws JSONException {
             name=o.getString("name");art=o.getString("art");tradition=o.getString("tradition");
             id=o.optString("id","wisdom-"+art);
             line=o.getString("line");reference=o.getString("reference");
             translator=o.getString("translator")+" · "+o.getInt("year");
-            url=o.getString("sourceUrl");explanation=o.getString("explanation");
+            url=source(id,art,reference,line,o.getString("sourceUrl"));explanation=o.getString("explanation");
             if(line.trim().isEmpty()||explanation.trim().isEmpty()||!url.startsWith("https://"))
                 throw new JSONException("Incomplete reading");
         }

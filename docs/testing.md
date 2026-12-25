@@ -1,5 +1,15 @@
 # Foundation checks
 
+## Build 22 checks
+
+Use a disposable emulator with airplane mode enabled and the instrumentation-only OfflineRunner. Run the full checks below for the candidate. These focused cases isolate problems in [reading sync](live-android.md#sync-saved-readings).
+
+- Run `SavedBookmarkTest` for wire keys, date and slot validation, undated cards, restriction flags, independent editions and malformed local queues. Run `PauseHistoryTest` to confirm the two transports retain distinct payloads.
+- Run `SavedSyncTest` for agreement 5 and cancellation, opt-in with existing offline and issued bookmarks, restoration of dated and undated cards, public NASA source validation, preservation of encrypted writing, lost replies, stale grants, account changes, batch limits and unavailable IDs. Verify no note or local account ID enters the request.
+- Run `SavedReadingsTest`, `SavedThoughtTest`, `WritingBackupTest` and `AppFlows` for local saves, original edition matching, timeline, calendar, private notes, independent Cloud history and backup controls. Clear a bookmark from a second device and confirm the first phone keeps any note and its timestamp.
+- Run `LibraryRefreshTest`, `OnlineLibraryTest` and the reflection tests. Confirm Settings has only the refresh action, one thought remains visible through an update and the offline assets contain the expected library 6 and 160 explanations in revision 3. Exercise rejected additions, rollback to a callable without weekly support and withdrawal priority.
+- Recheck [location and rotation](#build-21-checks), the [backup gate](#build-20-checks), JVM tests, lint, signed bundle, upgrade and [separate Play checks](release-plan.md#build-22-rollout). Emulator transport fixtures establish client behavior only.
+
 ## Build 21 checks
 
 - Run LibraryRefreshTest with OfflineRunner. Deliver a validated change after the real 1.8 second placeholder deadline, after a brief stop, during reading and during private writing. Verify the exact parent stays pinned, no open text changes under a reader and a draft survives. Check the 51 published book links offline. Compare the bundled version 5 base and revision 2 overlay to the published release before signing.

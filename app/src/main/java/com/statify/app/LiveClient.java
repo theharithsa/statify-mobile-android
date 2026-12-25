@@ -60,6 +60,12 @@ class LiveClient {
         resumeItem = null;
     }
     final PauseHistory history;
+    final SavedSync saved;
+
+    Task<Map<String,Object>> savedRequest(int token, Map<String,Object> body) {
+        return submit(() -> saved.accepts(token,body) ? call(StatifyEndpoint.PAUSE_HISTORY,body)
+                : failure("Session changed."));
+    }
     final WritingBackup writingBackup;
     Task<Map<String,Object>> backupRequest(String reader,String session,Map<String,Object> data){
         String generation=prefs.getString("writing.generation","");
@@ -77,6 +83,7 @@ class LiveClient {
         app = context;
         prefs = app.getSharedPreferences(STORE, Context.MODE_PRIVATE);
         history = new PauseHistory(prefs);
+        saved = new SavedSync(this);
         writingBackup=new WritingBackup(this);
     }
 
@@ -417,6 +424,7 @@ class LiveClient {
             clear.apply();
         }
         flushHistory();
+        if (saved.removing() || saved.pending()) saved.refresh();
         if (prefs.getBoolean("withdrawing", false)) withdrawLearning();
     }
 
@@ -464,6 +472,7 @@ class LiveClient {
 
     private synchronized void clearReader(SharedPreferences.Editor boundary) {
         avatar.clear();
+        saved.reset();
         forgetWriting();
         registrationPending = false;
         // Finish the account boundary before showing sign-in, even on immediate process exit.

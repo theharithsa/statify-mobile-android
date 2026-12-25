@@ -238,17 +238,17 @@ public final class OnlineLibraryTest {
         disk.edit().putString("copy", older.toString()).putString("etag","v4")
                 .putStringSet("holds", Collections.singleton("reflection:" + ID)).commit();
         OnlineLibrary.restore(app);
-        assertEquals(5, OnlineLibrary.version());
+        assertEquals(6, OnlineLibrary.version());
         assertNull(OnlineLibrary.data());
         assertNotNull(Reflection.find(app, ThoughtLibrary.text(app, "emotions-002")));
         assertNull(Reflection.find(app, ThoughtLibrary.text(app, ID)));
     }
 
     @Test public void offlineRestartKeepsCorrectionsAndIndependentHolds() throws Exception {
-        String corrected = correction().put("version",5).toString();
-        disk.edit().putString("copy", corrected).putString("etag", "v5").commit();
+        String corrected = correction().put("version",6).toString();
+        disk.edit().putString("copy", corrected).putString("etag", "v6").commit();
         OnlineLibrary.restore(app);
-        assertEquals(5, OnlineLibrary.version());
+        assertEquals(6, OnlineLibrary.version());
         assertFalse(OnlineLibrary.apply(app));
         OnlineLibrary.hold(app, "thought:" + ID);
         assertEquals(CORRECTED, ThoughtLibrary.text(app, ID));
@@ -258,7 +258,7 @@ public final class OnlineLibraryTest {
         assertNull(OnlineLibrary.resolve(ID, "old"));
         OnlineLibrary.resetForTest();
         OnlineLibrary.restore(app);
-        assertEquals(5, OnlineLibrary.version());
+        assertEquals(6, OnlineLibrary.version());
         assertNull(ThoughtLibrary.text(app, ID));
         assertEquals("Corrected headline", DailyCard.library(app).morning(JAN).title);
         disk.edit().remove("holds").commit();
@@ -321,11 +321,11 @@ public final class OnlineLibraryTest {
         row.put("thought",title);row.put("reflection",words);row.put("sourceUrl",source);row.put("reviewed",true);
         review.put("editor","PASS");review.put("independent","PASS");
         publicCopy.put("status","published");publicCopy.put("reviews",review);
-        publicCopy.put("version",3);publicCopy.put("libraryVersion",5);
+        publicCopy.put("version",4);publicCopy.put("libraryVersion",6);
         publicCopy.put("removed",Collections.emptyList());
         publicCopy.put("reflections",Collections.singletonMap(ID,row));
         publicCopy.put("contentDigest","27e9355f746fae68f53c7100f0bcd9e8579f72cdd825a79de056f2485f110869");
-        publicCopy.put("tag","eeed8aa0a93b1c83a6ae952c0affd98a1ce9a785dcc2cab6e249fdafddf9e269");
+        publicCopy.put("tag",ThoughtLibrary.digest(String.join("\0",(String)publicCopy.get("contentDigest"),"4","6","",ID,title,words,source)));
         OnlineLibrary.acceptCheck(app,Collections.emptySet(),publicCopy);
         assertEquals(original,Reflection.find(app,title)[1]);
         assertTrue(OnlineLibrary.apply(app));
@@ -342,6 +342,46 @@ public final class OnlineLibraryTest {
         assertArrayEquals(new String[]{ID,words,source},Reflection.find(app,title));
         OnlineLibrary.acceptCheck(app,Collections.singleton("thought:"+ID),null);
         assertTrue(OnlineLibrary.apply(app));
+        assertNull(Reflection.find(app,title));
+    }
+
+    @Test public void weeklyUpdatesPersistAndCannotRewriteParentsOrIgnoreWithdrawals() throws Exception {
+        JSONObject copy=new JSONObject(seed).put("version",6);
+        disk.edit().putString("copy",copy.toString()).commit();
+        OnlineLibrary.restore(app);
+        String id="life-600001", title="An extra test thought.";
+        String text="A new passage.\n\nWhat do you see?";
+        JSONObject line=new JSONObject(copy.getJSONObject("thoughts").getJSONArray("thoughts").getJSONObject(0).toString())
+                .put("id",id).put("text",title);
+        JSONObject note=new JSONObject().put("thought",title).put("reflection",text).put("reviewed",true);
+        assertEquals("https://example.org/#V30",DailyCard.Wisdom.source("wisdom-tree-other","tree",
+                "Matthew 11:30","fixture","https://example.org/#V28"));
+        assertEquals("https://example.org/#119:105",DailyCard.Wisdom.source("wisdom-dawn-other","dawn",
+                "Psalm 119:105, part","fixture","https://example.org/#:~:text=previous"));
+        String bookId="wisdom-river-abcde01234567890";
+        JSONObject book=new JSONObject(copy.getJSONArray("wisdom").getJSONObject(0).toString())
+                .put("id",bookId).put("line","A fixture from the same edition.");
+        JSONObject extra=new JSONObject().put("version",1).put("thoughts",new JSONArray().put(line))
+                .put("reflections",new JSONObject().put(id,note)).put("wisdom",new JSONArray().put(book));
+        assertTrue(OnlineLibrary.acceptWeekly(app,extra.toString()));
+        assertTrue(OnlineLibrary.apply(app));
+        assertEquals(title,ThoughtLibrary.text(app,id));
+        assertEquals(text,Reflection.find(app,title)[1]);
+        assertTrue(OnlineLibrary.data().getJSONArray("wisdom").toString().contains(bookId));
+        assertFalse(OnlineLibrary.acceptWeekly(app,extra.toString()));
+        extra.put("version",2);
+        note.put("reflection","Rewritten body.\n\nAnother question?");
+        assertFalse(OnlineLibrary.acceptWeekly(app,extra.toString()));
+        note.put("reflection",text);
+        book.put("sourceUrl","https://example.org/unsuitable");
+        assertFalse(OnlineLibrary.acceptWeekly(app,extra.toString()));
+        OnlineLibrary.resetForTest();
+        OnlineLibrary.restore(app);
+        assertEquals(text,Reflection.find(app,title)[1]);
+        assertEquals(6,OnlineLibrary.version());
+        OnlineLibrary.hold(app,"thought:"+id);
+        assertTrue(OnlineLibrary.apply(app));
+        assertNull(ThoughtLibrary.text(app,id));
         assertNull(Reflection.find(app,title));
     }
 }

@@ -362,6 +362,7 @@ public final class LiveState extends ViewModel {
                 ? client.withdrawLearning() : Tasks.forResult(LiveClient.EMPTY);
         cleanup.onSuccessTask(done -> !delete && !client.history.removal().isEmpty()
                         ? client.history(client.history.removal()) : Tasks.forResult(done))
+                .onSuccessTask(done -> delete ? Tasks.forResult(done) : client.saved.beforeSignOut())
                 .onSuccessTask(done -> delete ? client.deleteAccount(activity) : client.signOut())
                 .addOnCompleteListener(task -> {
                     client.ending = ending = false;

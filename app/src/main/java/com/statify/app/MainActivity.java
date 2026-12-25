@@ -23,7 +23,7 @@ import static com.statify.app.Edition.*;
 /** One native edition per local slot for the signed-in reader's confirmed city. */
 public class MainActivity extends Surface {
     static final String WELCOME="Welcome", CITY="Your city", TOPICS="Thought categories", INTRO="Your day",
-            LIBRARY="Reading library", HOME="Today", PROFILE="Profile", OPTIONS="Settings", REPORT="Report an edition",
+            HOME="Today", PROFILE="Profile", OPTIONS="Settings", REPORT="Report an edition",
             SAVED="Saved", LINE="Private writing", LOOK="Appearance", PRIVACY="Privacy & history", ALERTS="Notifications", CUSTOM="Personalisation";
     final Handler clock=new Handler(Looper.getMainLooper());
     final Runnable tick=this::editionBoundary;
@@ -159,6 +159,9 @@ public class MainActivity extends Surface {
         super.onStart();
         started=true;
         live.listen(this::liveChanged,this::updatePresence);
+        live.client.saved.listener=()->{
+            if(started && !live.ending && (PRIVACY.equals(page)||SAVED.equals(page)))liveChanged();
+        };
         if(interruptedCheck&&HOME.equals(page))draw(0);
         interruptedCheck=false;
         startReader();
@@ -182,15 +185,17 @@ public class MainActivity extends Surface {
         live.goods.foreground(this::updateGoodThing);
         updateGoodThing();
         if(live.client.active())live.client.flush();
+        if(SAVED.equals(page))live.client.saved.refresh();
         if(HOME.equals(page))live.returning();
         if(!stack.contains(CITY)&&prefs.getBoolean("automatic",false)){
             cityCheckFor=live.client.uid();
             checkCityWhenReady();
         }
     }
-    private boolean checkingWords,fetchingWords,refreshLibraryPage;
+    private boolean checkingWords,fetchingWords;
     private long checkedAt=-1,checkedWindow=-1;
-    private String checkedReader,libraryStatus="";
+    private String checkedReader;
+    private TextView refreshControl;
     private void editionBoundary(){
         if(idleToday())draw(0);
         checkLibrary(false,false);
@@ -203,26 +208,26 @@ public class MainActivity extends Surface {
         if(!manual&&checkedAt>=0&&user.equals(checkedReader)&&window==checkedWindow
                 &&SystemClock.elapsedRealtime()-checkedAt<60_000)return;
         if(!live.client.networkLibrary()){
-            if(manual){libraryStatus="Offline. Your downloaded readings are available.";draw(0);}
+            if(manual)toast("Offline. Your saved readings are still available.");
             return;
         }
         if(fetchingWords&&user.equals(checkedReader)&&window==checkedWindow)return;
         fetchingWords=true;
         checkedReader=user;
         checkedWindow=window;
-        libraryStatus="";
         int check=cold&&idleToday()?beginWordCheck():++checkNumber;
-        if(manual)draw(0);
+        updateRefreshControl();
         OnlineLibrary.refresh(live.client,complete->{
             if(check!=checkNumber||isDestroyed()||isFinishing())return;
             fetchingWords=false;
             checkedAt=complete?SystemClock.elapsedRealtime():-1;
-            libraryStatus=complete?"Your library is up to date.":"Couldn’t check all updates. Try again when connected.";
+            updateRefreshControl();
+            if(manual&&started&&OPTIONS.equals(page))toast(complete?"Readings are up to date.":"Couldn’t check for updates. Try again when connected.");
             finishWords(check,true);
         });
     }
     private boolean readingPage(){
-        return HOME.equals(page)||SAVED.equals(page)||LIBRARY.equals(page);
+        return HOME.equals(page)||SAVED.equals(page);
     }
     private boolean applyWhenReady(){
         if(!started||live.busy||live.ending||reading!=null||!readingPage()||!OnlineLibrary.apply(this))return false;
@@ -246,22 +251,22 @@ public class MainActivity extends Surface {
         if(check!=checkNumber||(!loaded&&!checkingWords)||isDestroyed()||isFinishing())return;
         boolean waiting=checkingWords;
         checkingWords=false;
-        if(loaded&&LIBRARY.equals(page)&&reading!=null)refreshLibraryPage=true;
         if(loaded&&applyWhenReady())return;
-        if(started&&reading==null&&!live.busy&&
-                ((waiting&&HOME.equals(page))||(loaded&&LIBRARY.equals(page))))redrawReader();
+        if(started&&reading==null&&!live.busy&&waiting&&HOME.equals(page))redrawReader();
     }
     @Override protected void onStop(){
         widgetRoute.cancel();
         started=false;
         interruptedCheck=checkingWords;
         fetchingWords=false;
+        updateRefreshControl();
         checkNumber++;
         checkingWords=false;
         if(!isChangingConfigurations())live.backgroundAt=SystemClock.elapsedRealtime();
         live.goods.background(isChangingConfigurations());
         if (goodPanel != null && reading==null) goodPanel.removeAllViews();
         boolean resumeCity=CITY.equals(page)&&live.locating;
+        live.client.saved.listener=null;
         live.listen(null,null);cancelLocation();
         live.locating=resumeCity;
         super.onStop();
@@ -274,7 +279,7 @@ public class MainActivity extends Surface {
                 case AUTHENTICATED:enterAccount();return;
                 case HOME:live.visit(currentWindow());reset(HOME);schedule();return;
                 case WELCOME:
-                    checkNumber++;checkingWords=fetchingWords=false;checkedReader=null;checkedAt=-1;libraryStatus="";
+                    checkNumber++;checkingWords=fetchingWords=false;checkedReader=null;checkedAt=-1;
                     savedPage.reset();live.drawVisit=null;homeEdition=null;
                     getIntent().removeExtra("editionId");
                     reset(Agreement.INTRO);return;
@@ -362,6 +367,7 @@ public class MainActivity extends Surface {
         stack.remove(stack.size()-1);draw(closingLine?0:-1);
     }
     void draw(int direction){
+        refreshControl=null;
         if(reading!=null)reading.dispose();
         page=stack.get(stack.size()-1);
         if(started&&readingPage()&&!live.busy&&!live.ending&&OnlineLibrary.apply(this))live.libraryChanged();
@@ -400,7 +406,6 @@ public class MainActivity extends Surface {
             case LINE:writeLine();break;
             case WritingBackup.PAGE:new WritingSettings(this).draw();break;
             case OPTIONS:settings();break;
-            case LIBRARY:refreshLibraryPage=false;ReadingUpdates.show(this,fetchingWords,libraryStatus,()->checkLibrary(false,true));break;
             case LOOK:appearance();break;
             case PRIVACY:privacy();break;
             case ALERTS:alerts();break;
@@ -709,8 +714,7 @@ public class MainActivity extends Surface {
     void readingClosed(){
         checkCityWhenReady();
         if(applyWhenReady())return;
-        if(started&&((idleToday()&&shownWindow!=currentWindow())||
-                (LIBRARY.equals(page)&&refreshLibraryPage))){draw(0);return;}
+        if(started&&idleToday()&&shownWindow!=currentWindow()){draw(0);return;}
         if(SAVED.equals(page)&&savedPage.changed){
             savedPage.offset=scroll.getScrollY();
             draw(0);
@@ -776,12 +780,16 @@ public class MainActivity extends Surface {
     }
     void saveControl(LinearLayout row,PauseBook.Item item){saveControl(row,item,null);}
     void saveControl(LinearLayout row,PauseBook.Item item,HomeEdition bound){
-        Glyph mark=icon(row,item.saved?"Remove saved thought":"Save thought",Glyph.SAVE,()->{
+        boolean marked=live.client.saved.marked(item);
+        Glyph mark=icon(row,marked?"Remove saved thought":"Save thought",Glyph.SAVE,()->{
             if(bound!=null&&!bound.current()){reset(HOME);return;}
-            boolean save=!item.saved;
-            PauseBook.Item updated=pauses.setBookmark(item,save);
+            if(!live.client.active()||live.ending)return;
+            boolean save=!marked;
+            PauseBook.Item updated;
+            try{updated=new SavedShelf(live.client).bookmark(item,save);}
+            catch(IllegalStateException locked){toast("Couldn’t change this bookmark. Try again.");return;}
             if (save) live.goods.paused(item.edition,false);
-            if(item.issued()){
+            if(item.issued()||(!save&&item.publicId(this).equals(live.syncedSaves.get(item.edition)))){
                 if(!save)live.syncedSaves.remove(item.edition);
                 live.client.remember(item.edition,save?"save":"unsave");
             }
@@ -794,7 +802,7 @@ public class MainActivity extends Surface {
                 }else reflectionActions(row);
             }else liveChanged();
         });
-        if(item.saved)mark.p.setStyle(android.graphics.Paint.Style.FILL_AND_STROKE);
+        if(marked)mark.p.setStyle(android.graphics.Paint.Style.FILL_AND_STROKE);
     }
     void history(LinearLayout panel,List<EditionThought> entries,int direction){
         LinearLayout main=body;
@@ -897,7 +905,7 @@ public class MainActivity extends Surface {
         divider(20);
         if(live.sync)option("Thought style",styleLabel(),this::chooseStyle);
         if(City.restore(prefs)==null)
-            label("Cloud history starts off. Choose it later in Privacy & history. Writing backup is separate and off by default.",14,MUTED,12);
+            label("Cloud history, saved reading sync and encrypted writing backup are separate choices. Each starts off.",14,MUTED,12);
         reminders();
         space();
         button("See my edition",true,20,this::save);
@@ -1038,7 +1046,7 @@ public class MainActivity extends Surface {
         warning.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE);
         LinearLayout choices=row(18);
         TextView save=pill("Keep it",true,()->{
-            PauseBook.Item updated=item.write(line.getText().toString(),LocalDateTime.now(zone()));
+            PauseBook.Item updated=writingTarget(item).write(line.getText().toString(),LocalDateTime.now(zone()));
             if(updated.line.isEmpty())return;
             if(!storeWriting(updated,warning))return;
             if(item.line.isEmpty()&&stack.contains(SAVED))savedPage.writingKept(updated);
@@ -1048,7 +1056,7 @@ public class MainActivity extends Surface {
         TextView release=pill("Let it go",false,()->{
             if(PauseBook.clean(line.getText().toString()).isEmpty())return;
             Runnable discard=()->{
-                if(!live.client.active()||!pauses.release(item,line.getText().toString(),System.currentTimeMillis())){
+                if(!live.client.active()||!pauses.release(writingTarget(item),line.getText().toString(),System.currentTimeMillis())){
                     warning.setVisibility(View.VISIBLE);
                     return;
                 }
@@ -1089,10 +1097,14 @@ public class MainActivity extends Surface {
         update.run();
         if(!item.line.isEmpty())option("Delete writing","",()->confirmRemoval("Delete your writing?",
                 "Your bookmark stays on this phone.",()->{
-                    if(!storeWriting(item.write(""),warning))return;
+                    if(!storeWriting(writingTarget(item).write(""),warning))return;
                     if(item.issued())live.client.remember(item.edition,"eraseLine");
                     back();
                 }));
+    }
+    // A cloud response can change a bookmark while the private editor stays open.
+    private PauseBook.Item writingTarget(PauseBook.Item item){
+        return item.bookmark(pauses.item(item.edition,item.thoughtId,item.text).saved);
     }
     private boolean storeWriting(PauseBook.Item item,TextView warning){
         if(live.client.active()&&pauses.storeWriting(item)){live.client.writingBackup.retry();return true;}
@@ -1131,6 +1143,7 @@ public class MainActivity extends Surface {
             savedPage.reset();
             open(SAVED);
             if(live.client.history.enabled())live.refreshBookmarks();
+            live.client.saved.refresh();
         });
         option(CITY,!prefs.getBoolean("automatic",false)?"Manual":
                 live.cityIssue==null?"Automatic":"Check location",()->open(CITY));
@@ -1143,20 +1156,26 @@ public class MainActivity extends Surface {
         return new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
                 .setTitle(delete?"Delete your Statify account?":"Sign out of Statify?")
                 .setMessage(delete?"Choose the same Google account again to confirm. Your Statify data, preferences and history will be removed. This cannot be undone.":
-                        "This erases your private writing, saved thoughts, days visited and recent editions on this phone. Cloud history and encrypted backup are unchanged. Keep your recovery key. If your session expired, reminders may still arrive.")
+                        "This erases your private writing, saved thoughts, days visited and recent editions on this phone. Synced readings, cloud history and encrypted backup are unchanged. Keep your recovery key. If your session expired, reminders may still arrive.")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton(delete?"Verify and delete":"Sign out",(dialog,index)->live.end(this,delete)).show();
+    }
+    private void updateRefreshControl(){
+        if(refreshControl==null)return;
+        refreshControl.setEnabled(!fetchingWords);
+        refreshControl.setText(fetchingWords?"Checking…":"Check for updates");
     }
     void settings(){
         label("Your experience",23,INK,32);divider(16);
         option(CITY,prefs.getString("city",""),()->open(CITY));
         option(CUSTOM,"",()->open(CUSTOM));
-        option(LIBRARY,"Version "+OnlineLibrary.version(),()->open(LIBRARY));
+        refreshControl=button("Check for updates",false,12,()->checkLibrary(false,true));
+        updateRefreshControl();
         option("Daily card",live.goods.enabled()?"On":"Off",()->{
             chooseGoodThing(!live.goods.enabled());
             draw(0);
         });
-        label("A good story in the morning and a line of wisdom in the evening. Turning this off hides both cards and stops extra news downloads. Corrections still update. Saved stories and wisdom stay on this phone. Find them in Profile → Saved.",14,MUTED,8);
+        label("A good story in the morning and a line of wisdom in the evening. Turning this off hides both cards and stops extra news downloads. Corrections still update. Find saved readings in Profile → Saved. You can sync them in Privacy & history.",14,MUTED,8);
         divider(16);
         option(LOOK,prefs.contains("dark")?dark?"Dark":"Light":"System",()->open(LOOK));
         option("Home screen widgets","",()->WidgetPicker.show(this));
@@ -1176,6 +1195,8 @@ public class MainActivity extends Surface {
         option("Policy notes","",()->openSource(StatifyEndpoint.PRIVACY));
     }
     void privacy(){
+        SavedSettings.show(this);
+        divider(20);
         PauseHistory history=live.client.history;
         if(!history.removal().isEmpty()){
             label("Sync is paused. Reconnect to finish removing your cloud history.",15,MUTED,14);
@@ -1183,18 +1204,18 @@ public class MainActivity extends Surface {
         }else{
             option("Cloud history",history.enabled()?"On":"Off",()->{
                 if(history.enabled())confirmRemoval("Turn off and delete cloud history?",
-                        "This deletes your synced pauses and bookmarks. Your device saves stay unchanged.",
+                        "This deletes pauses and bookmarks from Cloud history. Synced readings and device saves stay unchanged.",
                         ()->live.history("disable"));
                 else live.history("enable");
             });
             if(history.enabled())option("Clear cloud history","",()->confirmRemoval("Clear cloud history?",
-                    "This deletes your synced pauses and bookmarks. New pauses can still sync. Your device saves are unchanged.",
+                    "This clears pauses and bookmarks from Cloud history. New pauses can still sync. Synced readings and device saves stay unchanged.",
                     ()->live.history("clear")));
         }
         label("Optional. For up to a year, store edition and thought IDs, reactions, saves and whether you kept writing. Writing backup is a separate choice.",14,MUTED,12);
         divider(20);
         option("Delete device saves","",()->confirmRemoval("Delete device saves?",
-                "This permanently removes bookmarks, saved stories, wisdom and private writing on this phone. Synced bookmarks may still appear from your cloud history.",()->{
+                "This permanently removes bookmarks, saved stories, wisdom and private writing on this phone. Cloud history and synced readings can restore bookmarks on your next visit.",()->{
                     pauses.clear();live.goods.clearSaved();liveChanged();toast("Device saves deleted");
                 }));
         label("Deleting device saves removes your local key. Cloud backup stays until you delete it. Keep a copy of your key.",14,MUTED,10);
