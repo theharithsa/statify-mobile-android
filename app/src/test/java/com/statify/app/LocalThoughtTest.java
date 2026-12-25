@@ -74,11 +74,11 @@ public class LocalThoughtTest {
     @Test public void firstTwelveWindowsMatchTheServiceFixtures() throws Exception {
         ThoughtLibrary copy = new ThoughtLibrary(library());
         Set<String> selected=Set.of("business","growth");
-        assertEquals(List.of("growth-003","life-006","gentle-003","business-003",
-                "life-027","life-029","life-001","gentle-014","life-033","gentle-010","life-026","gentle-001"),
+        assertEquals(List.of("growth-003","emotions-042","life-006","business-003",
+                "gentle-003","life-029","love-055","emotions-039","emotions-057","emotions-053","life-027","love-002"),
                 run(copy,A,selected,12));
-        assertEquals(List.of("business-003","gentle-007","gentle-010","growth-003",
-                "life-031","life-004","life-015","life-028","life-034","life-022","gentle-006","life-030"),
+        assertEquals(List.of("business-003","emotions-042","emotions-005","growth-003",
+                "emotions-032","emotions-062","gentle-007","love-096","gentle-010","life-004","life-031","love-024"),
                 run(copy,B,selected,12));
         assertFalse(copy.categories().contains("inventions"));
     }

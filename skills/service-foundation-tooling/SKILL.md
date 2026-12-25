@@ -45,3 +45,7 @@ Statify includes the Android verification matrix. Keep .github/android-pr.json a
 ## Service ownership in pull requests
 
 Check the committed pull request against its base with `python3 scripts/check_foundation.py --pr-base origin/main`. Every matching service in either inventory needs a substantive change to both its skill and its continuation. A rename touches both sides. Unmapped work still requires a registered skill. Reject spacing or line ending changes alone. Run `python3 -m unittest discover -s tests -p test_service_gate.py` in a Git checkout for regression coverage.
+
+## Editorial verification
+
+The Android project adds an offline transcription test under tests/test_reviewed_readings.py. Keep the shared check entrypoint unchanged. Run `python3 scripts/verify_wisdom.py --self-test` from the checkout to compare seed lines, omission marks and links against the separately reviewed excerpts. Source fixtures require human comparison with the linked edition before changes. The morning test checks seven dates, distinct item IDs and exact publisher hosts. It leaves the remote download parser unchanged.

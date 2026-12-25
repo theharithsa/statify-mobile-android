@@ -1,3 +1,39 @@
+# Android testing candidate · 25 December 2026
+
+[Issue #40](https://github.com/theharithsa/statify-mobile-android/issues/40) integrates the four reader changes into 0.6.0 (12). The predecessor is 0.5.0 (11). The release edit changes version metadata and documentation. The component checks below predate the version bump. Repeat the Android checks for this integrated head, verify the signed artifact and put track evidence in #40. Check the selected city’s dates before treating a missing card as a defect. Keep background collection disabled.
+
+# Agree before sign-in and choose analytics separately · 25 December 2026
+
+[Issue #36](https://github.com/theharithsa/statify-mobile-android/issues/36). Version 1 of the policy appears before Google sign-in, including on upgrade. A returning reader can decline and choose a confirmed exit. Private writing stays locked if credentials expire. After sign-in both analytics buttons are equal and nothing is selected. Settings ends with Policy notes. A Yes enables the three reader opens and a count of distinct days for 1–7 January 2027 in configured builds. No leaves the reader unchanged.
+
+A local API 37 airplane-mode run passed 12 integrated tests including the seven agreement cases. At 170% text size the first design pushed No below the fold. The revised choice area passed a device check for the visible height of both controls. One initial assertion used the wrong Android height property. The corrected test checks TextView minimum height. All 39 JVM tests, debug builds, release lint and an unsigned minified bundle passed. Lint reports nine warnings. The standalone signed synthetic adapter sent a single day count of 1 after Yes. A scoped receiver query returned that count. A separate loopback test found no requests before choice or on No and no new requests after withdrawal.
+
+A synthetic adapter test cannot establish connected release behaviour. Check signed Play upgrade, real Google sign-in, signed device network traffic and the Play data safety form before release. Keep Firebase Analytics and backend telemetry off. Retain the withdrawal notice. Never add an item, tradition, writing, account identifier, location, support use, Keep or Let it go to usage events.
+
+# Morning and evening readings · 25 December 2026
+
+[Issue #35](https://github.com/theharithsa/statify-mobile-android/issues/35). One closed Daily card follows the edition. Seven morning summaries and eleven sourced evening lines are packaged for review. Nine traditions take turns. The opening follows the card’s bounds, then reveals each stroke, source and paragraph. The new butterfly uses the existing visibility-aware animation clock.
+
+Seven focused API 37 tests passed in airplane mode, including three cycles of tradition rotation, all seven mornings, opt-out during download, no-file cases, release suppression, saved stories, source intents and sign-out. An additional on-device walkthrough exercised the native reflection, Back and evening opening. The offline source check matched 11 passages and rejected 64 mutations.
+
+Before release, verify the signed upgrade, content judgement, publishers, screen reader, frame pacing and two unassisted readers. The test package does not activate the public feed. Its emergency withdrawal needs a new build. Keep automation and deployment separate.
+
+# Open a reflection · 25 December 2026
+
+[Issue #34](https://github.com/theharithsa/statify-mobile-android/issues/34). Tap a thought with a reviewed companion to read it offline. The butterfly and the same line of type travel together. Back reverses the transition. Write about it opens the private editor. Let it go clears the editor immediately and the remaining letters drift away. Only life-004 has a checked reflection. A missing companion or a sensitive edition stays still.
+
+On an isolated API 37 emulator in airplane mode, three focused AppFlows tests passed. They cover an exact evening match, reuse of the same view, Back during the animation, the writing link, reduced motion and a missing companion. An initial run used the wrong edition. The fixture now selects an evening zone. Debug assembly and JVM tests passed.
+
+Check a physical mid-range phone, TalkBack focus, enlarged type and two unassisted readers before release. Keep further writing out until review. No release or backend change is included.
+
+# One good thing · review branch · 25 December 2026
+
+[Issue #32](https://github.com/theharithsa/statify-mobile-android/issues/32) starts at `321dc8865d1439c0ef2142c2966e6be3c4c17290`. Reviewed project implementation, testing, documentation and handoff guidance. Updated the Android service skill and catalog. The [opt-in reader](../../docs/statify.md#one-good-thing) keeps its question, preference and saved summaries on the phone. The app reads only after consent. A disabled, unavailable or invalid batch shows no daily item. Reminders and cloud history stay separate. The approved 171-record thought asset matches backend revision `3adbe9d9a522fe2dc60b2ebc6fc0da9aa762b271` byte for byte in the project and unsigned AAB. Both rotation vectors come from the backend selector.
+
+Local offline checks produced the debug APK, test APK and unsigned minified AAB with mapping. All 34 JVM tests passed. Release lint found zero errors and seven existing warnings. OfflineRunner passed 68 tests on a fresh API 37 emulator in airplane mode, including strict parsing, omission on invalid input, offer suppression, opt-out during a pending response, source intent interception, offline reading, sharing and account cleanup. Synthetic screenshots are local review evidence only. The foundation suite passed 66 tests. No real account, Hosting response, installation from Play or service deployment was tested.
+
+Next verify the required PR checks, disabled Hosting file, city-local midnight, signed upgrade and [Play disclosure draft](../../docs/live-android.md#daily-card-and-play-disclosure-draft) before seeking release approval. Keep the public switch off during review. No version change, store submission, analytics or rollout belongs to this patch.
+
 # Android reader verification · 25 December 2026
 
 [Build 10](../../docs/live-android.md#internal-testing-snapshot) reached internal testing on 25 December. Reviewed the reader at `05c2f484ec8de81733022f5986c9bae790c9b4c7` with the main release at `908e584cfdd54d8d09390c438e667f08c8b2a6e0` for [PR #25](https://github.com/theharithsa/statify-mobile-android/pull/25). The app subtree stays identical to the reviewed reader, including the timeout fix. Updated release notes, installation steps, tests, service guidance, continuation and catalog.
@@ -93,3 +129,7 @@ The Android CI verifier rejects skipped tests. The candidate adds explicit launc
 ## Review for #23
 
 The candidate changes only active flags for [eleven noon-only IDs](../../docs/noon-retirement.md). Compared both mirrored libraries with the proposed content checker. All eleven were classified as retirements, with zero text edits and zero additions. The two candidate JSON files are byte-identical. The Android debug JVM task passed offline. The local foundation suite passed 62 tests. Reconcile pending reviewed additions and the two mobile and service copies before publishing. Approval and deployment are separate.
+
+### Integrated test follow-up
+
+An animation-disabled API 37 run caught an early share-editor assertion. The editor was displayed only after the test queried the activity lifecycle. With a bounded wait for the live button, that journey and two new offline event tests passed. The tests exercise all three opens, withdrawal, story collapse, bookmarking and private editor entry. None uses a configured sender. Rerun the entire suite and inspect the checks on the final PR head.

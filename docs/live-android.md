@@ -1,5 +1,11 @@
 # Statify on Android
 
+## Android 0.6.0 · build 12
+
+[Issue #40](https://github.com/theharithsa/statify-mobile-android/issues/40) tracks the two test releases and their evidence. Build from the integrated reader tree with the matching Firebase client. Verify the package, upload certificate, version and embedded mapping against the signed bundle. Keep the automation disabled. Confirm that the [policy](https://statify.today/docs/privacy.html) describes both builds and that the deletion links work.
+
+Use Google Play internal testing first. Update build 11 in place, decline analytics and verify sign-in, account isolation, saved writing and the two edition windows. Check the January dates on an isolated fixture. Promote the same bundle to the existing closed group only after verification. Record review, availability and installation separately. For a regression stop promotion and ship the last verified source with a higher code.
+
 ## Connect an installation
 
 Google Play uses the application ID `com.theharithsa.statify`. The Java namespace, activity class prefix and instrumentation runner stay under `com.statify.app`. Firebase and share provider authorities follow the installed ID. Use `statifyApplicationId` overrides only for separate development installations.
@@ -7,6 +13,14 @@ Google Play uses the application ID `com.theharithsa.statify`. The Java namespac
 Supply the matching ignored `app/google-services.json` from Firebase. Use [Google sign-in](https://firebase.google.com/docs/auth/android/google-signin) with the correct package and certificate fingerprints, then re-download the configuration including its web OAuth client. Open Credential Manager from the official Google sign-in button. Authentication and App Check must both succeed. An unconfigured build has no guest or sample account.
 
 Use [debug App Check](https://firebase.google.com/docs/app-check/android/debug-provider) on an isolated debug install. Revoke temporary registrations after testing. For release use [Play Integrity](https://firebase.google.com/docs/app-check/android/play-integrity-provider) with the Play signing certificate, the matching Firebase registration and a Play-installed build. Keep configuration, signing files, tokens and device logs out of git.
+
+## Daily card and Play disclosure draft
+
+The January review build starts with the card visible and closed. The seven mornings from 1 through 7 January 2027 and eleven evening passages are packaged for offline use. The first evening rotation starts on 1 January. After midnight the preceding evening continues until 6 am in the selected city. No updates or story appear when the local switch is off. Bookmarks survive switching off and never sync.
+
+For other mornings the app may request the same bounded file from https://statify.today/good-things.json for every reader. The host sees the network address and time. The request carries no account, location, preferences or writing. Disabled or malformed updates are omitted. The remote switch covers only downloaded material. The January package is independent and would require a build update to withdraw globally. Keep public updates disabled during review.
+
+**Play disclosure draft.** Statify shows named sources and takes responsibility for AI summaries. Reader-initiated source navigation opens the publisher. Sharing exports an attributed image only when chosen. Review the actual signed build and the AI reporting, age and data disclosures before submission. Verify a real disabled Hosting response and the [acceptance checks](testing.md#daily-card-checks).
 
 ## Statify service addresses
 
@@ -162,3 +176,15 @@ A local thought stays in place after reconnection or restart. Saves and writing 
 Run the Gradle tasks in the README on a disposable emulator. OfflineRunner injects fixtures from the instrumentation package. Verify city lookup, travel, denied permission, Google cancellation, account isolation, private writing, voluntary presence, support destinations, reporting, exports and withdrawal of legacy preferences. For a simulated foreground fix enable only coarse access on a disposable test device, inject a test location and run CityFixTest#optInDeviceLocation with the expectedCountry instrumentation argument. Reset mock providers between cases and remove them afterwards.
 
 On an enrolled installation verify the natural 6 am and 6 pm changes using city time. Check midnight and noon retain the existing edition. If an eligible silent edition allows a test, verify the actual notification and tap-through separately. A test counts toward the delivery limit. Denied permission, quiet settings or the limit can suppress delivery. Never reset an installation under observation.
+
+## Policy and measurement review
+
+The January candidate links to the [policy notes](https://statify.today/docs/privacy.html). Coordinate version 1 with website draft #43 before releasing. Persist the meaning version and acceptance timestamp on this device. A copy edit alone does not renew the agreement. An unconfirmed exit never deletes a reader. A mismatch after a session expires leaves private writing locked. The original account can return or the reader can request deletion verification through the policy contact.
+
+The startup provider for Firebase is removed. Application startup checks local agreement before restoring a session. The policy link opens the public site on demand. The messaging handlers check agreement before invoking reader operations. Existing server notifications may still be displayed by Android on upgraded devices.
+
+Only a configured, non-debug build for the Statify Firebase project can start usage recording. No ingest token is included. Keep automatic screen tracking, automatic actions, replay, crash reports and Firebase Analytics off. The SDK can attach technical and pseudonymous session data. The device stores a bit per test date and a submission guard. Counts use the selected city, or device time before city selection. They are cumulative and attempted at most once per day. Do not add them together as daily totals or treat an opt-in sample as the full tester group.
+
+Withdrawal disables recording immediately, cancels pending transport requests where possible and leaves previously accepted batches subject to delivery. The notice must remain visible under Analytics. Consent is cleared on sign-out. Use only synthetic inputs for network checks. A separate signed adapter was verified on 25 December 2026. It was not a distribution build.
+
+**Play review draft.** Check the 18+ audience, policy link, deletion path, optional app interactions and device or other identifiers for analytics, network metadata, and the existing account, cloud history, city and reminder disclosures against the exact signed candidate. Record the verified form and track states in the release issue. Backend telemetry stays off.

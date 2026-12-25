@@ -1,5 +1,32 @@
 # Foundation checks
 
+## Agree before sign-in and choose analytics separately · review candidate
+
+A local API 37 airplane-mode run passed 12 integrated tests including the seven agreement cases. At 170% text size the first design pushed No below the fold. The revised choice area passed a device check for the visible height of both controls. One initial assertion used the wrong Android height property. The corrected test checks TextView minimum height. All 39 JVM tests, debug builds, release lint and an unsigned minified bundle passed. Lint reports nine warnings. The standalone signed synthetic adapter sent a single day count of 1 after Yes. A scoped receiver query returned that count. A separate loopback test found no requests before choice or on No and no new requests after withdrawal.
+
+A synthetic adapter test cannot establish connected release behaviour. Check signed Play upgrade, real Google sign-in, signed device network traffic and the Play data safety form before release. Keep Firebase Analytics and backend telemetry off. Retain the withdrawal notice. Never add an item, tradition, writing, account identifier, location, support use, Keep or Let it go to usage events.
+
+## Morning and evening readings · review candidate
+
+Seven focused API 37 tests passed in airplane mode, including three cycles of tradition rotation, all seven mornings, opt-out during download, no-file cases, release suppression, saved stories, source intents and sign-out. An additional on-device walkthrough exercised the native reflection, Back and evening opening. The offline source check matched 11 passages and rejected 64 mutations.
+
+Before release, verify the signed upgrade, content judgement, publishers, screen reader, frame pacing and two unassisted readers. The test package does not activate the public feed. Its emergency withdrawal needs a new build. Keep automation and deployment separate.
+
+## Open a reflection · review candidate
+
+On an isolated API 37 emulator in airplane mode, three focused AppFlows tests passed. They cover an exact evening match, reuse of the same view, Back during the animation, the writing link, reduced motion and a missing companion. An initial run used the wrong edition. The fixture now selects an evening zone. Debug assembly and JVM tests passed.
+
+Check a physical mid-range phone, TalkBack focus, enlarged type and two unassisted readers before release. Keep further writing out until review. No release or backend change is included.
+
+## Daily card checks
+
+Use a fresh disposable emulator and the unconfigured checkout. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest bundleRelease lintRelease`, then `./gradlew connectedDebugAndroidTest` with only that emulator connected. The repository’s OfflineRunner supplies synthetic JSON, intercepts original-source navigation and never opens a real account. For the additional local screenshot walkthrough, pass `-Pandroid.testInstrumentationRunnerArguments.captureGoods=true` to the connected task. The screenshots stay in the test installation.
+
+- `GoodThingTest` checks the exact fixed endpoint, plain text, strict calendar dates, field bounds and article URLs. `GoodThingFileTest` exercises the Android parser, duplicate entries, disabled files, missing days and malformed input.
+- Run `AppFlows` with airplane mode on. Check a closed card, three nine-day cycles, the local switch during a request, private release, rotation, missing data, saved stories, source handling, attribution and sign-out. The trial date override is in OfflineClient only.
+- Run `python3 scripts/verify_wisdom.py --self-test`. Compare the title-page excerpt and first-edition scans before approving any source fixture change. Review all nine traditions with readers before public distribution.
+- Before rollout, verify disabled Hosting data, city-local boundaries, large type, TalkBack and a signed upgrade. No simulated navigation is proof of publisher availability.
+
 ## Android news and thought recovery
 
 Use the [Android prerequisites](../README.md#run-locally). Run the following on a clean checkout without Google services configuration.

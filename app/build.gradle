@@ -13,6 +13,11 @@ def selected = config?.client?.find { it.client_info?.android_client_info?.packa
 def hasFirebase = selected != null
 def webClient = selected?.oauth_client?.find { it.client_type == 3 }?.client_id
 
+// Public SDK identifiers only. Never package an environment or ingest token.
+def mobileApp = '6032e3e7-840d-4d8f-920e-683b35ccc9fb'
+def beacon = 'https://bf12470wrz.bf.dynatrace.com/mbeacon'
+
+def usageConfigured = hasFirebase && statifyId == playId && config.project_info?.project_id == 'statify-meet'
 if (hasFirebase) apply plugin: 'com.google.gms.google-services'
 
 android {
@@ -22,12 +27,15 @@ android {
     buildFeatures { buildConfig true; resValues true }
     defaultConfig {
         buildConfigField 'boolean', 'FIREBASE_CONFIGURED', hasFirebase.toString()
+        buildConfigField 'boolean', 'USAGE_CONFIGURED', usageConfigured.toString()
+        buildConfigField 'String', 'MOBILE_APP_ID', groovy.json.JsonOutput.toJson(mobileApp)
+        buildConfigField 'String', 'MOBILE_BEACON', groovy.json.JsonOutput.toJson(beacon)
         if (!webClient) resValue 'string', 'default_web_client_id', ''
         applicationId statifyId
         minSdk 26
         targetSdk 36
-        versionCode 11
-        versionName '0.5.0'
+        versionCode 12
+        versionName '0.6.0'
         testInstrumentationRunner 'com.statify.app.OfflineRunner'
     }
     buildTypes { release {
@@ -56,6 +64,9 @@ if (providers.gradleProperty('statifyPlayRelease').isPresent()) {
 }
 
 dependencies {
+    // Manual SDK only. No automatic startup, view, network or input instrumentation.
+    implementation 'com.dynatrace.agent:agent-android:8.353.1.1007'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'androidx.activity:activity:1.12.3'
     // Play services transitively requests Fragment 1.1, incompatible with Activity Result APIs.
     implementation 'androidx.fragment:fragment:1.9.2'

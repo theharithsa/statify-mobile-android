@@ -1,5 +1,17 @@
 # Statify experience and implementation plan
 
+## Agree before sign-in and choose analytics separately · review candidate
+
+Version 1 of the policy appears before Google sign-in, including on upgrade. A returning reader can decline and choose a confirmed exit. Private writing stays locked if credentials expire. After sign-in both analytics buttons are equal and nothing is selected. Settings ends with Policy notes. A Yes enables the three reader opens and a count of distinct days for 1–7 January 2027 in configured builds. No leaves the reader unchanged.
+
+## Morning and evening readings · review candidate
+
+One closed Daily card follows the edition. Seven morning summaries and eleven sourced evening lines are packaged for review. Nine traditions take turns. The opening follows the card’s bounds, then reveals each stroke, source and paragraph. The new butterfly uses the existing visibility-aware animation clock.
+
+## Open a reflection · review candidate
+
+Tap a thought with a reviewed companion to read it offline. The butterfly and the same line of type travel together. Back reverses the transition. Write about it opens the private editor. Let it go clears the editor immediately and the remaining letters drift away. Only life-004 has a checked reflection. A missing companion or a sensitive edition stays still.
+
 ## Android 0.5 review candidate
 
 The [two editions](live-android.md#morning-and-evening) remain at 6 am and 6 pm in the selected city. Today opens on a single thought under the moving contours, with writing and an optional shared pause beneath it. The top bar contracts from 68 dp to 48 dp. The history ribbon and share artwork keep the C3 identity, monochrome palette, Plus Jakarta Sans and reduced-motion controls.
@@ -7,6 +19,14 @@ The [two editions](live-android.md#morning-and-evening) remain at 6 am and 6 pm 
 [Writing](live-android.md#bookmarks-lines-and-cloud-history) is always optional. A kept paragraph can be opened later in Saved thoughts. Letting it go records a pause without a draft. A [support link](live-android.md#talk-to-someone) remains in reach at the foot of Today, writing and Profile, regardless of what someone types.
 
 The city provides a clock. The [category choices](live-android.md#read-an-edition) guide the rotation. A warm unprompted thought is the default. The app no longer requests article details or sends learning events. The website and backend are separate releases.
+
+## One good thing
+
+A closed card sits below the thought. The selected city sets the clock. From 6 am it opens a short good story. From 6 pm until 6 am it opens the evening passage. Both are optional. **Settings → Daily card** hides both and stops downloads. **Let it go** hides the card through the rest of that visit. A missing or sensitive item leaves no placeholder. Reminders contain neither card.
+
+Tap **One good thing today** to read more. Saved stories are available under **Profile → Saved thoughts → Good things** on this phone. The share image names the original source and credits the AI summary. Use the bookmark again to remove it. Signing out or deleting device saves also clears bookmarks.
+
+Tap **Open one line of wisdom** to see the drawing, original text, edition and an explanation. The translator link opens the source. Back returns to the closed card. Report a mistake identifies the passage or story before opening an email draft. You decide what to send.
 
 ## Android 0.2 design review archive
 

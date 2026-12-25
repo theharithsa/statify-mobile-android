@@ -511,6 +511,21 @@
       "active": true
     },
     {
+      "id": "emotions-001",
+      "text": "A feeling can be true without being the whole truth.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
       "id": "emotions-002",
       "text": "Two feelings can share a room without agreeing.",
       "category": "emotions",
@@ -541,8 +556,373 @@
       "active": true
     },
     {
+      "id": "emotions-005",
+      "text": "Relief and sadness sometimes arrive together.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-007",
+      "text": "Some feelings only want to be noticed before they move on.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-008",
+      "text": "A sigh can say what a paragraph can’t.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-013",
+      "text": "You can miss something and still be glad it changed.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-014",
+      "text": "There is no correct speed for feeling better.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-018",
+      "text": "Some worries look smaller once they are said aloud.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-020",
+      "text": "Courage often feels like nerves from the inside.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-025",
+      "text": "Not every feeling needs a reason to be real.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-028",
+      "text": "Hope can be as small as leaving a light on.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-032",
+      "text": "A slower breath can be a place to stand for a moment.",
+      "category": "emotions",
+      "slots": [
+        1,
+        2,
+        3
+      ],
+      "style": "practical",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-033",
+      "text": "One honest sentence to someone you trust can lighten a week.",
+      "category": "emotions",
+      "slots": [
+        1,
+        2,
+        3
+      ],
+      "style": "practical",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-036",
+      "text": "Writing a worry down gives your mind somewhere to set it.",
+      "category": "emotions",
+      "slots": [
+        1,
+        2,
+        3
+      ],
+      "style": "practical",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-037",
+      "text": "Could this feeling use some company, or some quiet?",
+      "category": "emotions",
+      "slots": [
+        1,
+        2,
+        3
+      ],
+      "style": "practical",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-039",
+      "text": "What would you say to a friend who felt this way?",
+      "category": "emotions",
+      "slots": [
+        1,
+        2,
+        3
+      ],
+      "style": "practical",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-042",
+      "text": "What is one small comfort you could allow yourself?",
+      "category": "emotions",
+      "slots": [
+        1,
+        2,
+        3
+      ],
+      "style": "practical",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-052",
+      "text": "It takes strength to say that something is hard.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-053",
+      "text": "You are allowed to feel good before everything is solved.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-055",
+      "text": "You don’t have to earn a moment of peace.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-057",
+      "text": "A wobbly day still counts as a day you showed up.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-062",
+      "text": "You can be a work in progress and good company.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-063",
+      "text": "Your feelings don’t make you difficult. They make you a person.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-068",
+      "text": "A gentle answer to yourself is still an answer.",
+      "category": "emotions",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-096",
+      "text": "Nothing has to be decided about how you feel tonight.",
+      "category": "emotions",
+      "slots": [
+        0,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "emotions-098",
+      "text": "Night is a kind place for unfinished feelings.",
+      "category": "emotions",
+      "slots": [
+        0,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
       "id": "love-001",
       "text": "Love often sounds like someone asking if you’ve eaten.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-002",
+      "text": "Being known is one of the quietest forms of love.",
       "category": "love",
       "slots": [
         0,
@@ -566,6 +946,359 @@
         3
       ],
       "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-011",
+      "text": "Listening without fixing is a generous thing to do.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-013",
+      "text": "Some goodbyes are full of love, and still hurt.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-017",
+      "text": "Which kindness did you receive that you still think about?",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-019",
+      "text": "You can love someone and still need an hour alone.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-021",
+      "text": "Love grows in the space where people are allowed to be ordinary.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-024",
+      "text": "Some families are given, and some are gathered along the way.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-025",
+      "text": "A person can be far away and still be part of your day.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-029",
+      "text": "There are people whose voice alone makes a room feel warmer.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-030",
+      "text": "The kindest people often learned it the slow way.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-036",
+      "text": "A photo sent with no explanation can be a lovely hello.",
+      "category": "love",
+      "slots": [
+        1,
+        2,
+        3
+      ],
+      "style": "practical",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-045",
+      "text": "What could you do for yourself that you’d happily do for a friend?",
+      "category": "love",
+      "slots": [
+        1,
+        2,
+        3
+      ],
+      "style": "practical",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-051",
+      "text": "You are easier to love than you think on your worst days.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-052",
+      "text": "You can be loved without being useful.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-053",
+      "text": "The care you give quietly is still care.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-055",
+      "text": "You’re allowed to ask for the kind of love you give.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-056",
+      "text": "You can let people help you.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-057",
+      "text": "A closed chapter doesn’t mean the love in it was wasted.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-059",
+      "text": "You are worth the time it takes to be understood.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-061",
+      "text": "Being on your own can still be a life with plenty of love in it.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-063",
+      "text": "You can be proud of how you have loved, whatever came of it.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-065",
+      "text": "There are people you haven’t met yet who will be glad they met you.",
+      "category": "love",
+      "slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "style": "motivational",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-096",
+      "text": "A kind thought sent into the dark is still kind.",
+      "category": "love",
+      "slots": [
+        0,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-097",
+      "text": "What you have given with love is still out there somewhere.",
+      "category": "love",
+      "slots": [
+        0,
+        3
+      ],
+      "style": "reflective",
+      "tone": "ordinary",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "id": "love-106",
+      "text": "What would it look like to be a little more patient with yourself?",
+      "category": "love",
+      "slots": [
+        1,
+        2,
+        3
+      ],
+      "style": "practical",
       "tone": "ordinary",
       "reviewed": true,
       "active": true

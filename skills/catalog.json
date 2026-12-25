@@ -105,7 +105,7 @@
       "id": "service-android",
       "kind": "service",
       "path": "skills/service-android/SKILL.md",
-      "description": "Maintain Statify Android sign-in, city clocks, statify.today routing, thought categories, private writing, anonymous presence, support links, reminders and device tests.",
+      "description": "Maintain Statify Android sign-in, city clocks, statify.today routing, thought categories, private writing, anonymous presence, optional daily cards, support links, reminders and device tests.",
       "dependsOn": [
         "project-implementation",
         "project-testing",
@@ -136,6 +136,7 @@
       ],
       "entrypoints": [
         "scripts/check_foundation.py",
+        "scripts/verify_wisdom.py",
         "scripts/check_links.py",
         "scripts/check_docs_impact.py",
         "scripts/build_public_docs.py",
@@ -165,9 +166,20 @@
       ],
       "entrypoints": [
         "app/src/main/java/com/statify/app/MainActivity.java",
+        "app/src/main/java/com/statify/app/Agreement.java",
+        "app/src/main/java/com/statify/app/Usage.java",
+        "app/src/main/java/com/statify/app/UsageSdk.java",
+        "app/src/main/java/com/statify/app/DailyCard.java",
+        "app/src/main/java/com/statify/app/Butterfly.java",
+        "app/src/main/java/com/statify/app/WisdomArt.java",
+        "app/src/main/java/com/statify/app/ReadingLayer.java",
+        "app/src/main/java/com/statify/app/Reflection.java",
+        "app/src/main/java/com/statify/app/ReleaseLetters.java",
         "app/src/main/java/com/statify/app/Surface.java",
         "app/src/main/java/com/statify/app/PinnedNavigation.java",
         "app/src/main/java/com/statify/app/ThoughtShare.java",
+        "app/src/main/java/com/statify/app/GoodThing.java",
+        "app/src/main/java/com/statify/app/GoodThings.java",
         "app/src/main/java/com/statify/app/EditionBook.java",
         "app/src/main/java/com/statify/app/Orbit.java",
         "app/src/main/java/com/statify/app/LiveClient.java",
@@ -198,7 +210,7 @@
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "908e584cfdd54d8d09390c438e667f08c8b2a6e0"
+      "lastReviewedRevision": "321dc8865d1439c0ef2142c2966e6be3c4c17290"
     },
     {
       "id": "functions",

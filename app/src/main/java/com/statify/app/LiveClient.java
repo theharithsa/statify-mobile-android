@@ -82,6 +82,19 @@ class LiveClient {
     }
 
     boolean active() { return !uid().isEmpty() && uid().equals(prefs.getString("uid", "")); }
+    // No Firebase callable, location, profile, authorization or reader identifier.
+    java.time.LocalDate cardDate(java.time.LocalDate date) { return date; }
+
+    Task<GoodThing> goodThing(java.time.LocalDate date) {
+        com.google.android.gms.tasks.TaskCompletionSource<GoodThing> answer =
+                new com.google.android.gms.tasks.TaskCompletionSource<>();
+        new Thread(() -> {
+            try { answer.setResult(GoodThing.read(GoodThing.download(),date)); }
+            catch (java.io.IOException | RuntimeException unavailable) { answer.setResult(null); }
+        }, "Statify daily card").start();
+        return answer.getTask();
+    }
+
     boolean notifications() { return active() && prefs.getBoolean("notifications", false); }
     boolean learning() { return active() && prefs.getBoolean("learning", false); }
     boolean sync() { return active() && prefs.getBoolean("sync", false); }
@@ -100,41 +113,60 @@ class LiveClient {
         functions = FirebaseFunctions.getInstance();
     }
 
+    // After a refusal this runs only for a confirmed sign-out or delete. A stale
+    // credential is not authorization to erase the local reader or their writing.
+    boolean restoreAccount() {
+        if (active()) return true;
+        if (!configured() || !Agreement.existing(prefs)) return false;
+        try { initialize(); } catch (IllegalStateException unavailable) { return false; }
+        if (active()) return true;
+        auth.signOut();
+        return false;
+    }
+
     void resume() {
-        if (!configured()) return;
-        // An older installation may still have an anonymous session. Never use
-        // those credentials for a Google account or inherit its private settings.
-        if (!prefs.contains("uid")) {
+        if (!Agreement.current(prefs) || !configured()) return;
+        if (!Agreement.existing(prefs)) {
             clearNoticesAndShares();
             return;
         }
-        initialize();
-        if (!active()) {
-            clearReader();
-            auth.signOut();
-        } else if (notifications()) {
-            refreshToken();
-        }
+        if (restoreAccount() && notifications()) refreshToken();
     }
 
     Task<Map<String,Object>> signIn(Activity activity) {
+        if (!Agreement.current(prefs)) return failure("Read and agree to the policy notes first.");
         if (!configured()) return failure("Google sign-in is unavailable in this build.");
         return GoogleLogin.choose(activity).onSuccessTask(credential -> {
             initialize();
             return FirebaseAppCheck.getInstance().getAppCheckToken(false)
                     .onSuccessTask(token -> auth.signInWithCredential(credential))
-                    .onSuccessTask(login -> {
-                        if (uid().isEmpty()) {
-                            auth.signOut();
-                            return failure("Google account required.");
-                        }
-                        if (!active()) {
-                            clearReader();
-                            prefs.edit().putString("uid", uid()).apply();
-                        }
-                        return Tasks.forResult(EMPTY);
-                    });
+                    .onSuccessTask(login -> completeGoogleSignIn());
         });
+    }
+
+    Task<Map<String,Object>> completeGoogleSignIn() {
+        if (!Agreement.current(prefs) || uid().isEmpty() || (Agreement.existing(prefs) && !active())) {
+            if (auth != null) auth.signOut();
+            return Tasks.forException(new com.google.firebase.auth.FirebaseAuthException(
+                    "ERROR_USER_MISMATCH", "Use the Google account you signed in with."));
+        }
+        if (!Agreement.existing(prefs)) {
+            // Carry only the pre-sign-in decision into the newly created local account.
+            long acceptedAt = prefs.getLong(Agreement.DATE_KEY, 0);
+            clearReader(prefs.edit().clear().putString("uid", uid())
+                    .putInt(Agreement.VERSION_KEY, Agreement.VERSION)
+                    .putLong(Agreement.DATE_KEY, acceptedAt));
+        } else if (notifications()) {
+            refreshToken();
+        }
+        return Tasks.forResult(EMPTY);
+    }
+
+    void signOutLocally() {
+        // Only reached after explicit sign-out confirmation when no matching
+        // account can authorize unregisterDevice. Never claim remote deletion.
+        clearReader();
+        if (auth != null) auth.signOut();
     }
 
     private interface Operation { Task<Map<String,Object>> run(); }
@@ -230,7 +262,7 @@ class LiveClient {
     }
 
     void refreshToken() {
-        if (!notifications()) return;
+        if (!Agreement.current(prefs) || !notifications()) return;
         submit(() -> {
             City city = City.restore(prefs);
             if (!notifications() || city == null) return Tasks.forResult(EMPTY);
@@ -374,10 +406,12 @@ class LiveClient {
         if (exports != null) for (File file : exports) if (file.isFile()) file.delete();
     }
 
-    synchronized void clearReader() {
+    void clearReader() { clearReader(prefs.edit().clear()); }
+
+    private synchronized void clearReader(SharedPreferences.Editor boundary) {
         forgetWriting();
         // Finish the account boundary before showing sign-in, even on immediate process exit.
-        boolean erased = prefs.edit().clear().commit();
+        boolean erased = boundary.commit();
         clearNoticesAndShares();
         historySending = false;
         if (!erased) throw new IllegalStateException("Couldn’t clear this device. Please try again.");

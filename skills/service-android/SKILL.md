@@ -1,9 +1,33 @@
 ---
 name: service-android
-description: Maintain Statify Android sign-in, city clocks, statify.today routing, thought categories, private writing, anonymous presence, support links, reminders and device tests.
+description: Maintain Statify Android sign-in, city clocks, statify.today routing, thought categories, private writing, anonymous presence, optional daily cards, support links, reminders and device tests.
 ---
 
 # Android
+
+## Android 0.6.0 · build 12
+
+[Issue #40](https://github.com/theharithsa/statify-mobile-android/issues/40) tracks the two test releases and their evidence. Build from the integrated reader tree with the matching Firebase client. Verify the package, upload certificate, version and embedded mapping against the signed bundle. Keep the automation disabled. Confirm that the [policy](https://statify.today/docs/privacy.html) describes both builds and that the deletion links work.
+
+Use Google Play internal testing first. Update build 11 in place, decline analytics and verify sign-in, account isolation, saved writing and the two edition windows. Check the January dates on an isolated fixture. Promote the same bundle to the existing closed group only after verification. Record review, availability and installation separately. For a regression stop promotion and ship the last verified source with a higher code.
+
+## Agree before sign-in and choose analytics separately
+
+Version 1 of the policy appears before Google sign-in, including on upgrade. A returning reader can decline and choose a confirmed exit. Private writing stays locked if credentials expire. After sign-in both analytics buttons are equal and nothing is selected. Settings ends with Policy notes. A Yes enables the three reader opens and a count of distinct days for 1–7 January 2027 in configured builds. No leaves the reader unchanged.
+
+A synthetic adapter test cannot establish connected release behaviour. Check signed Play upgrade, real Google sign-in, signed device network traffic and the Play data safety form before release. Keep Firebase Analytics and backend telemetry off. Retain the withdrawal notice. Never add an item, tradition, writing, account identifier, location, support use, Keep or Let it go to usage events.
+
+## Morning and evening readings
+
+One closed Daily card follows the edition. Seven morning summaries and eleven sourced evening lines are packaged for review. Nine traditions take turns. The opening follows the card’s bounds, then reveals each stroke, source and paragraph. The new butterfly uses the existing visibility-aware animation clock.
+
+Before release, verify the signed upgrade, content judgement, publishers, screen reader, frame pacing and two unassisted readers. The test package does not activate the public feed. Its emergency withdrawal needs a new build. Keep automation and deployment separate.
+
+## Open a reflection
+
+Tap a thought with a reviewed companion to read it offline. The butterfly and the same line of type travel together. Back reverses the transition. Write about it opens the private editor. Let it go clears the editor immediately and the remaining letters drift away. Only life-004 has a checked reflection. A missing companion or a sensitive edition stays still.
+
+Check a physical mid-range phone, TalkBack focus, enlarged type and two unassisted readers before release. Keep further writing out until review. No release or backend change is included.
 
 When verifying [reader continuity](../../docs/testing.md#two-editions-and-privacy), preserve the original writing window. Resume drafts only in memory through a single-use handle bound to the same signed-in reader. Drop the handle on closure and sign-out. Never include the words in a bundle, log or request. On failed local persistence leave the editor open and send no history mark. Keep the editor outside Android undo and saved-state restoration. Verify enlarged type, keyboard support and TalkBack. Apply SDK timeouts in place on each URL reference and exercise every route with CallableTimeoutTest.
 
@@ -25,7 +49,7 @@ Read the [experience contract](../../docs/statify.md) and [continuation](continu
 - For [offline rotation](../../docs/live-android.md#offline-reading), match the backend fixtures for 120 windows. Derive the per-reader seed only in memory. Do not log, persist or send it. Keep one newest-first seen list. On exhaustion, reset only the eligible slot and keep its latest `min(14, floor(size/2))` IDs. Prefer the selected pool on one phased turn in three. Warm and then remaining eligible lines supply fallbacks. Style may promote only the first match in the next three. Hide empty categories.
 - Keep `VisibleThought` scoped to the current city, edition and reader. Commit the first ID before display or an app-controlled alert. Verify a late response cannot replace a local choice, attach a reaction or cloud action to it, or expose a mismatched server bookmark. A new city, a withdrawn restricted category or a new window ends that pin. Keep the reader’s seen IDs across city changes. Compare the request city and clock again on completion and reject changed wording for a known ID. In `ReaderWindowTest`, cover a late response crossing a new alert, stale taps, a neutral unknown ID and 90 days of actual device rotation. Confirm Android-rendered background previews separately on a physical phone.
 - `PauseBook` owns account-local bookmarks and private writing. Preserve existing keys, full paragraphs and the UTF-16 limit. Never persist drafts or send writing outside the device. Keep secure display flags and both backup exclusions. Both explicit choices count as a pause. Use `wrote` only on Keep it, `pause` on discarding a fresh draft, and `eraseLine` on releasing a kept note. Suppress saved state, personalized keyboard learning, autofill, content capture and Recents. Check `ReaderRestartTest` across fresh processes, including notices and cached exports. `PauseHistory` can queue only grant-scoped metadata for issued editions after consent. Test clearing, stale queues, sign-out and deletion with [synthetic cases](../../docs/testing.md#two-editions-and-privacy).
-- Orbit draws one closed contour or a ribbon. Stop hidden animation. ThoughtShare exports only artwork, branding and the thought. Restrict FileProvider to the dedicated cache directory. Test all image ratios, Android chooser, denied permissions and the old file picker. Suppress share and feedback for sensitive entries.
+- Orbit draws one closed contour or a ribbon. Stop hidden animation. ThoughtShare exports artwork and branding with a thought or an attributed public summary. Restrict FileProvider to the dedicated cache directory. Test all image ratios, Android chooser, denied permissions and the old file picker. Suppress share and feedback for sensitive entries.
 - Run `./gradlew assembleDebug bundleRelease lintRelease testDebugUnitTest connectedDebugAndroidTest` on an isolated emulator. Install using `./gradlew installDebug`. Check the splash, scrolling, theme and exports manually with motion enabled too. Update the design walkthrough when the visible journey changes. Validate Play signing, data disclosures and tester access before rollout. For rollback, retain the multiline reader and local note format. An older client truncates paragraphs. Restore the prior experience only behind a compatible server.
 
 This checkout is [statify-mobile-android](https://github.com/theharithsa/statify-mobile-android). Keep public guides and landing pages in [statify](https://github.com/theharithsa/statify). Coordinate visual changes there when the C3 mark, typography, edition samples or Orbit changes.
@@ -39,3 +63,11 @@ Keep all five journey identifiers in .github/android-pr.json aligned with AppFlo
 ## Retiring a window
 
 Keep a reviewed thought’s ID, slots, category and original wording for old records. Set `active` to false when none of its slots is still offered. Count only active thoughts for coverage. Review the Android and backend changes together, check at least 60 ordinary lines at both 6 am and 6 pm, and compare the two library files before releasing.
+
+## Daily card ownership
+
+Use [the reader contract](../../docs/statify.md#one-good-thing) and [disclosure draft](../../docs/live-android.md#daily-card-and-play-disclosure-draft). GoodThings owns the local switch, suppression and saved items. The dedicated bundled shelf keeps each saved story ID tied to immutable text in the APK. Retain past records when extending the calendar. DailyCard uses one fixed shuffle per nine dates. Keep the three Hindu books on one rotating turn. Compare every passage with the approved fixture via scripts/verify_wisdom.py and review the source scan before changing either file.
+
+GoodThing validates the bounded public file independently. Accept only the reviewed NASA Earth Observatory article path there. Never import editorial seed permissions into the Internet parser. Preserve attribution and the NASA disclaimer only on NASA items. Check the [device journeys](../../docs/testing.md#daily-card-checks). Never include a line, tradition, URL, card preference, or private response in analytics, cloud history or reminders.
+
+For analytics regression checks, inject the offline event sink through AppFlows. Tap the real reader controls to distinguish opening from collapsing or saving, and cover both No and withdrawal. Before exercising the share editor, wait for its resumed activity and visible control. Main thread idle alone cannot prove a new activity is ready.

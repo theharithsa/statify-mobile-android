@@ -21,6 +21,10 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.text.Layout;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.view.Gravity;
@@ -45,7 +49,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.UUID;
 
-/** Native card editor. Only the reflection and its time-of-day artwork leave this screen. */
+/** Native card editor. Export a thought or an attributed public summary. Never attach private writing. */
 public final class ThoughtShare extends ComponentActivity {
     public static final class Images extends FileProvider {}
 
@@ -57,7 +61,7 @@ public final class ThoughtShare extends ComponentActivity {
     private final TextView[] tabs = new TextView[HEIGHT.length];
     private int format, slot, ink, paper, soft;
     private boolean inverted;
-    private String thought;
+    private String thought, source;
     private ImageView preview;
     private TextView caption;
     private LinearLayout page, actions;
@@ -73,10 +77,19 @@ public final class ThoughtShare extends ComponentActivity {
                 .putExtra("thought", thought).putExtra("slot", slot).putExtra("dark", dark));
     }
 
+    static void openGoodThing(Activity activity, GoodThing item, boolean dark) {
+        activity.startActivity(new Intent(activity, ThoughtShare.class)
+                .putExtra("thought",item.title+"\n"+item.text).putExtra("source",item.source)
+                .putExtra("slot",1).putExtra("dark",dark));
+    }
+
+    private String shareTitle() { return source == null ? "Share thought" : "Share good thing"; }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         thought = getIntent().getStringExtra("thought");
         if (thought == null || thought.trim().isEmpty()) { finish(); return; }
+        source = getIntent().getStringExtra("source");
         slot = getIntent().getIntExtra("slot", 0);
         boolean dark = getIntent().getBooleanExtra("dark", false);
         format = state == null ? 0 : state.getInt("format");
@@ -110,7 +123,7 @@ public final class ThoughtShare extends ComponentActivity {
         close.setContentDescription("Close");
         close.setOnClickListener(v -> finish());
         header.addView(close, dp(48), -2);
-        TextView title = text("Share thought", 19, true);
+        TextView title = text(shareTitle(), 19, true);
         title.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         header.addView(title, column(0));
         TextView invert = text("Invert", 15, true);
@@ -119,7 +132,8 @@ public final class ThoughtShare extends ComponentActivity {
         header.addView(invert);
 
         preview = new ImageView(this);
-        preview.setContentDescription(thought);
+        preview.setContentDescription(source == null ? thought : thought+"\n"+GoodThing.BYLINE+
+                "\nOriginal source · "+source+("NASA".equals(source)?"\n"+GoodThing.DISCLAIMER:""));
         preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         preview.setMinimumHeight(dp(210));
         preview.setPadding(dp(14), dp(14), dp(14), dp(14));
@@ -206,7 +220,7 @@ public final class ThoughtShare extends ComponentActivity {
         }
         String dimensions = WIDTH + " × " + HEIGHT[format] + " px   ·   PNG";
         caption.setText(dimensions);
-        selectedImage = render(this, thought, slot, inverted, HEIGHT[format]);
+        selectedImage = render(this, thought, slot, inverted, HEIGHT[format],source);
         preview.setImageBitmap(selectedImage);
         if (animate && ValueAnimator.areAnimatorsEnabled()) {
             preview.animate().cancel();
@@ -217,6 +231,10 @@ public final class ThoughtShare extends ComponentActivity {
     }
 
     static Bitmap render(Context context, String thought, int slot, boolean dark, int height) {
+        return render(context,thought,slot,dark,height,null);
+    }
+
+    static Bitmap render(Context context,String thought,int slot,boolean dark,int height,String source) {
         Bitmap card = Bitmap.createBitmap(WIDTH, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(card);
         int color = dark ? Color.WHITE : Color.BLACK;
@@ -225,24 +243,47 @@ public final class ThoughtShare extends ComponentActivity {
         paint.setTypeface(context.getResources().getFont(R.font.display));
         paint.setColor(color);
         paint.setLetterSpacing(-.04f);
-        Orbit.drawStill(canvas, WIDTH / 2f, height * .294f, height * .262f, slot, color);
+        boolean daily = source != null;
+        Orbit.drawStill(canvas, WIDTH / 2f, height * (daily ? .212f : .294f),
+                height * (daily ? .16f : .262f), slot, color);
 
-        // Fit the complete thought, keeping text and branding clear of story controls.
+        // The daily title and summary share a single fit calculation, at different sizes.
+        SpannableString copy = new SpannableString(thought);
+        int split = thought.indexOf('\n');
+        if (daily && split > 0) {
+            paint.setTypeface(context.getResources().getFont(R.font.body));
+            paint.setLetterSpacing(-.018f);
+            copy.setSpan(new RelativeSizeSpan(1.18f),0,split,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            copy.setSpan(new StyleSpan(Typeface.BOLD),0,split,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
         StaticLayout layout;
         int size = height == WIDTH ? 75 : 84;
         do {
             paint.setTextSize(size);
-            StaticLayout.Builder lines = StaticLayout.Builder.obtain(thought, 0, thought.length(), paint, 880)
+            StaticLayout.Builder lines = StaticLayout.Builder.obtain(copy, 0, copy.length(), paint, 880)
                     .setAlignment(Layout.Alignment.ALIGN_CENTER).setIncludePad(false);
             if (Build.VERSION.SDK_INT >= 29) lines.setBreakStrategy(LineBreaker.BREAK_STRATEGY_BALANCED);
             layout = lines.build();
             size -= 3;
-        } while (layout.getHeight() > height * .33f && size > 12);
+        } while (layout.getHeight() > height * (daily ? .34f : .33f) && size > 12);
         canvas.save();
-        canvas.translate(100, (height * .61f) - layout.getHeight() / 2f);
+        canvas.translate(100, (height * (daily ? .49f : .61f)) - layout.getHeight() / 2f);
         layout.draw(canvas);
         canvas.restore();
 
+        if (daily) {
+            paint.setTypeface(context.getResources().getFont(R.font.body));
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setLetterSpacing(0);
+            paint.setTextSize(28);
+            canvas.drawText("Original source · " + source, WIDTH / 2f, height * .705f, paint);
+            paint.setTextSize(24);
+            canvas.drawText(GoodThing.BYLINE, WIDTH / 2f, height * .74f, paint);
+            if("NASA".equals(source))canvas.drawText(GoodThing.DISCLAIMER, WIDTH / 2f, height * .775f, paint);
+            paint.setTypeface(context.getResources().getFont(R.font.display));
+            paint.setTextAlign(Paint.Align.LEFT);
+            paint.setLetterSpacing(-.04f);
+        }
         paint.setTextSize(48);
         float wordWidth = paint.measureText("Statify");
         float y = height * .851f;
@@ -289,7 +330,7 @@ public final class ThoughtShare extends ComponentActivity {
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             send.setClipData(ClipData.newUri(getContentResolver(), "Statify", card));
             try {
-                startActivity(Intent.createChooser(send, "Share thought"));
+                startActivity(Intent.createChooser(send, shareTitle()));
                 return;
             } catch (ActivityNotFoundException unavailable) { ok = false; }
         }
