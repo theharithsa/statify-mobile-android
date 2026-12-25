@@ -43,7 +43,10 @@ public final class WritingBackupTest {
     }
     private String act(String op,String key)throws Exception{
         ArrayBlockingQueue<String> result=new ArrayBlockingQueue<>(1);
-        flow.screen.onActivity(a->flow.client.writingBackup.run(op,key,result::add));
+        // Production edits arrive on the main loop. Do not unblock the test thread
+        // while the completion callback is still checking for another pending save.
+        flow.screen.onActivity(a->a.live.client.writingBackup.run(op,key,
+                status->a.clock.post(()->result.add(status))));
         String status=result.poll(12,TimeUnit.SECONDS);
         assertNotNull(status);
         return status;
