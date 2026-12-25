@@ -42,11 +42,11 @@ public final class LibraryRefreshTest {
         row.put("thought",title);row.put("reflection",words);row.put("sourceUrl",SOURCE);row.put("reviewed",true);
         reviews.put("editor","PASS");reviews.put("independent","PASS");
         payload.put("reviews",reviews);payload.put("status","published");
-        payload.put("version",3);payload.put("libraryVersion",5);
+        payload.put("version",4);payload.put("libraryVersion",6);
         payload.put("removed",Collections.emptyList());
         payload.put("reflections",Collections.singletonMap(ID,row));
         payload.put("contentDigest",digest);
-        payload.put("tag",ThoughtLibrary.digest(String.join("\0",digest,"3","5","",ID,title,words,SOURCE)));
+        payload.put("tag",ThoughtLibrary.digest(String.join("\0",digest,"4","6","",ID,title,words,SOURCE)));
         assertTrue(OnlineLibrary.acceptCheck(flow.app,Collections.emptySet(),payload));
     }
 
@@ -106,26 +106,29 @@ public final class LibraryRefreshTest {
             a.finishWords(number,true);
             assertSame(field,flow.find(a.content,"What’s on your mind?"));
             assertEquals("Synthetic draft",a.live.draft);
-            assertEquals(2,OnlineLibrary.reflections().version);
+            assertEquals(3,OnlineLibrary.reflections().version);
             field.setText("");
         });
         flow.tap("Back");verify();
     }
 
-    @Test public void installedBookReadingsOpenOfflineWithoutMovingToday(){
-        assertEquals(5,OnlineLibrary.version());
+    @Test public void settingsRefreshDoesNotExposeOtherReadingsOrChangeToday(){
+        assertEquals(6,OnlineLibrary.version());
         PublishedReflections notes=OnlineLibrary.reflections();
         assertNotNull(notes);
-        assertEquals(2,notes.version);
-        assertEquals(51,notes.ids().size());
+        assertEquals(3,notes.version);
+        assertEquals(160,notes.ids().size());
         int days=Visits.count(flow.client.prefs);
-        flow.tap("Settings");flow.tap("Reading library");flow.tap("Check for updates");
-        flow.see("Offline. Your downloaded readings are available.");
-        String line=ThoughtLibrary.text(flow.app,"gentle-010");
-        flow.tap(line);flow.see("Read the source ↗");
-        flow.see(Reflection.find(flow.app,line)[1].split("\n\n")[1]);
-        flow.tap("Close reflection");flow.tap("Back");flow.tap("Back");flow.see(title);
+        flow.tap("Settings");flow.tap("Check for updates");
+        flow.see("Check for updates");
+        flow.screen.onActivity(a->{
+            assertNull(flow.find(a.content,"Reading library"));
+            assertNull(flow.find(a.content,"From books"));
+            for(String id:notes.ids())assertNull(flow.find(a.content,ThoughtLibrary.text(a,id)));
+        });
+        flow.tap("Back");flow.see(title);
         assertEquals(days,Visits.count(flow.client.prefs));
         flow.screen.onActivity(a->assertEquals(ID,VisibleThought.id(a.prefs,a.currentWindow())));
+        flow.tap(title);flow.see("Read the source ↗");
     }
 }

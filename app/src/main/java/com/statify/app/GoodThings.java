@@ -108,25 +108,46 @@ final class GoodThings {
 
     void toggle(GoodThing item) {
         if (!client.active() || OnlineLibrary.hidden("news",item.id)) return;
-        String key = SAVED + item.id;
-        String day = SAVED_DAY + item.id;
+        boolean keep = !saved(item);
+        String date = keep ? todayInCity() : "";
         SharedPreferences.Editor edit = prefs.edit();
-        if (prefs.contains(key)) edit.remove(key).remove(day);
+        if (!keep) edit.remove(SAVED + item.id).remove(SAVED_DAY + item.id);
         else {
             String reference = "bundled:" + item.id;
             String copy = DailyCard.library(client.app).restore(reference) != null ? reference : item.copy();
-            edit.putString(key,copy).putString(day,todayInCity());
+            edit.putString(SAVED + item.id,copy).putString(SAVED_DAY + item.id,date);
         }
-        edit.apply();
+        client.saved.change(edit,SavedBookmark.card("news",item.id,date,keep));
     }
 
     void toggle(DailyCard.Wisdom item) {
         if (!client.active() || OnlineLibrary.hidden("wisdom",item.id)
                 || DailyCard.library(client.app).restoreWisdom(item.id) == null) return;
-        // Store only the stable ID and date, within the same account boundary as private writing.
-        String key = WISDOM + item.id;
-        if (prefs.contains(key)) prefs.edit().remove(key).apply();
-        else prefs.edit().putString(key,todayInCity()).apply();
+        boolean keep = !saved(item);
+        String date = keep ? todayInCity() : "";
+        SharedPreferences.Editor edit = prefs.edit();
+        if (keep) edit.putString(WISDOM + item.id,date);
+        else edit.remove(WISDOM + item.id);
+        client.saved.change(edit,SavedBookmark.card("wisdom",item.id,date,keep));
+    }
+
+    // Project only public references and validated NASA records. Never echo a remote restore.
+    boolean restore(SharedPreferences.Editor edit, SavedBookmark ref, GoodThing story, boolean keep) {
+        if ("wisdom".equals(ref.kind)) {
+            if (!keep) edit.remove(WISDOM + ref.id);
+            else if (DailyCard.library(client.app).restoreWisdom(ref.id) != null)
+                edit.putString(WISDOM + ref.id,ref.date);
+            else return false;
+        } else if (!keep) edit.remove(SAVED + ref.id).remove(SAVED_DAY + ref.id);
+        else {
+            String copy = "bundled:" + ref.id;
+            if (DailyCard.library(client.app).restore(copy) == null) {
+                if (story == null || !ref.id.equals(story.id)) return false;
+                copy = story.copy();
+            }
+            edit.putString(SAVED + ref.id,copy).putString(SAVED_DAY + ref.id,ref.date);
+        }
+        return true;
     }
 
     boolean hasSaves() {

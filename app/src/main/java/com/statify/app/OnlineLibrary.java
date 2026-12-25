@@ -16,18 +16,20 @@ import org.json.*;
 
 /** A public, immutable edition of the reader. Publication and temporary holds have independent clocks. */
 final class OnlineLibrary {
-    static final int BUNDLED_VERSION=5;
+    static final int BUNDLED_VERSION=6;
     static final int MAX_BYTES=1048576;
     private static final ExecutorService worker=Executors.newSingleThreadExecutor();
     private static volatile OnlineLibrary live;
     private static volatile Set<String> holds=Collections.emptySet();
-    final int version;
+    final int version,weekly;
+    final String additions;
     final JSONObject data;
     final Set<String> hidden=new HashSet<>(),keys=new HashSet<>();
     final Map<String,String> texts=new HashMap<>();
     private static boolean restored;
     private static String tag;
-    private static OnlineLibrary disk;
+    private static volatile OnlineLibrary disk;
+    private static OnlineLibrary hosted;
     private static volatile PublishedReflections pendingNotes, liveNotes;
     static PublishedReflections reflections(){return liveNotes;}
 
@@ -40,6 +42,10 @@ final class OnlineLibrary {
         if(!id.matches("[a-z0-9][a-z0-9-]{0,79}")||!keys.add(kind+":"+id))throw new JSONException("Invalid or repeated key");
     }
     OnlineLibrary(String json,OnlineLibrary previous) throws JSONException {
+        this(json,previous,0,null);
+    }
+    OnlineLibrary(String json,OnlineLibrary previous,int revision,String raw) throws JSONException {
+        weekly=revision;additions=raw;
         if(json.length()>MAX_BYTES)throw new JSONException("Too large");
         JSONTokener t=new JSONTokener(json);
         Object root=t.nextValue();
@@ -142,6 +148,10 @@ final class OnlineLibrary {
             if(disk!=null&&disk.version<BUNDLED_VERSION)disk=null;
             tag=disk==null?null:p.getString("etag",null);
         }catch(JSONException|RuntimeException invalid){disk=null;tag=null;}
+        hosted=disk;
+        if(hosted!=null&&p.contains(WeeklyReadings.KEY))try{
+            disk=WeeklyReadings.merge(hosted,p.getString(WeeklyReadings.KEY,null),null);
+        }catch(JSONException|RuntimeException ignored){ /* Retry from revision zero. */ }
         try{
             // Start offline with the exact reviewed source links from the public release.
             // A newer validated Firestore revision (including removals) always wins.
@@ -168,7 +178,7 @@ final class OnlineLibrary {
     }
     static synchronized void resetForTest(){
         if(!BuildConfig.DEBUG)throw new IllegalStateException();
-        restored=false;tag=null;disk=null;pendingNotes=null;use(null,Collections.emptySet());
+        restored=false;tag=null;hosted=null;disk=null;pendingNotes=null;use(null,Collections.emptySet());
     }
     // Public rollout only. Never send a flag, key, usage choice or identifier to Hosting.
     // No persistent enrolment capability on a stale or offline installation.
@@ -201,7 +211,7 @@ final class OnlineLibrary {
             }
             if(status!=200)return false;
             String json=read(conn);
-            OnlineLibrary next=new OnlineLibrary(json,disk);
+            OnlineLibrary next=new OnlineLibrary(json,hosted);
             if(next.version<BUNDLED_VERSION)return false;
             String nextTag=conn.getHeaderField("ETag");
             if(disk!=null&&next.version==disk.version&&Objects.equals(tag,nextTag)){
@@ -209,7 +219,13 @@ final class OnlineLibrary {
                 return true;
             }
             if(store(app).edit().putString("copy",json).putString("etag",nextTag).commit()){
-                synchronized(OnlineLibrary.class){disk=next;tag=nextTag;}
+                synchronized(OnlineLibrary.class){
+                    hosted=next;tag=nextTag;
+                    disk=next;
+                    String stored=store(app).getString(WeeklyReadings.KEY,null);
+                    if(stored!=null)try{disk=WeeklyReadings.merge(next,stored,null);}
+                    catch(JSONException|RuntimeException ignored){ /* Base corrections take precedence. */ }
+                }
                 backupHeader(conn.getHeaderField("X-Statify-Backup"));
                 StatifyWidgets.refresh(app);
                 return true;
@@ -220,7 +236,7 @@ final class OnlineLibrary {
     }
     static synchronized boolean apply(Context app){
         Set<String> now=store(app).getStringSet("holds",Collections.emptySet());
-        if((disk==live||disk!=null&&live!=null&&disk.version==live.version)&&now.equals(holds)&&pendingNotes==liveNotes)return false;
+        if((disk==live||disk!=null&&live!=null&&disk.version==live.version&&disk.weekly==live.weekly)&&now.equals(holds)&&pendingNotes==liveNotes)return false;
         use(disk,now);StatifyWidgets.refresh(app);return true;
     }
     static void hold(Context app,String key){
@@ -245,12 +261,25 @@ final class OnlineLibrary {
         pendingNotes=next;
         return true;
     }
+    static synchronized boolean acceptWeekly(Context app,Object payload){
+        if(payload==null)return true;
+        if(!(payload instanceof String)||hosted==null)return false;
+        try{
+            String raw=(String)payload;
+            OnlineLibrary next=WeeklyReadings.merge(hosted,raw,disk);
+            if(!store(app).edit().putString(WeeklyReadings.KEY,raw).commit())return false;
+            disk=next;
+            return true;
+        }catch(JSONException|RuntimeException bad){return false;}
+    }
     private static Map<String,Object> check(LiveClient client)
             throws InterruptedException,ExecutionException,TimeoutException {
         Map<String,Object> request=new HashMap<>();
         request.put("checkHidden",true);
         PublishedReflections known=pendingNotes;
         request.put("reflectionTag",known==null?"":known.tag);
+        OnlineLibrary current=disk;
+        request.put("weeklyVersion",current==null?0:current.weekly);
         try{
             return Tasks.await(client.call(StatifyEndpoint.REPORT_EDITION,request),4,TimeUnit.SECONDS);
         }catch(ExecutionException error){
@@ -258,8 +287,15 @@ final class OnlineLibrary {
             if(!(error.getCause() instanceof FirebaseFunctionsException) ||
                     ((FirebaseFunctionsException)error.getCause()).getCode()!=FirebaseFunctionsException.Code.INVALID_ARGUMENT)
                 throw error;
-            return Tasks.await(client.call(StatifyEndpoint.REPORT_EDITION,
-                    Collections.singletonMap("checkHidden",true)),4,TimeUnit.SECONDS);
+            request.remove("weeklyVersion");
+            try{return Tasks.await(client.call(StatifyEndpoint.REPORT_EDITION,request),4,TimeUnit.SECONDS);}
+            catch(ExecutionException legacy){
+                if(!(legacy.getCause() instanceof FirebaseFunctionsException) ||
+                        ((FirebaseFunctionsException)legacy.getCause()).getCode()!=FirebaseFunctionsException.Code.INVALID_ARGUMENT)
+                    throw legacy;
+                return Tasks.await(client.call(StatifyEndpoint.REPORT_EDITION,
+                        Collections.singletonMap("checkHidden",true)),4,TimeUnit.SECONDS);
+            }
         }
     }
     // Resuming or tapping Check while the first request is slow joins the in-flight job.
@@ -296,7 +332,8 @@ final class OnlineLibrary {
                         return false;
                     next.add((String)key);
                 }
-                return acceptCheck(client.app,next,reply.get(PublishedReflections.KEY))&&downloaded;
+                boolean notes=acceptCheck(client.app,next,reply.get(PublishedReflections.KEY));
+                return acceptWeekly(client.app,reply.get(WeeklyReadings.KEY))&&notes&&downloaded;
             }
         }catch(InterruptedException e){Thread.currentThread().interrupt();}
         catch(ExecutionException|TimeoutException|RuntimeException unavailable){ /* Offline. */ }

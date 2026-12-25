@@ -1,5 +1,13 @@
 # Statify experience and implementation plan
 
+## Daily reading and optional bookmark sync · build 22
+
+[Issue #60](https://github.com/theharithsa/statify-mobile-android/issues/60) keeps one thought in Today. **Settings → Check for updates** refreshes the checked edition, source notes and any reviewed additions. Readers can revisit their own saves from the timeline or calendar. The app has no catalog of future readings. The bundled library is version 6 with 160 sourced explanations in revision 3. Incoming weekly additions have an independent revision and must extend the prior set. Receiving updates does not activate any publishing schedule.
+
+[Sync saved readings](live-android.md#sync-saved-readings) requires agreement 5 and a separate confirmation on each phone. `SavedShelf` maps a locally saved thought to its public ID and original edition. A restored reference cannot prove that an edition was issued. `SavedBookmark` accepts only public identities, dates, slots, a display restriction and the save or remove choice. `SavedSync` sends batches of at most 100 through the authenticated `pauseHistory` callable with an independent grant. Selecting a sacred text can reveal beliefs. Keep the choice visible and keep reading IDs out of analytics.
+
+Only explicit saves enter the migration. Keep notes, their first save times and private backup keys out of it. Preserve undated cards and validated public story copies. Apply incoming removals only to previously synced bookmarks. A revoked grant cancels the queue and preserves local copies. Existing Cloud history and encrypted writing backup retain their own settings and deletion controls.
+
 ## Home screen widgets · build 18
 
 [Issue #52](https://github.com/theharithsa/statify-mobile-android/issues/52) extends Today through four optional, resizable [home screen widgets](live-android.md#pin-a-widget). The two larger widgets show a reviewed thought or distinct local visit days. Two small shortcuts open the current writing editor or daily reading. Keep in-app and launcher pinning available independently. Android controls placement. Use the system theme and preserve a legible static butterfly and the warm accent.

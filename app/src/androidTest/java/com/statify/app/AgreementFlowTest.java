@@ -49,7 +49,7 @@ public final class AgreementFlowTest {
         flow.see("Before you begin");
         flow.see(Agreement.COUNT);
         flow.see(Agreement.LIMIT);
-        assertEquals(4, Agreement.VERSION);
+        assertEquals(5, Agreement.VERSION);
         assertFalse(flow.client.pausePresence(true,EditionThought.now(java.time.ZoneId.of("Europe/London"))).isSuccessful());
         flow.screen.onActivity(a -> {
             assertNull(flow.find(a.content, "Sign in with Google"));

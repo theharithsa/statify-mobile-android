@@ -1,12 +1,36 @@
 {
-  "version": 2,
-  "libraryVersion": 5,
+  "version": 3,
+  "libraryVersion": 6,
   "reflections": {
+    "business-003": {
+      "thought": "Which problem do people keep bringing you, whatever your title?",
+      "reflection": "“Each man has his own vocation. The talent is the call,” wrote Ralph Waldo Emerson.\n\nA vocation is a calling. He compares a person to a ship on a river. On most sides there are obstacles, and on one side the water opens up. In simple words, what we’re good at may be a hint about where to go.\n\nThe questions people bring you can be a hint like that. They might want your calm, your eye for a mistake, or your way with a difficult phone call. You don’t have to answer all of them. It’s fine to be good at something and still say that you’re busy today.\n\nWhat do people ask you about that you actually enjoy?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/2944"
+    },
+    "emotions-001": {
+      "thought": "A feeling can be true without being the whole truth.",
+      "reflection": "“Behind the clouds is the sun still shining,” wrote Henry Wadsworth Longfellow in a poem called The Rainy Day.\n\nThe poem is dark for most of its length. It rains, the wind is never weary, and the speaker says that his life feels cold and dreary too. This line comes near the end, when he speaks gently to his own sad heart.\n\nHe doesn’t say that the rain isn’t real. He puts one more true thing beside it. A feeling can be like the weather you’re standing in. It’s real, and you’re really wet. There may also be more sky than you can see from here.\n\nWhat else might be true today, next to what you feel?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/1365"
+    },
     "emotions-002": {
       "thought": "Two feelings can share a room without agreeing.",
       "reflection": "“I am large, I contain multitudes,” wrote Walt Whitman, after cheerfully admitting that he contradicted himself.\n— Leaves of Grass\n\nMultitudes means a whole crowd. In simple words, Whitman is saying that there isn’t just one of him in there. There’s a brave one and a scared one, one who wants to dance and one who wants to go home. They all live at the same address, and he seems rather proud of it.\n\nYou can be grateful and tired. You can love your life and want a different one by Tuesday. Nobody needs to win the argument. You’re big enough to hold both, and holding both is part of being a whole person.\n\nWhich two feelings are sitting side by side in you?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/1322"
+    },
+    "emotions-003": {
+      "thought": "Sometimes the smaller word is the more honest one.",
+      "reflection": "Emily Dickinson once put a whole argument into nineteen words. “A word is dead / When it is said, / Some say. / I say it just / Begins to live / That day.”\n\nSome people think that a word is over once it’s spoken. She thought the opposite. Saying it is how it starts.\n\nPerhaps that’s why small, plain words can feel so honest. “Tired” may say more than a long explanation. So may “sad”, or “glad”, or “not sure”. You can say it to somebody you trust, or write it down, or only think it. It can be changed later if it doesn’t fit.\n\nIf you had one small word for now, what would it be?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/12242"
+    },
+    "emotions-005": {
+      "thought": "Relief and sadness sometimes arrive together.",
+      "reflection": "In The Prophet, Kahlil Gibran writes about joy and sorrow. “The selfsame well from which your laughter rises was oftentimes filled with your tears.”\n\nHe imagines one well, not two. In his picture, the two feelings are close neighbours, and one place can hold both.\n\nYou may know the moment. Something long and difficult is finally over, and you feel lighter, and then you find yourself crying. It can be confusing. It might help to know that you haven’t got it wrong. Relief doesn’t have to push the sadness out, and the sadness doesn’t spoil the relief.\n\nIs there something you were glad to finish, and sad about too?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/58585"
     },
     "emotions-007": {
       "thought": "Some feelings only want to be noticed before they move on.",
@@ -20,11 +44,35 @@
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
     },
+    "emotions-013": {
+      "thought": "You can miss something and still be glad it changed.",
+      "reflection": "“Clouds come floating into my life from other days no longer to shed rain or usher storm but to give colour to my sunset sky,” wrote Rabindranath Tagore in Stray Birds.\n\nThe clouds in his line come from the past. They once brought rain. Now, for him, they bring colour.\n\nIt isn’t always like that. Some things we miss still bring the rain, and nobody can say when that should change. But you may have one or two softer clouds as well. A place you were right to leave, a time you wouldn’t go back to, and still think of kindly. You can be glad it changed and miss it on the same evening.\n\nWhat do you miss that you’re also glad has changed?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
     "emotions-014": {
       "thought": "There is no correct speed for feeling better.",
       "reflection": "“Even like an ocean, you cannot hasten your tides,” wrote Kahlil Gibran in The Prophet.\n\nThe sea has its own timing, and so do you. It goes out a long way, and a visitor might think it had left for good. The people who live there aren’t worried. They pull up a chair, because they’ve seen it come back every single time.\n\nYou may have been hoping to feel better by now. But healing goes out and comes back, and the going out isn’t failure. Nobody stands on a beach and tells the sea that it’s late. You’re allowed the same patience, and you’re allowed help while you wait.\n\nWhere is your tide today?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/58585"
+    },
+    "emotions-018": {
+      "thought": "Some worries look smaller once they are said aloud.",
+      "reflection": "Francis Bacon, writing about friendship four hundred years ago, said that opening up to a friend works in two directions: “it redoubleth joys, and cutteth griefs in halves.”\n\nIt’s a friendly sort of arithmetic. Good news grows when it’s shared, he thought, and trouble gets smaller.\n\nIt may not feel like half. That depends on the day, and on who is listening. But a worry can sound different out loud. It has a first word and a last word. If there’s nobody near you who feels safe to tell, a helpline or a doctor can listen too, and so can a blank page.\n\nIf you said it out loud, how would the sentence begin?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/575"
+    },
+    "emotions-020": {
+      "thought": "Courage often feels like nerves from the inside.",
+      "reflection": "“A great part of courage is the courage of having done the thing before,” wrote Ralph Waldo Emerson in The Conduct of Life.\n\nA line earlier, he mentions a French marshal who said that only a coward would boast of never having been afraid. So Emerson wasn’t surprised by nerves. He thought that some bravery comes from practice.\n\nIf something ahead of you feels frightening, the nerves don’t have to mean that you’re the wrong person for it. They may just mean that it matters, or that it’s new. You can take it in a small piece, or with somebody beside you, or another day.\n\nWhat has become a little less scary since the first time you did it?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/39827"
+    },
+    "emotions-025": {
+      "thought": "Not every feeling needs a reason to be real.",
+      "reflection": "“I hear some rustle of things behind my sadness of heart,—I cannot see them,” wrote Rabindranath Tagore in Stray Birds.\n\nHe can tell that something is there. He says plainly that he can’t see what it is. And he leaves the poem like that, without an answer.\n\nIt’s good company for a feeling with no reason. You can be sad on a nice day. You can be happy for nothing at all. Neither one has to explain itself before it’s allowed to be real. If a sadness stays a long time, or grows heavy, you can tell someone about it even without knowing why it came.\n\nWhat are you feeling that doesn’t have an explanation yet?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
     },
     "emotions-028": {
       "thought": "Hope can be as small as leaving a light on.",
@@ -32,17 +80,83 @@
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/12242"
     },
+    "emotions-032": {
+      "thought": "A slower breath can be a place to stand for a moment.",
+      "reflection": "“I loafe and invite my soul, / I lean and loafe at my ease observing a spear of summer grass,” wrote Walt Whitman at the start of Song of Myself.\n\nA few lines into this long poem, the speaker pauses to look at one blade of grass. He isn’t in a hurry to get to the important part.\n\nA slower breath can be a small lean like that. It won’t change what’s ahead of you. For a moment, though, you might have something to rest against. If breathing exercises make you uneasy, looking closely at one small thing can do just as well.\n\nWhat could you look at slowly for a moment?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/1322"
+    },
     "emotions-033": {
       "thought": "One honest sentence to someone you trust can lighten a week.",
       "reflection": "“A friend is a person with whom I may be sincere. Before him, I may think aloud,” wrote Ralph Waldo Emerson in Essays.\n\nA friend is a person you don’t have to edit yourself for. You can start a sentence without knowing how it will end. You can say something foolish and take it back. It’s like taking off tight shoes. You didn’t know how much you’d been holding in until you stopped.\n\nIt doesn’t take a long speech. One true sentence can open a window in a closed week. If you don’t have that person nearby just now, a kind voice on a helpline can listen too. You deserve to be heard by someone.\n\nWhat would you say, if you could think aloud?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/16643"
     },
-    "emotions-055": {
-      "thought": "You don’t have to earn a moment of peace.",
-      "reflection": "In Walden, Henry David Thoreau describes sitting in his doorway on summer mornings. Sometimes it takes the sound of a wagon on the distant road to tell him how much time has passed. He doesn’t count those hours as lost.\n\nWhere would you sit for a minute if nobody asked what you got done?",
+    "emotions-036": {
+      "thought": "Writing a worry down gives your mind somewhere to set it.",
+      "reflection": "“You would know in words that which you have always known in thought,” says Kahlil Gibran’s prophet, when somebody asks him about knowing ourselves.\n\nHe says that our ears thirst for the sound of what our hearts already hold. In simple words, we sometimes want to hear it said.\n\nWriting a worry down may be one way to hear it. It doesn’t need to be neat, or fair, or finished. You might find that it has fewer parts than you thought. You might only find that it’s in two places now, on the page as well as in your head. You can keep the page, or tear it up.\n\nWhat would the first line be?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/58585"
+    },
+    "emotions-037": {
+      "thought": "Could this feeling use some company, or some quiet?",
+      "reflection": "“The grass seeks her crowd in the earth. The tree seeks his solitude of the sky,” wrote Rabindranath Tagore in Stray Birds.\n\nHe puts the two side by side, and doesn’t say that one is better. The grass goes towards the others. The tree goes up into the open air.\n\nA feeling can lean one way or the other as well. It might want a friend’s kitchen and some noise. It might want a closed door and a blanket. It can also change its mind halfway through the evening. If you want company and there’s none nearby, a call or a message can be a start.\n\nWhich way does this feeling lean, towards grass or towards sky?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "emotions-039": {
+      "thought": "What would you say to a friend who felt this way?",
+      "reflection": "“The finest qualities of our nature, like the bloom on fruits, can be preserved only by the most delicate handling. Yet we do not treat ourselves nor one another thus tenderly,” wrote Henry David Thoreau in Walden.\n\nThe bloom is the soft, powdery look on a fresh plum or grape. He says it while asking us to be kinder to people who are worn out by work. Feed and clothe them first, he says, before you judge them.\n\nIf you haven’t been handled gently, that says nothing bad about what you’re made of. And gentleness can still begin late. It might begin with the way you’d speak to a tired friend, if that friend were you.\n\nWhat would you say to a friend who had your day?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/205"
+    },
+    "emotions-042": {
+      "thought": "What is one small comfort you could allow yourself?",
+      "reflection": "“A happy man or woman is a better thing to find than a five-pound note,” wrote Robert Louis Stevenson. When such a person comes into a room, he said, it’s “as though another candle had been lighted.”\n\nHe says it in an essay in defence of idlers, people who take time to enjoy things.\n\nYou don’t have to be a candle for anybody today. But it’s a nice reason not to feel guilty about a small comfort. A warm drink, a softer jumper, ten minutes with a silly programme. It doesn’t have to fix anything, and it can be just for you.\n\nWhat small comfort would feel nice right now?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/386"
+    },
+    "emotions-052": {
+      "thought": "It takes strength to say that something is hard.",
+      "reflection": "“Give sorrow words.” In Shakespeare’s Macbeth, Macduff has just heard that his family has been killed. Before he can reply, Malcolm says this to him.\n\nIt’s a friend’s sentence, said in a terrible moment. He isn’t asking for an explanation. He’s making room for whatever might come out.\n\nMost hard days aren’t like that one. Still, it can take strength to say “this is hard” when “I’m fine” would be quicker. You can say it badly. You can say it in three words. And if words won’t come, sitting with someone who knows can be enough for now.\n\nWho might be a safe person to say it to?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/100"
+    },
+    "emotions-053": {
+      "thought": "You are allowed to feel good before everything is solved.",
+      "reflection": "“There is nothing in the world so irresistibly contagious as laughter and good-humour,” wrote Charles Dickens in A Christmas Carol.\n\nHe says it while Scrooge’s nephew is laughing so hard that he has to hold his sides. In the same sentence, Dickens admits that there’s infection in disease and sorrow too. He’s just pleased that laughter can spread as well.\n\nYour problems may all still be there. A good minute in the middle of them doesn’t mean that you’ve forgotten, or that you don’t care. If one turns up, you can let it in. And if you can’t laugh today, nobody is keeping count.\n\nWhat has made you smile lately, even briefly?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/46"
+    },
+    "emotions-055": {
+      "thought": "You don’t have to earn a moment of peace.",
+      "reflection": "“They were not time subtracted from my life, but so much over and above my usual allowance,” wrote Henry David Thoreau in Walden. He means the summer mornings when he sat in his sunny doorway from sunrise till noon.\n\nBy evening, he says, nothing memorable had been done. He knew that people in his town would call it idleness. He counted the hours as extra, like a gift.\n\nMost of us can’t have a whole morning. A few minutes on a step or by a window may be all there is. They don’t need to be earned first, and they don’t need to lead to anything.\n\nWhere could you sit for a minute, with nothing to show for it?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/205"
+    },
+    "emotions-057": {
+      "thought": "A wobbly day still counts as a day you showed up.",
+      "reflection": "“The voyage of the best ship is a zigzag line of a hundred tacks,” wrote Ralph Waldo Emerson.\n\nA sailing ship can’t go straight into the wind. It goes a little to one side, turns, and then goes a little to the other. Up close that looks like wandering. Look from far enough away, Emerson says, and the line straightens out.\n\nToday may have felt like all turns and no line. You might have changed course several times, or drifted, or just held on. You don’t need to know yet what shape it makes. A wobbly day was still a day, and you were in it.\n\nWhat helped you through one of today’s turns?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/16643"
+    },
+    "emotions-062": {
+      "thought": "You can be a work in progress and good company.",
+      "reflection": "“There’s such a lot of different Annes in me,” says Anne in L. M. Montgomery’s Anne of Green Gables. “I sometimes think that is why I’m such a troublesome person.”\n\nShe has noticed that she’s calm on her walk through the violets, and fiercely competitive once she gets to school. If she were just the one Anne, she decides, it would be more comfortable, but it wouldn’t be half so interesting.\n\nYou may have a few of you in there as well. The one who copes, the one who cancels, the one who is very funny at midnight. They don’t all have to be sorted out before somebody can enjoy your company.\n\nWhich of you is here today?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/45"
+    },
+    "emotions-063": {
+      "thought": "Your feelings don’t make you difficult. They make you a person.",
+      "reflection": "“Heaven knows we need never be ashamed of our tears,” says Pip in Charles Dickens’s Great Expectations.\n\nHe’s leaving home for London, and he has been whistling as if he didn’t mind. At the last signpost of the village, he starts to cry. He says that he was better afterwards than before, and more gentle.\n\nHaving feelings isn’t bad manners. You may show yours easily, or hardly at all, or only on your own in the car. None of those makes you difficult. If somebody once told you that you were too much, that was their view of one moment. It wasn’t a description of you.\n\nWhat do you wish people understood about how you feel things?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/1400"
+    },
+    "emotions-068": {
+      "thought": "A gentle answer to yourself is still an answer.",
+      "reflection": "“Life appears to me too short to be spent in nursing animosity or registering wrongs,” says Helen Burns in Charlotte Brontë’s Jane Eyre.\n\nShe says it to Jane, who has been treated cruelly and has every reason to be angry. Helen doesn’t say that it didn’t happen. She admits that it was unkind. It’s just how she herself wants to spend her time.\n\nYou don’t have to forgive anyone because of a line in a book. But you might try it on the list you keep about yourself. Some of those entries may be old, and written by a very strict hand. You could answer one of them a bit more softly.\n\nWhat is one thing you could go easier on yourself about?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/1260"
     },
     "emotions-096": {
       "thought": "Nothing has to be decided about how you feel tonight.",
@@ -62,23 +176,95 @@
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
     },
+    "gentle-002": {
+      "thought": "A question can wait until morning.",
+      "reflection": "“I wait for its meaning through the stillness of the night,” wrote Rabindranath Tagore in Stray Birds.\n\nThe poem is about the evening’s loneliness, after a crowded day. The speaker doesn’t know yet what it means. He says that he’s waiting, and the poem ends there.\n\nYou may have a question like that with you tonight. Some questions can be left beside the bed until morning, without an answer. If yours is urgent, or if somebody needs help, please don’t wait. And if the night feels lonely, you can reach out to someone, even if it’s late.\n\nWhich question could rest until tomorrow?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
     "gentle-003": {
       "thought": "This hour asks nothing of you.",
       "reflection": "“I exist as I am, that is enough,” wrote Walt Whitman in Leaves of Grass.\n\nHe’s saying that being here is already a full answer. He goes on to say that if nobody in the world notices him, he’s content, and if everybody does, he’s content as well. It’s how a tree would talk, if you asked it to account for its week.\n\nRead it slowly. It doesn’t say “I exist and I’ve been productive.” It doesn’t say “I exist and everyone is pleased with me.” For this hour, you don’t have to improve or explain or answer. You’re here, and that’s the whole of the task.\n\nWhat does it feel like to be asked for nothing?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/1322"
     },
+    "gentle-004": {
+      "thought": "There is room here for whatever you feel tonight.",
+      "reflection": "“I have dipped the vessel of my heart into this silent hour; it has filled with love,” wrote Rabindranath Tagore in Stray Birds.\n\nA vessel is a cup or a jug. In the poem, the speaker draws up love from an hour of quiet.\n\nYour cup may hold something else tonight. It could be worry, or anger, or missing someone. It could be nothing that you can name. You don’t need to pour it out, or change it into something nicer. There’s room for it here, just as it is. If it’s too much to hold by yourself, you can ask someone to hold it with you.\n\nWhat is in your cup tonight?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "gentle-005": {
+      "thought": "The morning can begin slowly.",
+      "reflection": "“The day comes to us every morning, naked and white, fresh as a flower,” wrote Rabindranath Tagore in Sadhana. “But we know it is old.”\n\nThere’s a puzzle here. He pictures the day cradling the newborn earth. It’s ancient, but its feet aren’t tired and its eyes aren’t dim. It arrives looking new.\n\nYou may not feel fresh as a flower this morning. You don’t have to match the day. If there’s time, you could begin slowly, with one thing and then another. If there isn’t, perhaps one small part can be slow. The first sip of something, or the walk to the door.\n\nWhat could you do slowly this morning?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6842"
+    },
+    "gentle-006": {
+      "thought": "There is no need to find all the words today.",
+      "reflection": "“Without words, in friendship, all thoughts, all desires, all expectations are born and shared,” wrote Kahlil Gibran in The Prophet.\n\nHe’s describing two friends who are quiet together. One of them has stopped speaking, and the other is still listening.\n\nThere are days when the words won’t come. It may help to remember that they aren’t the only way. You can sit near somebody. You can send a heart, or a picture, or just “thinking of you”. And if nobody is near, what you feel is still real, even if nobody has heard it in a sentence.\n\nHow do you let people know, when you can’t find the words?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/58585"
+    },
+    "gentle-007": {
+      "thought": "One small kindness to yourself is enough for now.",
+      "reflection": "“In the dew of little things the heart finds its morning and is refreshed,” wrote Kahlil Gibran in The Prophet.\n\nIt’s the last thing his prophet says about friendship, just after he speaks of laughter and shared pleasures. Dew is only tiny drops of water on the grass. He thought that small things like that could refresh a heart.\n\nYou could be the friend, this once. One small kindness to yourself may be enough for now. It might be a softer light, or a snack, or not answering that call until later. It doesn’t have to change how the day feels. It’s allowed to be tiny.\n\nWhat little thing would be kind to you today?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/58585"
+    },
+    "gentle-008": {
+      "thought": "There is time to find your footing today.",
+      "reflection": "“Not hammerstrokes, but dance of the water sings the pebbles into perfection,” wrote Rabindranath Tagore in Stray Birds.\n\nThe pebbles in his line weren’t beaten into shape. Water moved over them, and he calls that a dance.\n\nYou may be tempted to be hard on yourself when you feel unsteady. It might not be what helps. You could try the water’s way for today. One small thing, and then the next one, with something to hold on to if you need it. There’s no exam in how well you do it.\n\nWhat helps you feel a little steadier?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
     "gentle-010": {
       "thought": "You are allowed to change your plans.",
-      "reflection": "In Kenneth Grahame’s The Wind in the Willows, Mole has been spring cleaning all morning when he throws down his brush and rushes out without his coat. Soon he’s rolling in the warm grass of a meadow, sure that this is better than whitewashing. The cleaning can wait.\n\nWhat could you put down for a little while today?",
+      "reflection": "In Kenneth Grahame’s The Wind in the Willows, Mole has been spring-cleaning his house all morning. He suddenly throws down the brush, runs outside, and rolls in the warm grass. “This is better than whitewashing!” he says to himself.\n\nIt’s the opening of the book. A little later he sees a river for the first time in his life, and meets Rat, who’ll share many of his adventures. None of that was in his plan for the day.\n\nChanging a plan doesn’t always lead to a river. Sometimes it just leads to a rest. You can change yours because something better came up, or because you’re tired, or because you want to.\n\nWhat would you change about today, if it were all right to?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/289"
+    },
+    "gentle-012": {
+      "thought": "A quiet minute is yours to take.",
+      "reflection": "“To sit in the shade on a fine day, and look upon verdure, is the most perfect refreshment,” says Fanny in Jane Austen’s Mansfield Park.\n\nVerdure is an old word for green, growing things. Fanny gets tired easily, and she’s glad of the bench. Her companion is on her feet again after a little while, because resting tires her out. Austen lets them be different.\n\nYour quiet minute might be on a bench as well, or on a bus, or behind a locked door. It may not be very quiet. And if sitting still isn’t restful for you, a slow walk might be. It’s your minute, so you can choose.\n\nWhat kind of minute would refresh you?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/141"
+    },
+    "gentle-013": {
+      "thought": "There is no deadline for making sense of the day.",
+      "reflection": "“Time is but the stream I go a-fishing in,” wrote Henry David Thoreau in Walden.\n\nHe says that he drinks from the stream, and that while he drinks he can see the sandy bottom, and how shallow it is. It’s a dreamy page, and he doesn’t try to make it all fit together.\n\nYour day may not fit together either. Something was said, something didn’t happen, and you can’t tell yet what it adds up to. It might become clear later. It might not, and you can still have your supper and go to bed. There isn’t a date by which you have to understand it.\n\nWhat about today could you leave unexplained?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/205"
     },
     "gentle-014": {
       "thought": "An unfinished day can still come to a close.",
       "reflection": "“The sun goes to cross the Western sea, leaving its last salutation to the East,” wrote Rabindranath Tagore in Stray Birds.\n\nThe sun is leaving by the back door, and it turns round once to wave at the place where the morning started. It doesn’t apologise for going. It doesn’t stay up late to finish the light. It says a warm goodnight, and trusts that the other side of the world needs it now.\n\nEven the sun goes down with things left undone, and it says goodbye kindly. Your day can close the same way. The dishes, the messages, the thing you meant to say, all of it can stay where it is. Give the day a small nod and let it go.\n\nHow would you like to say goodnight to today?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "gentle-015": {
+      "thought": "You can set something down for the evening.",
+      "reflection": "“Throw the lumber over, man! Let your boat of life be light, packed with only what you need,” wrote Jerome K. Jerome in Three Men in a Boat.\n\nThree friends are planning a trip on the river, and one of them has had a sensible thought. Don’t take everything you could use, he says. Take only what you can’t do without. Then the writer starts thinking about life. The heaviest lumber of all, he says, is the dread of what the neighbours will think.\n\nYou may have something like that on board tonight. It doesn’t need to go for good. It could just be set down for the evening. If it’s too heavy to put down by yourself, it’s all right to ask someone to take the other end.\n\nWhat could you set down until tomorrow?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/308"
+    },
+    "gentle-016": {
+      "thought": "There is room for a little quiet tonight.",
+      "reflection": "“The night’s silence, like a deep lamp, is burning with the light of its milky way,” wrote Rabindranath Tagore in Stray Birds.\n\nHe looks at the silence and sees something glowing. For him it’s a lamp, and its light is the stars.\n\nQuiet may not feel like that to you. It can feel empty, or too loud with thoughts, and then a radio turned low might be kinder. But if you’d like a little of it tonight, it doesn’t have to be a whole evening. It could be the minute after the lights go off, or before anybody else comes home.\n\nWhere might a little quiet fit tonight?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "growth-003": {
+      "thought": "Which opinion have you changed in the last few years?",
+      "reflection": "Charles Darwin tried to keep his mind free, he wrote, so that he could give up “any hypothesis, however much beloved (and I cannot resist forming one on every subject), as soon as facts are shown to be opposed to it.”\n\nA hypothesis is a guess about how something works. He loved making them, and he says so. He also says that almost all of his first guesses had to be changed or given up.\n\nIt can feel awkward to change your mind, especially if people remember the old view. But it may only mean that you met somebody new, or learned something, or listened. You were thinking then, and you’re thinking now.\n\nWhat do you see differently from how you used to?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/2087"
+    },
+    "habits-001": {
+      "thought": "One line on paper can hold tomorrow’s first task for you tonight.",
+      "reflection": "“All things are ready, if our minds be so,” says the king in Shakespeare’s Henry V, just before the battle of Agincourt.\n\nSomebody has rushed in to say that the French are about to attack. His answer is one short, steady line.\n\nTomorrow is probably a good deal more peaceful than that. Still, it can go round and round in your head at bedtime. One line on paper may be enough to let it rest. “Ring the bank.” “Pack the blue bag.” It doesn’t have to be the most important thing. It only has to be the first.\n\nWhat would your one line say?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/100"
     },
     "habits-002": {
       "thought": "A glass of water within reach is one small kindness for later.",
@@ -91,6 +277,12 @@
       "reflection": "“Stray birds of summer come to my window to sing and fly away.” That is how Rabindranath Tagore began the book he called Stray Birds. It’s full of small thoughts he caught on paper.\n\nThoughts are like wild birds. They choose the hour, they sing for a moment, and they go. You can’t keep one by worrying about it. All you can do is have a little seed on the windowsill, and be glad when one of them stops at yours and not at next door’s.\n\nIdeas visit in the same way, usually when you’re half asleep. They don’t expect a house. Two or three words will do, and then you can both rest.\n\nWhat bird is at your window?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "habits-004": {
+      "thought": "A spot for your keys tonight can spare you a search tomorrow.",
+      "reflection": "“Let all your things have their places,” wrote Benjamin Franklin, in a list of good habits he made for himself.\n\nThen he tells the truth about it. Order gave him more trouble than anything else on the list, and he calls himself incorrigible. He was glad he’d tried, all the same. He thought the effort had made him a better and a happier man.\n\nSo if your keys have a life of their own, you’re in good company. A hook or a bowl might save you a search some mornings. It won’t work every time. It’s only a small favour from tonight to tomorrow.\n\nWhat do you hunt for most often?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/20203"
     },
     "habits-005": {
       "thought": "One less light or sound might make this hour a little gentler.",
@@ -110,6 +302,54 @@
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/100"
     },
+    "habits-008": {
+      "thought": "One message this morning could settle a question you’ve been carrying.",
+      "reflection": "“I can listen no longer in silence. I must speak to you by such means as are within my reach.” That is the start of a letter in Jane Austen’s Persuasion.\n\nCaptain Wentworth is in the same room as the woman he loves. Everyone thinks he’s writing to a friend. He’s writing to her too, without knowing what her answer will be.\n\nYour message may be far less romantic. You might want to check which Saturday you agreed on, or find out if you upset a friend. The answer might not be the one you want, and you can wait for a better moment if you need to. But a question sent is one you don’t have to keep rehearsing.\n\nWhat would you ask, if it only took one line?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/105"
+    },
+    "habits-009": {
+      "thought": "There might be room for ten minutes of something that’s just yours.",
+      "reflection": "“It is impossible to enjoy idling thoroughly unless one has plenty of work to do,” wrote Jerome K. Jerome, in an essay about being idle.\n\nThere’s no fun in doing nothing when you have nothing to do, he explains. He says that idleness has to be stolen to be sweet.\n\nTen minutes may be all you can steal today, and some days there won’t be even that. If you do find them, they don’t have to be used well. You could look out of a window, or read something silly, or sit in the car a little longer before going in.\n\nWhat would you like to do with ten stolen minutes?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/849"
+    },
+    "habits-010": {
+      "thought": "A first draft can start with the sentence you already know.",
+      "reflection": "“That which is creative must create itself,” wrote John Keats in a letter to his publisher. Critics had been unkind about his long poem Endymion.\n\nIf he had worried about making it perfect, he says, and trembled over every page, it wouldn’t have been written. He admits that it has faults. He learned from it by writing it.\n\nA first draft can be allowed to have faults too. It could be a story, or only a tricky email. The sentence you already know doesn’t have to be the opening one. You can put it down anywhere, and see what wants to stand next to it.\n\nWhich sentence do you already have?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/35698"
+    },
+    "habits-011": {
+      "thought": "Which part of your plan could you make simpler this morning?",
+      "reflection": "“Our life is frittered away by detail,” wrote Henry David Thoreau in Walden.\n\nTo fritter is to lose something in little bits. He was quite stern about it, and he went on to say the word simplicity three times. He wanted people to have fewer things to keep count of.\n\nYou can take the idea and leave the scolding. Most plans have a part that’s heavier than it needs to be. It might be an extra stop, or a version that has to be perfect. Some things can’t be made simpler today, and that isn’t your fault. If one of them can, it may give you a little air.\n\nWhich part of today would you be happy to make smaller?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/205"
+    },
+    "habits-012": {
+      "thought": "A little space between the first two tasks can change the pace of a day.",
+      "reflection": "“The movement of life has its rest in its own music,” wrote Rabindranath Tagore in Stray Birds.\n\nHe puts movement, rest and music into one short line. In simple words, rest isn’t somewhere outside life. It can be found within the moving itself.\n\nA little space between two tasks might feel like that. It could be the walk to the kettle, or a minute with the screen dark. You needn’t do anything special with it. On a day when there’s no gap at all, even letting one breath finish before you begin the next thing can be a small pause.\n\nWhere in your day does a pause fit most easily?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "habits-014": {
+      "thought": "A short break between tasks can give the next one a cleaner start.",
+      "reflection": "“Rest belongs to the work as the eyelids to the eyes,” wrote Rabindranath Tagore in Stray Birds.\n\nEyelids aren’t a separate thing that gets in the way of seeing. They belong to the eyes. In the same way, he says, rest belongs to work. The one is part of the other.\n\nIt’s a kind thought for the gap between two tasks. You may feel that you should go straight on. But stopping for a few minutes isn’t stepping out of the work. It might even let the last thing settle before the next one starts. Some jobs don’t allow much of a break, and then a short one still counts.\n\nWhat would a small rest look like, right where you are?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "habits-015": {
+      "thought": "A few minutes away from the screen might give your eyes a welcome rest.",
+      "reflection": "“Everybody needs beauty as well as bread,” wrote John Muir in The Yosemite, a book about a valley he helped to protect.\n\nHe didn’t only mean mountains. In the same passage he mentions the little window-sill gardens of poor people, sometimes just one geranium in a broken cup. He thought that was the same hunger.\n\nSo the beautiful thing doesn’t have to be grand, or far away. If you can step away from the screen for a few minutes, you might find something nearby. It could be something to look at, or something to smell, touch or listen to.\n\nWhat is the nearest thing to you that you find beautiful?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/7091"
+    },
+    "habits-017": {
+      "thought": "A note about where you left off can make it easier to take a break.",
+      "reflection": "Charles Darwin worked on several subjects at once, and he told us how he kept track. “I keep from thirty to forty large portfolios, in cabinets with labelled shelves, into which I can at once put a detached reference or memorandum.”\n\nA memorandum is just a note to yourself. Even he didn’t trust it all to his memory. He put it on paper, dropped it into the right folder, and went on with something else.\n\nYou won’t need forty folders. A single line may do. “Next, check the date.” “Stopped at page nine.” It can make a break feel more like a real one, because there’s less to hold on to while you’re away.\n\nWhat would you write, so that you could leave it for a while?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/2010"
+    },
     "habits-019": {
       "thought": "A few words of thanks can tell someone exactly what helped today.",
       "reflection": "“I can no other answer make but thanks, / And thanks, and ever thanks,” says a grateful friend in Shakespeare’s Twelfth Night.\n\nHe says thanks three times because he can’t find anything better to give. Sometimes we owe more than we could ever pay back, and the honest thing is to say so. The person usually didn’t want paying. They wanted to know that it had reached you.\n\nIt’s lovely, and you can go one better by being exact. “Thank you for staying on the phone.” “Thank you for not making a fuss.” A few plain words tell a person which part of them made your day easier. They may keep it for years.\n\nWho would you like to thank, and for what exactly?",
@@ -122,6 +362,54 @@
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/12242"
     },
+    "habits-021": {
+      "thought": "A short note can keep a good idea from getting lost overnight.",
+      "reflection": "“These little thoughts are the rustle of leaves; they have their whisper of joy in my mind,” wrote Rabindranath Tagore in Stray Birds.\n\nThe book is full of thoughts like that, many of them only a line or two long. Even a few words can have room for that rustle.\n\nAn idea at the end of the day may be just a rustle as well. It can be gone by breakfast. You could catch a word or two of it, badly spelled, on whatever is nearest. It might turn out to be useful, or it might only make you smile. Either would be a good reason.\n\nWhat little thought would you like to find again tomorrow?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "habits-022": {
+      "thought": "There might be time tonight for one page of a book you miss.",
+      "reflection": "“There is no frigate like a book / To take us lands away,” wrote Emily Dickinson.\n\nA frigate is a sailing ship. In the same poem she says that even the poorest person can make this journey, because there’s no toll to pay. She thought it was a wonderfully cheap way to travel.\n\nOne page is a short trip, and it still goes somewhere. You might open the book you miss and find that you remember more of it than you expected. If your eyes are too tired tonight, somebody could read to you, or it can wait on the shelf. It won’t mind.\n\nWhich book would you like to be back inside?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/12242"
+    },
+    "habits-023": {
+      "thought": "Which unfinished task could you give a smaller first step tomorrow?",
+      "reflection": "“I stepped from plank to plank / So slow and cautiously,” begins a short poem by Emily Dickinson.\n\nThe speaker feels the stars about her head and the sea about her feet. She doesn’t know what the next step will bring. That careful way of walking, she says at the end, is what some people call experience.\n\nA task you’ve been putting off may feel a bit like that. You don’t have to see all the way across. You could look only for the next plank, and make it a small one. Find the letter. Open the file. Write down the phone number. And then you’re allowed to stop.\n\nWhat would be a small enough first step?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/12242"
+    },
+    "habits-024": {
+      "thought": "A clear corner of a table can be enough space to start again.",
+      "reflection": "“I love a broad margin to my life,” wrote Henry David Thoreau in Walden.\n\nA margin is the empty space around the words on a page. There were times, he says, when he couldn’t bear to give up the bloom of the present moment to any kind of work. So he left some of the day blank.\n\nA clear corner of a table can be a margin too. Everything else may still be there, the letters and the cups and the thing that needs glue. You don’t have to sort it all out first. A space about as big as a tray might be enough for today.\n\nWhat would you put in your clear corner, if anything?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/205"
+    },
+    "habits-025": {
+      "thought": "A note for tomorrow can clear a little space tonight.",
+      "reflection": "“Let not future things disturb thee,” wrote Marcus Aurelius in his private notes, “for thou wilt come to them, if it shall be necessary, having with thee the same reason which now thou usest for present things.”\n\nIn simple words, he’s telling himself that he won’t have to face the future as a different, weaker person. He’ll bring the same mind that he’s using today.\n\nTelling a worried mind to stop doesn’t always work. A note might be kinder. You could write down the one thing about tomorrow that keeps coming back. It may not leave completely. But it has a place to stay for the night, and you’ve made a little space.\n\nWhat would you put in the note?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/15877"
+    },
+    "habits-026": {
+      "thought": "One line on paper can hold a thought until morning.",
+      "reflection": "“Light in my heart the evening star of rest and then let the night whisper to me of love,” wrote Rabindranath Tagore in Stray Birds.\n\nHe asks for rest first, like a single star coming out. Only after that does he ask to hear the whisper.\n\nA busy thought can make it hard to get to the first part. One line on paper may help you to put it down until morning. If it’s something private, you can write it in a way that only you would understand, or keep it somewhere only you will look. And if the thought is frightening, telling a person may help more than paper can.\n\nWhich thought would you like to set down for the night?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "habits-027": {
+      "thought": "What would make the next ten minutes a little easier?",
+      "reflection": "“Do not disturb thyself by thinking of the whole of thy life,” wrote Marcus Aurelius in his notes to himself.\n\nHe tells himself not to picture every trouble he might ever have to meet, all at once. Look at what’s here now, he says, and ask about that.\n\nTen minutes is a much smaller thing than a life. Some days it still feels long, and then you can make it five, or one. You might move somewhere more comfortable, or drink some water, or ask somebody to stay on the phone. If even that’s too much just now, letting somebody know is a good first thing.\n\nWhat might make the next little while easier?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/15877"
+    },
+    "habits-028": {
+      "thought": "One task small enough to finish can be a good place to start.",
+      "reflection": "Francis Bacon thought that the human mind is “more cheered and refreshed by profiting in small things, than by standing at a stay, in great.”\n\nIn simple words, he believed that getting a little better at something small can lift us more than being stuck on something huge.\n\nIt may not be true every day. But you might notice it after washing one cup, or answering one easy message. Something that was open is now closed. The bigger job will still be there, and it can be. You’ve started somewhere, and somewhere is a good place to start.\n\nWhat is small enough to finish today?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/575"
+    },
     "habits-029": {
       "thought": "A short break can help you decide what comes next.",
       "reflection": "Two thousand years ago, Seneca recommended “walks out of doors, that our spirits may be raised and refreshed by the open air and fresh breeze.”\n— Minor Dialogues, translated by Aubrey Stewart\n\nHe thought that a mind needs fresh air the way a room does. Close all the windows and even good ideas go stale. He says rest works on us like food, and gives us back our strength. So a walk isn’t running away from the problem. It’s going out to buy bread.\n\nHe was a busy man giving serious advice. When you can’t see what comes next, looking harder may not help. A little air might, or a different room, or five minutes of doing nothing. The answer often turns up while you’re busy with something else.\n\nWhere do you go to clear your head?",
@@ -133,6 +421,18 @@
       "reflection": "“Looking forward to things is half the pleasure of them,” says Anne in L. M. Montgomery’s Anne of Green Gables.\n\nA sensible grown-up has just warned Anne that she’ll be disappointed if she hopes too much. This is her answer. In simple words, you get to enjoy a nice thing twice, once while you’re waiting and once when it comes. And if it never comes, at least you had the first half.\n\nSo leave yourself something nice to wake up to. The good mug, the song you want to hear first, a clean page. It takes a minute tonight. It gives tomorrow something friendly at the door before the day starts asking for things.\n\nWhat would you look forward to finding?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/45"
+    },
+    "habits-031": {
+      "thought": "A simple plan for tomorrow can be as short as one word.",
+      "reflection": "“Simplicity, simplicity, simplicity!” wrote Henry David Thoreau in Walden.\n\nIn the same breath, he tells us to keep our affairs down to two or three, and our accounts on a thumbnail. He means the nail on your thumb. There’s hardly room for a list.\n\nOne word would fit on it easily. It might be a thing to do, like “library”. It might be how you’d like to go about it, like “slowly”. The rest of tomorrow will bring its own plans, and you may not get to choose them all. The word is just something to come back to.\n\nWhat would your word be?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/205"
+    },
+    "habits-033": {
+      "thought": "Which habit has quietly shaped you the most?",
+      "reflection": "“Every habit and faculty is maintained and increased by the corresponding actions: the habit of walking by walking, the habit of running by running,” taught Epictetus.\n\nHe was a teacher in Roman times, and he had once been a slave. His point is a practical one. If you want to be a good reader, he says next, then read. We grow in the direction of what we do often.\n\nIt can work both ways, and he knew that. But it’s a hopeful idea as well. A small good thing that you’ve done many times, like saying thank you, or going out for some air, may have shaped you more than you noticed.\n\nWhich small habit of yours are you fond of?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/10661"
     },
     "life-001": {
       "thought": "The quietest hour can hold a question without needing an answer.",
@@ -152,11 +452,77 @@
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
     },
+    "life-004": {
+      "thought": "A thought can visit tonight without moving in.",
+      "reflection": "Henry David Thoreau furnished his small house by the pond with care. “I had three chairs in my house,” he wrote in Walden, “one for solitude, two for friendship, three for society.”\n\nHe also tells us that twenty-five or thirty people once fitted inside, mostly standing up. So a small place could hold a great deal, and still have one chair kept for being alone.\n\nThink of a late thought as one of the visitors. It can come in and be heard for a while. Being a guest doesn’t make it the owner. And if it’s a thought that frightens you, you can ask a real person to sit with you too.\n\nWhat might you say to it, as a kind host?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/205"
+    },
+    "life-005": {
+      "thought": "Even a long night arrives one minute at a time.",
+      "reflection": "“Come what come may, / Time and the hour runs through the roughest day.” Macbeth says this quietly to himself in Shakespeare’s play, when something has shaken him and he can’t tell what comes next.\n\nIn simple words, time keeps moving, even through a rough day. The hour doesn’t wait for us to feel ready before it passes.\n\nThink of a long night as a train with many small stops. You only have to be at this one. If the night feels too heavy to sit through alone, it’s all right to wake someone or call a helpline. Company counts as getting through it.\n\nWhat could make this one hour a little softer?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/100"
+    },
+    "life-006": {
+      "thought": "Some things become clearer after we’ve stopped looking for a while.",
+      "reflection": "“Sit still my heart, do not raise your dust. Let the world find its way to you.” Rabindranath Tagore wrote this in Stray Birds.\n\nHe speaks to his own heart, the way you’d speak to a restless friend. Stop stirring for a moment, he says. Let things come towards you for once.\n\nThink of a glass of muddy water left on a table. Nobody can clear it by shaking it. Left alone, it may settle a little. A question can be like that. Leaving it for a while is not the same as giving up on it, and you can come back whenever you like.\n\nWhat could you stop stirring, just for now?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
     "life-007": {
       "thought": "What would you like to notice before the day gets busy?",
       "reflection": "“Do not say, ‘It is morning,’ and dismiss it with a name of yesterday,” wrote Rabindranath Tagore in Stray Birds. “See it for the first time as a new-born child that has no name.”\n\nYesterday’s label doesn’t fit today. We say “just another morning” the way we’d say “just another stranger”, without looking up. But when a baby is born, everyone leans in to see the face. Tagore is asking us to lean in like that, for a second, at the day.\n\nThis day has never happened before. The light, the air, even you are slightly new. You don’t need long to notice it. One look will do.\n\nWhat looks a little different this time?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "life-008": {
+      "thought": "A familiar morning can still surprise you in a small way.",
+      "reflection": "“There is more day to dawn. The sun is but a morning star.” With those two sentences, Henry David Thoreau finished Walden, the book about his two years beside a pond.\n\nHe could have ended with an answer. He chose a morning. After all those pages, he was still looking ahead, as if the best light hadn’t come up yet.\n\nA familiar morning doesn’t owe you anything new. Some days are only the same street and the same cup, and that’s fine. But the day isn’t all used up when you first look at it. Something small may still be on its way.\n\nIs there anything about this ordinary day that you’re glad to meet again?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/205"
+    },
+    "life-009": {
+      "thought": "The first thing on your mind needn’t set the pace for the day.",
+      "reflection": "“Let us spend one day as deliberately as Nature, and not be thrown off the track by every nutshell and mosquito’s wing that falls on the rails,” wrote Henry David Thoreau in Walden.\n\nThe railway ran near his house, so he borrowed a picture from it. A few lines later he wonders why we should run just because a bell rings. He wanted a day that wasn’t jerked about by every small noise.\n\nSome things on your mind this morning may be large and deserve proper care. Others may only be loud. You’re allowed to look at them one at a time, and decide which of them gets your first hour.\n\nWhat would you like to begin with?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/205"
+    },
+    "life-010": {
+      "thought": "Who taught you something you still use every morning?",
+      "reflection": "“Thank the flame for its light, but do not forget the lampholder standing in the shade with constancy of patience,” wrote Rabindranath Tagore in Stray Birds.\n\nThe light catches the eye. Tagore asks us to notice what holds up the lamp, too. It might remind you of someone who patiently taught you a skill.\n\nThink of the things you do each morning without thinking. Tying, folding, stirring, reading the time. Some of them you may have learned from another person, and some you may have worked out by yourself, holding your own lamp. Both kinds of patience deserve a little thanks.\n\nWhose patience helped you learn, even if it was your own?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "life-011": {
+      "thought": "There’s a little space between waking up and deciding what matters.",
+      "reflection": "“The world has opened its heart of light in the morning. Come out, my heart, with thy love to meet it,” wrote Rabindranath Tagore in Stray Birds.\n\nHe gives the morning a heart, and then invites his own heart to come and meet it. It’s written like an invitation to a shy friend.\n\nNot every morning begins gently. There may be a crying child, a shift, a pain, or a worry that was awake before you. The space might only be as long as one breath on the way to the door. It’s still yours, and it doesn’t matter if you find it late.\n\nWhat would you want to carry out with you today?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "life-012": {
+      "thought": "What part of yesterday would you like to bring into today?",
+      "reflection": "“Think only of the past as its remembrance gives you pleasure,” says Elizabeth Bennet in Jane Austen’s Pride and Prejudice.\n\nShe calls it her philosophy, and she’s talking to Mr Darcy about an old letter that caused them both pain. He answers that he can’t do it. Painful memories come to him, he says, and they shouldn’t be pushed away. Austen lets both of them speak.\n\nSo you can be a bit of each. Some of yesterday may come along whether you asked it to or not. You might also choose one small thing from it on purpose, a good meal or a kind word, and bring that too.\n\nWhat from yesterday would you be glad to have with you?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/1342"
+    },
+    "life-013": {
+      "thought": "What has quietly gone well since you woke up?",
+      "reflection": "“The roots below the earth claim no rewards for making the branches fruitful,” wrote Rabindranath Tagore in Stray Birds.\n\nWe notice the fruit. The roots are out of sight, doing their part without asking for anything. Tagore turns our eyes downwards for a moment.\n\nThink of something today that simply worked. Perhaps the light came on, or a message arrived when it should have, or a worry stayed smaller than you feared. If nothing comes to mind, that’s an honest answer as well. Some days the good things are hard to find, and it isn’t your job to pretend.\n\nDid anything small go right, even without your noticing at first?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "life-015": {
+      "thought": "A pause can make room for an idea that couldn’t get a word in.",
+      "reflection": "“Silence will carry your voice like the nest that holds the sleeping birds,” wrote Rabindranath Tagore in Stray Birds.\n\nIt’s a soft picture. The birds aren’t singing just then, but they haven’t gone anywhere. The nest is holding them.\n\nAn idea can be like that. In a full, noisy day it may have no place to land. A short pause might give it one. Nothing may come, of course, and then you’ve simply had a pause, which is a good thing to have had. Silence isn’t comfortable for everyone, so music or a walk can do the same job.\n\nWhat kind of pause feels friendly to you?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "life-016": {
+      "thought": "Which part of the morning would you like to remember?",
+      "reflection": "“The morning, which is the most memorable season of the day, is the awakening hour,” wrote Henry David Thoreau in Walden.\n\nHe calls the morning a season, as if one day had its own spring. He thought that something in us wakes up then which often sleeps for the rest of the day and night.\n\nYour morning may not have felt like spring. It may have been rushed, or painful, or spent asleep after a night shift. Even so, there might be one small piece of it that you’d like to keep. A colour, a taste, a minute when nobody needed you.\n\nWhich piece of this morning would you put in your pocket?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/205"
     },
     "life-018": {
       "thought": "What would the rest of today look like at your own pace?",
@@ -164,17 +530,95 @@
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/205"
     },
+    "life-019": {
+      "thought": "What did someone do today that made things a little easier?",
+      "reflection": "“No one is useless in this world,” says the Secretary in Charles Dickens’s Our Mutual Friend, “who lightens the burden of it for any one else.”\n\nHe’s answering Bella, who has just said that she feels useless. He then reminds her of her father, who loves having her near. Being good company to one person was enough to count.\n\nPerhaps somebody made today easier for you, with a held door or a quick answer. Perhaps nobody did, and you got through on your own. If so, that was a lot to carry, and it’s fair to say it. You were the one who lightened the day.\n\nWhat made today a little easier, if anything did?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/883"
+    },
+    "life-020": {
+      "thought": "A day can be worth keeping for a single conversation.",
+      "reflection": "“You smiled and talked to me of nothing and I felt that for this I had been waiting long,” wrote Rabindranath Tagore in Stray Birds.\n\nIt’s one line, and nearly nothing happens in it. There’s a smile and some talk about nothing. And yet the speaker feels that this was worth a long wait.\n\nSome conversations are like that. No news, no advice, nothing solved. You might remember the ease of it long after you’ve forgotten what was said. If it has been a while since you had one, it makes sense to miss it.\n\nIs there a conversation, old or new, that you’re glad you had?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "life-021": {
+      "thought": "Which small moment from today deserves a second look?",
+      "reflection": "“I sit at my window this morning where the world like a passer-by stops for a moment, nods to me and goes.” That is a whole poem from Rabindranath Tagore’s Stray Birds.\n\nHe makes the entire world into somebody walking past. It doesn’t come in or stay to talk. It gives a small nod and carries on.\n\nMoments can go by like that, a little too quickly to answer. A joke in a corridor, a patch of evening light. You may have been busy, and that’s how most days are. If one of them comes back to you now, you can still nod to it.\n\nWhich passing moment would you like to see once more?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "life-022": {
+      "thought": "The work you leave unfinished has a place in tomorrow, too.",
+      "reflection": "“Learn to labor and to wait.” That is the last line of A Psalm of Life, by Henry Wadsworth Longfellow.\n\nIt’s a surprise, because the poem has been telling us to get up and act. Then, right at the end, it adds the word wait. The two belong together in the same line, as if waiting were part of the work.\n\nThink of dough under a cloth, or paint drying on a door. Nobody is failing while that happens. The thing you didn’t finish today may be able to rest like that too. You can write down where you stopped, and leave it there.\n\nWhat would you be glad to leave resting tonight?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/1365"
+    },
+    "life-023": {
+      "thought": "Some of the best parts of a day never make it onto a list.",
+      "reflection": "“I believe the nicest and sweetest days are not those on which anything very splendid or wonderful or exciting happens but just those that bring simple little pleasures, following one another softly, like pearls slipping off a string,” says Anne in L. M. Montgomery’s Anne of Avonlea.\n\nShe doesn’t mean that big days are bad. She has just noticed how much she likes the small ones, and she pictures them as pearls, one after another.\n\nA list is good at remembering what has to be done. It’s less likely to have room for a good song, or a cat in a patch of sun. Those may be worth remembering for themselves.\n\nWhat would be one small pearl from this week?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/47"
+    },
+    "life-024": {
+      "thought": "What felt a little more familiar today than it did yesterday?",
+      "reflection": "“Once we dreamt that we were strangers. We wake up to find that we were dear to each other,” wrote Rabindranath Tagore in Stray Birds.\n\nIn his picture, being strangers was the dream, and the closeness was there when they woke.\n\nGetting used to something can feel a bit like that. One day a new road, a new face or a new routine takes all your attention. Later you notice that it doesn’t. Not everything becomes familiar, and some things aren’t meant to. But today may have held one small part that asked less of you than it did before.\n\nWhat felt a little easier to recognise today?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "life-025": {
+      "thought": "A good idea can keep until daylight.",
+      "reflection": "“Night’s darkness is a bag that bursts with the gold of the dawn,” wrote Rabindranath Tagore in Stray Birds.\n\nIt’s a playful picture. The dark isn’t empty in it. It’s a bag with something bright inside, and the morning is what comes out.\n\nYour idea may be a very good one, and it may have arrived at just this hour. You don’t have to choose between losing it and staying up with it. A few words on paper or on your phone can keep a place for it. Tomorrow you can open it again, and see how it looks by daylight.\n\nWhich few words would help you find it again?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "life-026": {
+      "thought": "Some questions are easier to hold after a little sleep.",
+      "reflection": "In Shakespeare’s Macbeth, sleep is described as the thing “that knits up the ravell’d sleave of care.” Sleave is an old word for loose, tangled silk.\n\nSo the picture is of worry as a heap of knotted threads, and of sleep as something that patiently draws them together. Macbeth says it on a terrible night, when his own peace is gone and he knows what he has lost.\n\nA question can feel very tangled late in the day. It might look simpler after some rest, or it might only feel a bit lighter to hold. And if sleep won’t come, you haven’t done anything wrong. Lying quietly is a kind of rest too.\n\nWhich knot could you stop pulling at for now?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/100"
+    },
     "life-027": {
       "thought": "Before the first message, what would you like this day to hold?",
       "reflection": "Booker T. Washington, who was born into slavery and went on to found a school, described how he met each day: “When I begin my work in the morning, I expect to have a successful and pleasant day of it, but at the same time I prepare myself for unpleasant and unexpected hard places.”\n— Up from Slavery\n\nHe knew about hard places. As a boy he travelled hundreds of miles to reach a school, much of it on foot, and swept a classroom to win his place there. In simple words, he’s saying that hope and readiness can walk together. You can expect sunshine and still know where the umbrella is.\n\nHope in one hand, honesty in the other. You’re allowed both.\n\nWhat good thing are you willing to expect from today?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/2376"
     },
+    "life-028": {
+      "thought": "Which part of this day would you like a little more of?",
+      "reflection": "“To affect the quality of the day, that is the highest of arts,” wrote Henry David Thoreau in Walden.\n\nJust before this, he says that it’s something to be able to paint a picture or carve a statue. Then he says it’s far more glorious to shape the very air we look through. That image invites us to think about how we live an ordinary day.\n\nWe can’t choose everything that a day brings. But a small part of it may be open to us. A slower lunch, a window opened, two more minutes with a person or a pet you like. If one part of today suited you, it’s worth noticing which.\n\nWhat would you gladly have a little more of?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/205"
+    },
+    "life-029": {
+      "thought": "The second half of a day can have its own rhythm.",
+      "reflection": "“You can turn over a new leaf every hour if you choose,” wrote Arnold Bennett in How to Live on 24 Hours a Day.\n\nHe goes on to say that there’s no use in waiting until next week, or even until tomorrow. The next hour, he says, is lying ready for you, unspoilt.\n\nIt’s a kind thought for the middle of a day. If the morning went badly, the afternoon hasn’t heard about it yet. It can be slower, or quieter, or just different. And if you’d rather leave the leaf where it is and rest, that’s a choice as well.\n\nWhat would you like the next hour to feel like?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/2274"
+    },
+    "life-030": {
+      "thought": "What small detail from today is worth keeping?",
+      "reflection": "“My flower of the day dropped its petals forgotten. In the evening it ripens into a golden fruit of memory,” wrote Rabindranath Tagore in Stray Birds.\n\nFirst something falls and is forgotten. Later the same thing comes back changed, golden and sweet. He’s describing how a day can turn into a memory.\n\nThink of something tiny from today. The sound a door made, the colour of somebody’s scarf, how the soup smelled. It may have seemed like nothing when it happened. You could keep it anyway, in case it ripens. If today wasn’t a day you want to keep, you can let it go by.\n\nWhich small detail would you save?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
     "life-031": {
       "thought": "A day is more than the things you crossed off a list.",
       "reflection": "Michel de Montaigne noticed how often we sigh, “I have done nothing to-day.” His answer was that we have lived, and “that is not only the fundamental, but the most illustrious, of your occupations.”\n— Essays, translated by Charles Cotton\n\nLiving is the main job, and everything else is extra. Montaigne left public life to write in a round tower full of books, and he spent those years noticing ordinary things: his cat, his dinners, his moods. He thought that a day fully lived was a day well used.\n\nHe wrote that over four hundred years ago, and he’d never seen a to-do app. Some of the best work you did today was simply being here, and being kind while you were at it.\n\nWhat did you live today that no list could hold?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/3600"
+    },
+    "life-033": {
+      "thought": "A place you once found strange may now be the one you call home.",
+      "reflection": "“I’ve put out a lot of little roots these two years,” Anne tells the moon in L. M. Montgomery’s Anne of Avonlea, “and when I’m pulled up they’re going to hurt a great deal.”\n\nShe has decided to leave for college, and to give up the village school where she has been teaching. It’s when she thinks about going that she sees how attached she has become to all the small, ordinary parts of her life there.\n\nBelonging can grow quietly like that. It might be a shop where they know your order, or a tree on your corner. And some of us are still waiting to feel at home somewhere. That can take time, and it isn’t a fault.\n\nWhere do you have a little root or two?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/47"
+    },
+    "life-034": {
+      "thought": "Some of your favourite people were strangers on an unremarkable day.",
+      "reflection": "“Kindred spirits are not so scarce as I used to think,” says Anne in L. M. Montgomery’s Anne of Green Gables. “It’s splendid to find out there are so many of them in the world.”\n\nShe’s talking about old Miss Barry, who seemed stern when they met. You don’t always find it out at first, Anne explains, but after a while you come to see it.\n\nSome of the people we love most were like that. On the first day they were only a name, or a voice on the next desk. If you’re short of company at the moment, that’s a hard thing, and it doesn’t mean that you’re hard to like.\n\nWho surprised you by becoming dear to you?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/45"
     },
     "love-001": {
       "thought": "Love often sounds like someone asking if you’ve eaten.",
@@ -200,6 +644,36 @@
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/58585"
     },
+    "love-013": {
+      "thought": "Some goodbyes are full of love, and still hurt.",
+      "reflection": "“Ever has it been that love knows not its own depth until the hour of separation,” wrote Kahlil Gibran in The Prophet.\n\nIn the book, a man is about to sail home, and the people he lived among are asking him to stay. They tell him that they loved him all along, and had never said so. Now that he’s going, they find the words.\n\nGoodbyes don’t all look like that. Some hurt a great deal, some feel strangely quiet, and some catch up with you a year later. How much you cry isn’t a measure of anything. Love and hurt can stand on the same platform, and you can let them both be there.\n\nIs there something you’d still like to say to someone you said goodbye to?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/58585"
+    },
+    "love-017": {
+      "thought": "Which kindness did you receive that you still think about?",
+      "reflection": "“We have a great deal more kindness than is ever spoken,” wrote Ralph Waldo Emerson, to open his essay on friendship.\n\nHe thinks of people we pass in the street or sit near, and hardly speak to, and are quietly glad to be with. A lot of warmth, he felt, never gets said aloud.\n\nA kindness you still remember may be like that. The person might not know that it stayed with you. It could have been a lift home, or a seat, or a stranger who didn’t make a fuss. If it’s hard to think of one today, that’s all right. Some seasons are short of them.\n\nWhich kindness comes back to you now and then?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/16643"
+    },
+    "love-019": {
+      "thought": "You can love someone and still need an hour alone.",
+      "reflection": "“Let there be spaces in your togetherness, / And let the winds of the heavens dance between you,” says the prophet in Kahlil Gibran’s book, when he’s asked about marriage.\n\nHe goes on to say that the pillars of a temple stand apart, and that the strings of a lute are separate even while they play the same music. For him, a little distance belongs inside love.\n\nSo wanting an hour to yourself doesn’t have to mean that something is wrong. You may just need to hear your own thoughts again. It can help to say so kindly, so that the other person doesn’t have to guess.\n\nWhat do you like to do with an hour that’s only yours?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/58585"
+    },
+    "love-021": {
+      "thought": "Love grows in the space where people are allowed to be ordinary.",
+      "reflection": "“I have perceiv’d that to be with those I like is enough, / To stop in company with the rest at evening is enough,” wrote Walt Whitman in Leaves of Grass.\n\nHe doesn’t ask for a party or a perfect conversation. It’s evening, there are people he likes, and they’ve stopped for a while. In the lines that follow, he notices the breathing and laughter around him.\n\nBeing ordinary with somebody can feel like that. Nobody has to be clever. The plates can stay where they are. If you don’t have such a place at the moment, it’s a very human thing to want one, and it can begin with just one easy person.\n\nWhere, or with whom, can you be ordinary?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/1322"
+    },
+    "love-024": {
+      "thought": "Some families are given, and some are gathered along the way.",
+      "reflection": "“Those friends thou hast, and their adoption tried, / Grapple them unto thy soul with hoops of steel,” says Polonius to his son in Shakespeare’s Hamlet.\n\nThe young man is leaving home, and his father is giving him advice about friends. In simple words, once a friendship has been tested and has held, keep that person close.\n\nSome people find that a friend like this becomes a kind of family. It might be a neighbour, a cousin, an old flatmate, or a dog who thinks you’re wonderful. For others that circle is still very small, or still to come. There’s no correct size, and no closing date.\n\nWho would you like to keep close?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/100"
+    },
     "love-025": {
       "thought": "A person can be far away and still be part of your day.",
       "reflection": "Kahlil Gibran wrote that what we love most in a friend “may be clearer in his absence, as the mountain to the climber is clearer from the plain.”\n— The Prophet\n\nWhen you’re climbing a mountain, all you see is the next rock. Walk a few miles away, turn round, and there it is, whole and blue against the sky. People are sometimes like that. Once they’re far off, you finally see how big a place they had in your life.\n\nDistance takes away the hugs and leaves the outline. You hear their joke in your head. You cook it the way they do. They may be hours away, or further than that, and they’re still part of today.\n\nWho turned up in your thoughts today?",
@@ -212,11 +686,35 @@
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/1322"
     },
+    "love-030": {
+      "thought": "The kindest people often learned it the slow way.",
+      "reflection": "“I will honour Christmas in my heart, and try to keep it all the year,” says Ebenezer Scrooge near the end of Charles Dickens’s A Christmas Carol.\n\nHe’s an old man when he says it, and he has been hard and cold for a long time. He’s not promising to be perfect. He says that he’ll try, and that he won’t shut out the lessons he has been taught.\n\nKindness isn’t always something people begin with. Some learn it late, or slowly, or by getting it wrong first. Nobody needs to be hurt to become kind. It can be learned from watching a gentle person, or from one good example.\n\nWho or what has shown you how to be kind?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/46"
+    },
     "love-036": {
       "thought": "A photo sent with no explanation can be a lovely hello.",
       "reflection": "“The language of Friendship is not words, but meanings,” wrote Henry David Thoreau in A Week on the Concord and Merrimack Rivers.\n\nFriends have a language that nobody else can read. One raised eyebrow across a dull meeting can be a whole paragraph. A picture of an ugly lamp can mean “remember that hotel”. Strangers would see only a lamp. You two would be laughing for the rest of the day.\n\nA photo of a strange cloud, a crooked sign, a very round dog. No message, no question. The meaning is easy to read: I saw this and thought of you. It’s one of the lightest ways to hold somebody’s hand from far away.\n\nWhat have you seen lately that belongs to someone?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/4232"
+    },
+    "love-045": {
+      "thought": "What could you do for yourself that you’d happily do for a friend?",
+      "reflection": "“I care for myself,” thinks Jane in Charlotte Brontë’s Jane Eyre. “The more solitary, the more friendless, the more unsustained I am, the more I will respect myself.”\n\nJane faces one of the hardest decisions of her life. A voice in her head has just asked who in the world cares for her. That is her answer.\n\nYour week may not need anything so brave. Caring for yourself could be as plain as eating something, going to bed, or saying no to one thing. If it feels odd to do it for you, picture a friend in your place, and see what you’d suggest to them.\n\nWhat would you gladly do for that friend?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/1260"
+    },
+    "love-051": {
+      "thought": "You are easier to love than you think on your worst days.",
+      "reflection": "“The supreme happiness of life consists in the conviction that one is loved; loved for one’s own sake—let us say rather, loved in spite of one’s self,” wrote Victor Hugo in Les Misérables.\n\nHe’s writing about an old bishop who has gone blind, and whose sister looks after him. Hugo starts to say one thing, and then he corrects himself. In spite of one’s self, he decides, is nearer the truth.\n\nOn a bad day it can be hard to believe that anyone could feel that way about you. You don’t have to believe it tonight. It may be enough to leave a little doubt about the harsh things you’re telling yourself.\n\nWhat would you want someone to remember about you on a bad day?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/135"
+    },
+    "love-052": {
+      "thought": "You can be loved without being useful.",
+      "reflection": "“Love gives naught but itself and takes naught but from itself,” says the prophet in Kahlil Gibran’s book. “For love is sufficient unto love.”\n\nIn simple words, love isn’t a payment for something. It doesn’t need another reason to be there.\n\nThat can be hard to trust, if you’re used to being the one who fixes, carries and remembers. You may wonder what’s left on the days when you can’t. Think of a very old pet asleep in the sun. Nobody in the house is asking what it got done today. People can be loved in that plain way as well, and you’re a person.\n\nWhat are you like, when nobody needs anything from you?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/58585"
     },
     "love-053": {
       "thought": "The care you give quietly is still care.",
@@ -229,6 +727,18 @@
       "reflection": "“Your friend is your needs answered,” wrote Kahlil Gibran in The Prophet.\n\nA friend is where your hunger and a full plate happen to meet. He says that we come to friends for peace, and to warm ourselves as we would at a fire. There’s no shame in walking up to a fire with cold hands. It’s what the fire is there for.\n\nNot only their needs. Yours too. If you’re the one who remembers birthdays and sends the first message, it’s fair to want some of that back. People who love you may simply not know what you’re missing. Asking gives them the chance to be good to you.\n\nWhat would you love someone to do for you?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/58585"
+    },
+    "love-056": {
+      "thought": "You can let people help you.",
+      "reflection": "“Be not ashamed to be helped,” wrote Marcus Aurelius, a Roman emperor, in the notes he kept for himself.\n\nHe pictures a soldier who is lame and can’t climb a wall alone, but could do it with another person’s help. He doesn’t treat the help as a disgrace. It’s simply how that soldier gets over the wall.\n\nAsking can still be difficult. You may have been let down before, or not know whom to ask. It doesn’t have to be a big thing. It might be a lift, a second opinion, or ten minutes on the phone. You can choose the person, and you can choose how much to tell them.\n\nWhat is one small thing you wouldn’t mind having help with?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/15877"
+    },
+    "love-057": {
+      "thought": "A closed chapter doesn’t mean the love in it was wasted.",
+      "reflection": "“Life has become richer by the love that has been lost,” wrote Rabindranath Tagore in Stray Birds.\n\nIt’s a short line, and he doesn’t explain it. He puts lost and richer in the same sentence, and lets them stay there together.\n\nYou may not feel richer at all. If the ending is recent, or if it hurt you, there’s no need to be grateful for it. And some doors are rightly shut. If you remember a laugh you shared, it was a real laugh. The chapter can be closed, and that can still be true.\n\nWhat, if anything, would you like to keep from that time?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
     },
     "love-059": {
       "thought": "You are worth the time it takes to be understood.",
@@ -248,11 +758,41 @@
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/1365"
     },
+    "love-065": {
+      "thought": "There are people you haven’t met yet who will be glad they met you.",
+      "reflection": "“Thou hast made me known to friends whom I knew not. Thou hast given me seats in homes not my own,” wrote Rabindranath Tagore in Gitanjali.\n\nIt’s a poem of thanks. A little further on, the speaker admits to feeling uneasy at the thought of leaving familiar shelter. There’s room for both the worry of something new and the surprise of being made welcome.\n\nNobody can promise who you’ll meet, or when. You don’t have to go looking. But most friends were unknown to us once, and somebody may one day be glad that you came along. Until then, being on your own isn’t a sign that anything is wrong with you.\n\nWhen were you welcomed somewhere you didn’t expect it?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/7164"
+    },
+    "love-096": {
+      "thought": "A kind thought sent into the dark is still kind.",
+      "reflection": "“How far that little candle throws his beams! / So shines a good deed in a naughty world,” says Portia in Shakespeare’s The Merchant of Venice.\n\nShe’s coming home at night, and she sees a light burning in her own hall. It makes her think about kindness. In simple words, a small good thing can be seen clearly when it’s dark all round.\n\nA kind thought may never be seen by anyone. You might be thinking of a person you can’t call, or one it’s wiser not to. You can wish them well from where you are, and that’s allowed to be the whole of it. You can also turn a little of it towards yourself.\n\nWho are you thinking of kindly tonight?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/100"
+    },
+    "love-097": {
+      "thought": "What you have given with love is still out there somewhere.",
+      "reflection": "“And the song, from beginning to end, / I found again in the heart of a friend,” wrote Henry Wadsworth Longfellow.\n\nIn the poem, he sings a song into the air and can’t see where it goes. Only long, long afterwards does he find out that a friend had kept it.\n\nMost of what we give goes out of sight like that. We may never learn where it landed, or whether it did. A recipe, a patient hour, a joke that helped somebody through a bad day. You gave it, and that part doesn’t depend on hearing back.\n\nWhat have you given that you’re glad you gave?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/1365"
+    },
+    "love-106": {
+      "thought": "What would it look like to be a little more patient with yourself?",
+      "reflection": "“There is nothing stronger than those two: patience and time,” says old General Kutúzov in Leo Tolstoy’s War and Peace.\n\nHe says it to a younger officer. His advisers disagree about what to do. He’d rather wait for the right moment.\n\nBeing patient with yourself can feel like doing nothing, especially if other people seem quicker. It might look very small from outside. You try the thing again. You leave it for tomorrow. You say “not yet” where you used to say something harsher. You’ll lose patience sometimes, and that’s part of learning it.\n\nWhere could you say “not yet” to yourself this week?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/2600"
+    },
     "motivation-001": {
       "thought": "You’ve done enough to let this day come to a close.",
       "reflection": "“My day is done, and I am like a boat drawn on the beach, listening to the dance-music of the tide in the evening,” wrote Rabindranath Tagore in Stray Birds.\n\nAll day a boat has to push against things. Then it’s pulled up on the sand, still damp, and for the first time it can hear the sea and not fight it. Evening is when work turns into music. The same waves that tired you out this morning are singing you to sleep.\n\nA boat on the beach isn’t lazy. It has been out, and it’s home. You did what you could with the wind you had today. The rest of the sea will still be there tomorrow. For now, you can lie on the sand and listen.\n\nWhat would you like to hear as the day goes quiet?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "motivation-002": {
+      "thought": "You can give yourself another chance in the morning.",
+      "reflection": "“Tomorrow is a new day with no mistakes in it yet,” says Anne in L. M. Montgomery’s Anne of Green Gables.\n\nAnne wanted to make a lovely cake for her visitors. Instead of vanilla, she used the liniment someone had put in an old vanilla bottle. Marilla tells her she’ll make plenty of mistakes tomorrow too. Anne agrees mournfully. Then she points out that she never makes the same mistake twice.\n\nThat’s what is nice about the word yet. It doesn’t promise a perfect day. It only says that the next one hasn’t been written on. You can use it for a second try, or just for some rest.\n\nWhat would you like another chance at, when you’re ready?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/45"
     },
     "motivation-003": {
       "thought": "Your effort still counts on nights when the result feels far away.",
@@ -260,11 +800,41 @@
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/2945"
     },
+    "motivation-004": {
+      "thought": "A slow night doesn’t decide what tomorrow can hold.",
+      "reflection": "“The lowest ebb is the turn of the tide,” wrote Henry Wadsworth Longfellow, at the end of a poem about loss and gain.\n\nEbb is when the sea goes out. Earlier in the poem he counts up what he has missed, and the days he feels he wasted. Then he asks who can really measure loss and gain. What looks like defeat, he says, may be something else.\n\nIf tonight is slow or sad, you don’t have to believe in the tide just now. It’s enough not to decide everything from here. One evening may not be able to see very far. If it feels like more than a slow night, please let somebody know.\n\nWhat would be a gentle way to end this evening?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/1365"
+    },
+    "motivation-005": {
+      "thought": "You’re allowed to leave the next decision for daylight.",
+      "reflection": "“I shall wait for the morning and wake up to see thy city in the light,” wrote Rabindranath Tagore in Stray Birds.\n\nIn the dusk, he says, things look strange. The bottoms of the towers are lost in the dark, and the treetops are like blots of ink. He doesn’t try to work it all out. He’ll look again when it’s light.\n\nSome decisions can wait like that, and may be easier to see tomorrow. Others can’t. If somebody isn’t safe, or you need help tonight, please don’t wait for the morning. For the rest of them, you’re allowed to say that it’s late.\n\nWhich decision could wait until you’ve had some rest?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "motivation-006": {
+      "thought": "Even in a difficult hour, you deserve the same kindness you offer others.",
+      "reflection": "“I am larger, better than I thought, / I did not know I held so much goodness,” wrote Walt Whitman in Song of the Open Road.\n\nHe’s setting out on a journey, breathing deeply, and he’s surprised by what he finds in himself.\n\nIn a hard hour, that may be difficult to feel. You might remember what went wrong much more clearly than what you did well. So it can help to borrow a friend’s eyes. Think of how you’d speak to somebody who was having this same hour. That kindness is already yours. Some of it can be for you.\n\nWhat would you say to someone else who was having this hour?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/1322"
+    },
+    "motivation-007": {
+      "thought": "You can begin today with what you already have.",
+      "reflection": "“You wake up in the morning, and lo! your purse is magically filled with twenty-four hours,” wrote Arnold Bennett in How to Live on 24 Hours a Day.\n\nHe points out that genius never gets an extra hour, and that nobody has their hours taken away as a punishment for wasting them. The purse is just filled again.\n\nMuch of your day may already be spoken for, by work, or pain, or people who need you. You don’t have to do something wonderful with what’s left. You can begin with whatever you have, even if today it’s only a little time, or a little energy.\n\nWhat do you have today that you could begin with?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/2274"
+    },
     "motivation-008": {
       "thought": "A small start is a real start, even if nobody else sees it.",
       "reflection": "“Tiny grass, your steps are small, but you possess the earth under your tread,” wrote Rabindranath Tagore in Stray Birds.\n\nAn elephant could walk over a blade of grass and never know that it was there. In simple words, Tagore is telling the grass not to mind. It may be tiny, but wherever it has put down its foot, that place is truly its own. It didn’t need to be big to belong on the earth.\n\nGrass never makes an entrance. It just begins, one blade at a time, and in the end it covers hills. Your start might be five minutes, one phone call, one page. Nobody has to clap. The ground under it is real, and it’s yours.\n\nWhat small step have you already taken?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
+    "motivation-009": {
+      "thought": "You’re allowed to learn as you go this morning.",
+      "reflection": "“Skill to do comes of doing,” wrote Ralph Waldo Emerson in Society and Solitude.\n\nIt’s six short words. In simple words, we learn to do a thing by doing it. The knowing doesn’t all have to come first.\n\nThat can be a relief, if you’re starting something this morning and feel that you should already understand it. You can ask questions. You can look things up twice. You can do it slowly, with your tongue between your teeth. If someone is counting on you, it’s fine to tell them that you’re still learning.\n\nWhat are you finding out as you go?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/69258"
     },
     "motivation-010": {
       "thought": "Today has room for another attempt at something you care about.",
@@ -278,11 +848,65 @@
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/1322"
     },
+    "motivation-012": {
+      "thought": "There’s courage in showing up while you’re still finding your way.",
+      "reflection": "“I’m not afraid of storms, for I’m learning how to sail my ship,” says Amy in Louisa May Alcott’s Little Women.\n\nShe’s in her mother’s house when she says it, newly married, on her way out to find her husband’s bootjack. The weather has been lovely so far, she says, and she doesn’t know how long that will last.\n\nShe doesn’t claim that she can sail yet. She says that she’s learning. You may be somewhere like that, at the start of a job, or a loss, or a new kind of day. You might well be afraid of the storms, too. Turning up while you’re still finding out how is brave enough.\n\nWhat are you in the middle of learning?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/514"
+    },
+    "motivation-014": {
+      "thought": "The effort you made this morning still matters if your plans change.",
+      "reflection": "“Where the old tracks are lost, new country is revealed with its wonders,” wrote Rabindranath Tagore in Gitanjali.\n\nThe poem begins with a voice that thinks the journey is over. The path seems closed, and there’s nothing left to go on with. By the last line, there’s a way forward that couldn’t be seen before.\n\nA changed plan doesn’t always lead somewhere wonderful. Sometimes it’s only a nuisance, or a real disappointment. But what you did this morning still happened. You put care into it. Some of it may be useful elsewhere, and some of it may just be yours to know about.\n\nWhat from this morning are you glad you did?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/7164"
+    },
+    "motivation-016": {
+      "thought": "A change of pace can help you keep going in your own way.",
+      "reflection": "Henry David Thoreau once climbed mountains with no guide and no path. He found “that it takes only more time and patience commonly than to travel the smoothest highway.”\n\nOn one climb he checked his direction against a tree every so often. He says that going through the woods that day actually took less time than following the path would have.\n\nYour own version may be slower than somebody else’s, or have more stops in it. You could push for a bit and then stroll. You could sit down for a while. Changing your pace isn’t the same as giving up, and if you decide to turn back, that’s allowed too.\n\nWhat pace would suit you for the next part?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/4232"
+    },
+    "motivation-017": {
+      "thought": "You can ask for a hand with the part that feels too big.",
+      "reflection": "“When we try to pick out anything by itself, we find it hitched to everything else in the universe,” wrote John Muir in My First Summer in the Sierra.\n\nHe was a young man that summer, helping to move a flock of sheep into the mountains, and writing down what he saw. The more closely he looked at one thing, the more it seemed to be joined to others.\n\nYou may feel very alone with the heavy part, and perhaps you’ve had to manage it alone for a long time. It’s still all right to ask. You could start with one small piece, and with someone whose job it is to help, if there’s nobody else to ask.\n\nWhich piece would be the easiest to share?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/32540"
+    },
+    "motivation-019": {
+      "thought": "The small things you kept doing today deserve some credit.",
+      "reflection": "“To be honest, to be kind—to earn a little and to spend a little less,” begins a list by Robert Louis Stevenson, in A Christmas Sermon.\n\nHe goes on to add making a family happier, and keeping a few friends, and staying friends with yourself. It sounds very ordinary. Then he says that it’s a task for all the strength and gentleness a person has.\n\nSo the small things you kept doing today may have been harder than they looked. Being civil when you were tired. Feeding somebody, or yourself. Not giving up on a dull job. You may have managed only one of them. That one can have some credit.\n\nWhat small thing did you keep going today?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/614"
+    },
+    "motivation-020": {
+      "thought": "You made choices today with what you knew at the time.",
+      "reflection": "“It’s no use going back to yesterday, because I was a different person then,” says Alice in Lewis Carroll’s Alice’s Adventures in Wonderland.\n\nShe has had a strange day. She has been very small and very large, and has swum through a pool of her own tears. When she’s asked to tell her story, she says that she’ll begin with this morning.\n\nYou may be looking back at something you chose today, and seeing it differently now. You know more than you did then. If something needs putting right, that can be done. You can also be fair to the person who had to choose without knowing how it would turn out.\n\nWhat did you know when you made that choice?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/11"
+    },
     "motivation-021": {
       "thought": "You can be proud of what you tried, even while you’re learning.",
       "reflection": "“Next to trying and winning, the best thing is trying and failing,” says Anne in L. M. Montgomery’s Anne of Green Gables.\n\nShe says it at exam time, when nobody can tell her how it will all turn out. In simple words, she has worked out that there are only two good endings, and both of them start with trying. L. M. Montgomery knew the feeling. Several publishers turned Anne down before one said yes.\n\nShe put failing in second place, ahead of never having tried. It takes heart to do something while you’re still clumsy at it, with people watching. You did that. The result may be crooked. The courage in it was perfectly straight.\n\nWhat did you try that took some nerve?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/45"
+    },
+    "motivation-022": {
+      "thought": "There’s strength in knowing when to call it a day.",
+      "reflection": "“Something attempted, something done, / Has earned a night’s repose,” wrote Henry Wadsworth Longfellow in The Village Blacksmith.\n\nEach morning in the poem sees some task begun, and each evening sees it close. Repose means rest. He writes something, and leaves it at that. He doesn’t write everything.\n\nYour day may have ended with a good deal still open. It may have been a day of just getting by, and that was something too. Rest isn’t a prize that has to be won. But if you’ve been waiting for a sign that you’re allowed to stop, this can be it.\n\nWhat was your something today?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/1365"
+    },
+    "motivation-023": {
+      "thought": "You’re allowed to feel good about a step that only you can see.",
+      "reflection": "“The growing good of the world is partly dependent on unhistoric acts,” wrote George Eliot, in the last sentence of Middlemarch.\n\nShe’s saying goodbye to Dorothea, who never became famous. Her effect on the people around her couldn’t be measured, Eliot says, but it was real. An unhistoric act is one that will never be in a history book.\n\nA step that only you can see might be like that. You opened the letter. You got up. You didn’t send the message you’d have been sorry about. Perhaps nobody will ever know. You can still be quietly pleased with it.\n\nWhich step of yours has nobody noticed?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/145"
+    },
+    "motivation-024": {
+      "thought": "Whatever remains on your list, you can make room for yourself tonight.",
+      "reflection": "“Nowhere either with more quiet or more freedom from trouble does a man retire than into his own soul,” wrote Marcus Aurelius in his notes to himself.\n\nPeople look for quiet in the country, by the sea and in the mountains, he says, and he admits that he longs for those places too. Then he reminds himself that he can also step back into his own mind for a while.\n\nYour own mind may not feel very quiet tonight. If so, some help from outside is fine, like music, a bath, or a familiar voice. The list can stay unfinished on the table. Making room for yourself might only take a few minutes.\n\nWhat helps you feel a bit more at home in yourself?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/15877"
     },
     "motivation-025": {
       "thought": "Rest is part of keeping a promise to yourself.",
@@ -290,9 +914,27 @@
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
     },
+    "motivation-026": {
+      "thought": "You can begin before you feel completely ready.",
+      "reflection": "“There is no magic method of beginning,” wrote Arnold Bennett in How to Live on 24 Hours a Day.\n\nHe imagines a reader asking him how to begin, and that’s his answer. There’s no secret that other people have been told. He then warns against starting too much at once. Be content with quite a little, he says.\n\nYou might be waiting to feel ready, and that feeling may be slow to come. If it’s something safe to try, you could begin with a small, unfinished piece of it. If it’s something risky, getting ready properly is a good way to begin as well.\n\nWhat would a very small beginning look like?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/2274"
+    },
+    "motivation-027": {
+      "thought": "A small start counts, even when nobody sees it.",
+      "reflection": "“The stars are not afraid to appear like fireflies,” wrote Rabindranath Tagore in Stray Birds.\n\nA star is enormous. From where we stand it’s a tiny point of light, and it could be mistaken for an insect. In his line, the stars don’t seem to mind how small they look.\n\nWhat you’ve started may look small to other people, or they may not see it at all. That could be a line in a notebook, a first lesson, or a week without something you’re trying to stop. You don’t have to announce it. It has begun, even while you’re the only one who knows.\n\nWhat have you started that you haven’t told anyone about?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/6524"
+    },
     "motivation-028": {
       "thought": "There is still time to try a different approach.",
       "reflection": "“You cannot waste it in advance,” wrote Arnold Bennett, about time. “The next year, the next day, the next hour are lying ready for you, as perfect, as unspoilt, as if you had never wasted or misapplied a single moment in all your career.”\n— How to Live on 24 Hours a Day\n\nWhatever you did with your time before, you can’t have ruined the next hour, because you haven’t touched it yet. It’s like fresh snow in the morning. Other days are covered in footprints, some of them going round in circles. This bit is still white, right up to your door.\n\nSo the hour ahead holds nothing against you. If one way hasn’t worked, you can put it down and pick up another. It isn’t too late to be curious.\n\nWhat could you try from a different side?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/2274"
+    },
+    "motivation-030": {
+      "thought": "A small effort today can make tomorrow easier.",
+      "reflection": "“Beware of undertaking too much at the start. Be content with quite a little,” wrote Arnold Bennett in How to Live on 24 Hours a Day.\n\nHe knew that people begin with great energy and then get tired. So he tells his readers to allow for accidents, and for human nature, “especially your own”. It’s a friendly sort of warning.\n\nA little effort today might be ten minutes, or one phone call, or putting the bag by the door. It may make tomorrow a bit easier. If today has no effort left in it, resting may be the thing that helps tomorrow.\n\nWhat small thing might you thank yourself for tomorrow?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/2274"
     },
@@ -307,14 +949,26 @@
       "reflection": "“To travel hopefully is a better thing than to arrive,” wrote Robert Louis Stevenson in Virginibus Puerisque, and Other Papers.\n\nThe best part of a holiday is often the evening before, with the bag half packed and everything still possible. He knew what he was talking about. He was often ill, and he travelled anyway, once across the French hills with a donkey who wouldn’t do as she was told.\n\nBeing a beginner is all travelling. You sing off-key, burn the bread, paint a horse that looks like a sofa, and you’re happy. Not everything you love has to become something you’re good at. The joy was never waiting at the end.\n\nWhat would you gladly do badly, just for fun?",
       "reviewed": true,
       "sourceUrl": "https://www.gutenberg.org/ebooks/386"
+    },
+    "rich-mindset-001": {
+      "thought": "What would enough look like in an ordinary week?",
+      "reflection": "“My crown is called content; / A crown it is that seldom kings enjoy,” says King Henry in Part Three of Shakespeare’s Henry VI.\n\nHe has lost his throne, and two gamekeepers have come across him in a forest. One of them asks where his crown is. It’s in his heart, he tells them, and not on his head.\n\nEnough isn’t only a feeling, and for many people the sums are simply too tight. No line in a play can change that. But some weeks may hold a moment that didn’t need anything added. A hot meal, a quiet bus, a joke that landed.\n\nWhat would you need in a week, to call it enough?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/100"
+    },
+    "rich-mindset-003": {
+      "thought": "What do you already have that you once hoped for?",
+      "reflection": "“Think not so much of what thou hast not as of what thou hast,” wrote Marcus Aurelius to himself.\n\nHe suggests picking out the best of the things we have, and remembering how much we’d want them if they weren’t there. Then he adds a warning. He cautions against valuing them so much that we’d be distressed without them.\n\nIt’s a gentle exercise for a calm day, and you can skip it on a sad one. If you’d like to try, choose something small. It could be a skill you once found difficult, or a mug you love, or a morning with nobody shouting. There may still be plenty left to hope for.\n\nWhat do you have now that you once wished for?",
+      "reviewed": true,
+      "sourceUrl": "https://www.gutenberg.org/ebooks/15877"
     }
   },
   "removed": [],
+  "contentDigest": "48ba7a8003090f29f27390e5c54e485298d8dfcf438b259c9f7d09c603035780",
   "status": "published",
   "reviews": {
     "editor": "PASS",
     "independent": "PASS"
   },
-  "contentDigest": "48448ff9628202cc018016d584cbc639c7be2df0c4923d1a9abf913525793462",
-  "tag": "5611edf1faaf2acdd1db76fec486657604faaf135294f028a2b18d64482231f5"
+  "tag": "a29c81769b47711b8d16ed1d506eec6b0239c77ecdc6e92fc4e71d2286edbd55"
 }

@@ -1,9 +1,19 @@
 ---
 name: service-android
-description: Maintain Statify Android sign-in, home screen widgets, local visit days, city clocks, online and offline readings, saved bookmarks, thought sharing, corrections, reports, encrypted writing, backup availability and recovery, optional analytics, reminders and device tests.
+description: Maintain Statify Android sign-in, home screen widgets, local visit days, city clocks, online and offline readings, source updates, optional saved reading sync, thought sharing, corrections, reports, encrypted writing, backup availability and recovery, optional analytics, reminders and device tests.
 ---
 
 # Android
+
+## Android 0.11.0 · build 22
+
+[Issue #60](https://github.com/theharithsa/statify-mobile-android/issues/60) · [Reader guide](../../docs/live-android.md#build-22) · [Regression checks](../../docs/testing.md#build-22-checks) · [Rollout](../../docs/release-plan.md#build-22-rollout)
+
+Keep Settings limited to **Check for updates** for public readings. Preserve the visible edition and active drafts. Library 6 carries 160 reviewed explanations in revision 3. `WeeklyReadings` validates additions on a separate revision clock. Keep the older `reportEdition` fallback and urgent withdrawals working. Verify publication and schedule activation separately.
+
+**Sync saved readings** supersedes the earlier device-only rule for public bookmarks solely after agreement 5 and separate confirmation per phone. Preserve the independent Cloud history and writing backup grants. `SavedShelf` imports explicit saves once, including valid offline IDs. `SavedBookmark` limits outbound changes to kind, ID, date, slot, save intent and optional quote-only restriction. Keep text, private writing, note timestamps, user IDs and keys out of the payload and logs. Add no analytics or preference signals for reading selections.
+
+Use `SavedSync` over `pauseHistory` with `savedEnable`, `savedList`, `savedPatch` and `savedDisable`. Recheck the reader, agreement, session and grant before dispatch and on completion. Batch up to 100 changes per request and 4,096 bookmarks per account. Respect newer taps and local-only records. Never promote a restored reference to a server-issued edition. On removal, preserve writing and local timestamps. Revocation must stop uploads locally at once and retry cloud deletion after reconnect. Keep backup enrollment subject to its own separate availability check.
 
 ## Android 0.10.2 · build 21
 

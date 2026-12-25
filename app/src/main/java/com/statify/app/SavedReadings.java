@@ -199,8 +199,9 @@ final class SavedReadings {
         }
         if(total>0){
             a.divider(20);
-            a.label("Stories and wisdom stay on this phone. Your writing is visible only when you open it.",14,a.MUTED,16);
+            a.label("Your writing is visible only when you open it.",14,a.MUTED,16);
         }
+        SavedSettings.status(a);
         if((filter==ALL||filter==THOUGHTS)&&a.live.client.history.enabled())
             a.label("Cloud history includes up to 31 days of saved thoughts.",14,a.MUTED,10);
         if(a.live.listFailed)a.label("Your cloud saves couldn’t load. Reopen Saved when connected.",14,a.MUTED,14);
@@ -275,6 +276,10 @@ final class SavedReadings {
             "Choose Write and then Keep it. Only the words you keep will appear here on this phone.",
             "Save a thought or keep your writing to find it here.","Good things you save will stay on this phone.",
             "Tap Save on an evening reading to keep it on this phone."};
+        if(a.live.client.saved.enabled()){
+            hints[GOOD]="Save a story to find it here on your synced devices.";
+            hints[WISDOM]="Tap Save on an evening reading to find it on your synced devices.";
+        }
         a.center(titles[filter],25,a.INK,14);
         a.center(hints[filter],16,a.MUTED,12);
         a.space();

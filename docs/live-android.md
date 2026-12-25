@@ -1,10 +1,26 @@
 # Statify on Android
 
+## Build 22
+
+Tap the line on **Today** to read its explanation. Choose **Settings → Check for updates** to refresh the text and book sources. You’ll still see the same thought until 6 am or 6 pm in your city. Corrections can change the explanation, and a withdrawn reading can disappear. Statify waits until you finish reading or writing before applying updates. The last checked copy works offline.
+
+### Sync saved readings
+
+1. Sign in and open **Settings → Privacy & history → Sync saved readings**. You can also reach this choice at the bottom of **Profile → Saved**.
+2. Review what the account will store and choose **Turn on**. Sync starts off on each phone. Agreeing to the policy, enabling Cloud history or choosing writing backup leaves this setting off.
+3. On another phone, sign in with the same account and turn on the same setting. The app combines existing bookmarks and restores the ones available for that account. Open **Profile → Saved** to check for changes. Tap a saved thought for its latest matching explanation. Some sensitive editions show the thought alone.
+
+You can sync up to 4,096 thought, story and wisdom bookmarks. The account stores public reading IDs, dates, the edition for a thought and any restriction to displaying only the quote. These details can reveal personal interests or beliefs. Older cards without dates remain under **Earlier saves**. Private writing, drafts and the time you kept a note stay out of bookmark sync. [Writing and backup](#writing-and-backup) has separate controls. New backup setup still needs a successful signed-in recovery test.
+
+Saving or removing a reading works offline. Statify retries pending changes when you return or open Saved. You can also choose **Retry syncing readings**. Items that can’t be verified or exceed the limit can stay on this phone. Removing a bookmark keeps any writing attached to the thought.
+
+To delete the synced reading list for the account, turn off **Sync saved readings** and confirm **Delete**. This phone stops sending changes immediately. If offline, reconnect to finish deletion. Other phones stop syncing when they next contact the service. Local copies, Cloud history and encrypted writing backup remain separate. **Delete device saves** clears this phone’s copies. Synced readings can reappear on the next refresh. Signing out clears device data, including changes that haven’t reached the account.
+
 ## Build 21
 
 **Today** keeps one thought per edition. At 6 am and 6 pm in your chosen city the next edition begins. A book explanation can change while the first line stays the same. Tap the line or **Stay with this thought** to open it.
 
-In **Settings → Reading library**, choose **Check for updates** to refresh or open any entry under **From books**. These readings work offline and leave Today unchanged. Updates wait for you to finish reading or writing. A missing connection leaves the last checked copy available.
+Build 21 included a separate reading list. [Build 22](#build-22) replaces that screen with a single refresh action in Settings.
 
 In **Profile → Saved**, tap a thought marked **Read reflection** in the timeline or calendar. An older bookmark follows the current reviewed explanation for that exact thought. **Read the source** opens the book when linked. A sensitive edition or a withdrawn explanation can still show the line alone. **Read writing** opens your own words separately.
 
@@ -318,7 +334,7 @@ On an enrolled installation verify the natural 6 am and 6 pm changes using city 
 
 ## Policy and measurement review
 
-Check [Policy notes](https://statify.today/docs/privacy.html) against the candidate. Build 19 uses version 4. Builds 14–18 use agreement version 3. Build 13 used version 2. Builds 16 and 17 add no analytics events for the Saved views, filters, dates, reopening saved readings or changing bookmarks. Review the Google thumbnail request separately in build 17. Keep its address, image, location fixes, writing and local save times out of logs and analytics. Keep reading IDs and traditions out of usage events. The agreement precedes Google sign-in on upgrade and fresh install. Persist the meaning version and acceptance timestamp on this device. A copy edit alone does not renew the agreement. An unconfirmed exit never deletes a reader. A mismatch after a session expires leaves private writing locked. The original account can return or the reader can request deletion verification through the policy contact.
+Check [Policy notes](https://statify.today/docs/privacy.html) against the candidate. Build 22 uses agreement 5 and asks separately for saved reading sync. Builds 19–21 use version 4. Builds 14–18 use agreement version 3. Build 13 used version 2. Builds 16 and 17 add no analytics events for the Saved views, filters, dates, reopening saved readings or changing bookmarks. Review the Google thumbnail request separately in build 17. Keep its address, image, location fixes, writing and local save times out of logs and analytics. Keep reading IDs and traditions out of usage events. The agreement precedes Google sign-in on upgrade and fresh install. Persist the meaning version and acceptance timestamp on this device. A copy edit alone does not renew the agreement. An unconfirmed exit never deletes a reader. A mismatch after a session expires leaves private writing locked. The original account can return or the reader can request deletion verification through the policy contact.
 
 The startup provider for Firebase is removed. Application startup checks local agreement before restoring a session. The policy link opens the public site on demand. The messaging handlers check agreement before invoking reader operations. Existing server notifications may still be displayed by Android on upgraded devices.
 

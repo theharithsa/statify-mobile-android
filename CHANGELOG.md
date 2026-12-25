@@ -1,5 +1,14 @@
 # Changelog
 
+## Android 0.11.0 · build 22 · 26 December 2026
+
+[Issue #60](https://github.com/theharithsa/statify-mobile-android/issues/60) · [Reading and sync guide](docs/live-android.md#build-22) · [Release checks](docs/release-plan.md#build-22-rollout)
+
+- Keep Today focused on one morning or evening thought. Use **Settings → Check for updates** to refresh the readings. The full library list is gone.
+- Include 160 sourced explanations in library 6, reflection revision 3. A saved thought opens its matching explanation when available.
+- Add **Sync saved readings** for earlier and future thought, story and wisdom bookmarks. Each phone asks separately under agreement 5. Removing a bookmark keeps private writing. Encrypted writing backup remains a separate, gated feature.
+- Accept reviewed additions from a separately versioned feed. Weekly publication depends on the backend release and its checks.
+
 ## Android 0.10.2 · build 21 · 26 December 2026
 
 [Issue #58](https://github.com/theharithsa/statify-mobile-android/issues/58) · Late library downloads now reach the active reader. The reviewed book explanations are available offline. Saved thoughts open their matching story after the original edition expires. A new edition avoids repeating the last local thought when another eligible line is available. City detection checks for a fresh network-assisted position and offers nearby alternatives when the result is uncertain.
