@@ -1,3 +1,11 @@
+# Android 0.6.1 · build 13 · 25 December 2026
+
+[Issue #42](https://github.com/theharithsa/statify-mobile-android/issues/42) continues the [build 12 reader](https://github.com/theharithsa/statify-mobile-android/pull/41). The [rollout record](../../docs/release-plan.md#build-13-rollout) separates local checks, service verification, signed upgrades and each Play track. Append the verified candidate identity and live outcomes to the issue when available. This note records scope only.
+
+- **Change 8.** The membership month comes from Firebase Auth. Visits counts distinct city-local days from 6 am on the phone. With analytics and cloud history off, verify a missed day, signing out and the next account.
+- **Change 9.** Check [library updates and reporting](../../docs/live-android.md#online-readings-and-reports) against the current service. Leave multiline notes intact when a reading is withdrawn. Verify the independent hold list, offline startup, 30-day marker deletion and editorial alerts. A configured phone can see December 25–31 previews again on January 1–7.
+- **Boundaries.** Policy version 2 and its date must agree with the public guide. Test the [isolated reader suite](../../docs/testing.md#build-13-reader-checks) before using a signed installation. A local adapter cannot establish receipt in a live environment. Keep release, monitor and store evidence separate.
+
 # Android testing candidate · 25 December 2026
 
 [Issue #40](https://github.com/theharithsa/statify-mobile-android/issues/40) integrates the four reader changes into 0.6.0 (12). The predecessor is 0.5.0 (11). The release edit changes version metadata and documentation. The component checks below predate the version bump. Repeat the Android checks for this integrated head, verify the signed artifact and put track evidence in #40. Check the selected city’s dates before treating a missing card as a defect. Keep background collection disabled.

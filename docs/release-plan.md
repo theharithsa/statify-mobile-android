@@ -1,20 +1,24 @@
 # Release impact and verification plan
 
-Status: pending decisions and implementation. This is not deployment authorization.
+## Build 13 rollout
 
-Record the maintainer model and [delivery path](../.agents/skills/app-launchpad/references/github-release.md#choose-the-delivery-path).
-When the owner chooses a weekly cadence, record the window and time zone,
-version policy, milestone, candidate revision and urgent-patch path.
-See [weekly release cadence](../.agents/skills/app-launchpad/references/github-release.md#weekly-production-releases-with-frequent-staging).
+[Android issue #42](https://github.com/theharithsa/statify-mobile-android/issues/42) tracks 0.6.1 (13) from the build 12 reader. This plan describes the candidate. Add observed service revisions, store states and device evidence to that issue as each check finishes.
 
-| Release record | Evidence to fill in |
+| Stage | Verification to record |
 | --- | --- |
-| Change and owner | Issue, outcome, PR and authorization |
-| Candidate | Version, checked head, merge and artifact identity |
-| Deployment | Environment, workflow run, attempt and observed outcome |
-| Impact | UI, contracts, data migrations and config bindings |
-| Operator readiness | Telemetry, recovery target and rollback constraints |
-| Checks | Predeploy gate, postdeploy verification and docs review |
+| Shared content | Compare the Android assets, the corresponding backend seeds and version 1 of [the public library](https://statify.today/library.json). Verify increasing revisions, a working ETag and corrections against the [website change](https://github.com/theharithsa/statify/pull/47). |
+| Service compatibility | Verify Firebase Auth, App Check, existing callables, both report formats and the independent withdrawal lookup. Check the live policy version, date and account deletion link. Test the earlier Android clients before promotion. |
+| Android candidate | Record the PR and checked revision, CI jobs, signed bundle digest, package, build code, mapping and certificate. Run the [reader tests](testing.md#build-13-reader-checks). Check 18+ test access, privacy disclosures and report handling. |
+| Internal test | Verify the Play-signed update in place. Check a synthetic note, city, reminders, local visits, online correction, offline restart and the separate analytics choice. Record the observed installation separately from submission and review. |
+| Closed test | Promote the same verified bundle to the existing group. Confirm availability and the opt-in route from a group member’s account. Record the actual track state, date and evidence in the issue. |
+
+The optional app usage signal, local visit count, deliberate safety reports and service monitoring have separate purposes. Verify each separately using synthetic data. Keep account identifiers, private content, tokens and device logs out of public records.
+
+### Recovery
+
+For an editorial error, withdraw the affected ID and verify the next connected refresh. Publish the reviewed correction with a higher version. Keep IDs and inactive records intact. An independent hold must also be resolved. A rollback to an older catalog version will be rejected by updated devices. Never erase a reader’s app data as a recovery step.
+
+For an app regression, stop promotion and issue a compatible build with a higher code. Preserve multiline writing, bookmarks, the consent boundary and the previous callable contracts. Recheck both fresh installation and upgrade from a supported build. Restore the affected service or website separately and repeat its live checks.
 
 ## Production documentation review
 

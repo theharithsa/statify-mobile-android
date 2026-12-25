@@ -68,6 +68,7 @@ class LiveClient {
         history = new PauseHistory(prefs);
     }
 
+    boolean networkLibrary(){return configured();}
     boolean configured() {
         return BuildConfig.FIREBASE_CONFIGURED && !app.getString(R.string.default_web_client_id).isEmpty();
     }
@@ -83,7 +84,7 @@ class LiveClient {
 
     boolean active() { return !uid().isEmpty() && uid().equals(prefs.getString("uid", "")); }
     // No Firebase callable, location, profile, authorization or reader identifier.
-    java.time.LocalDate cardDate(java.time.LocalDate date) { return date; }
+    java.time.LocalDate cardDate(java.time.LocalDate date) { return DailyCard.preview(date); }
 
     Task<GoodThing> goodThing(java.time.LocalDate date) {
         com.google.android.gms.tasks.TaskCompletionSource<GoodThing> answer =
@@ -99,6 +100,10 @@ class LiveClient {
     boolean learning() { return active() && prefs.getBoolean("learning", false); }
     boolean sync() { return active() && prefs.getBoolean("sync", false); }
     String thoughtStyle() { return sync() ? prefs.getString("style", "") : ""; }
+    long createdAt(){
+        FirebaseUser user=auth==null?null:auth.getCurrentUser();
+        return user==null||user.getMetadata()==null?0:user.getMetadata().getCreationTimestamp();
+    }
     String name() {
         FirebaseUser user = auth == null ? null : auth.getCurrentUser();
         return user == null || user.getDisplayName() == null ? "Your account" : user.getDisplayName();
@@ -291,9 +296,12 @@ class LiveClient {
         return call(StatifyEndpoint.PAUSE_PRESENCE,body);
     }
 
-    Task<Map<String,Object>> reportEdition(String editionId, String reason) {
+    Task<Map<String,Object>> reportEdition(String kind,String itemId,int version,String reason) {
         Map<String,Object> report = new HashMap<>();
-        report.put("editionId", editionId);
+        report.put("kind",kind);
+        report.put("itemId",itemId);
+        report.put("contentVersion",version);
+        report.put("appVersion",BuildConfig.VERSION_NAME);
         report.put("reason", reason);
         return submit(() -> call(StatifyEndpoint.REPORT_EDITION, report));
     }

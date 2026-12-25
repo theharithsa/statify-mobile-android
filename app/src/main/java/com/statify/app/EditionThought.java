@@ -33,10 +33,12 @@ final class EditionThought {
         if (!(data.get("sensitive") instanceof Boolean)) throw new JSONException("Missing sensitivity");
         sensitive = data.getBoolean("sensitive");
         if (expiresMs <= System.currentTimeMillis()) throw new JSONException("Expired thought");
-        thought = text(data, "thought", 320);
+        String original = text(data, "thought", 320);
         String key = data.optString("thoughtId", "");
         if (!validId(key)) throw new JSONException("Invalid thought");
         thoughtId = key;
+        thought=OnlineLibrary.resolve(key,original);
+        if(thought==null)throw new JSONException("Withdrawn");
     }
 
     static boolean validId(String key) {

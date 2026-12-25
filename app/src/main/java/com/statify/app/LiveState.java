@@ -29,7 +29,12 @@ public final class LiveState extends ViewModel {
     private int presenceRequest;
     boolean joining, joined, joinFailed;
     Integer count;
-    EditionThought reportTarget;
+    String reportTarget,reportKind,reportTitle;
+    int reportVersion;
+    long backgroundAt=-1;
+    void libraryChanged(){
+        if(!busy){clear();goods.reset();}
+    }
     PauseBook.Item writing;
     String draft, pausedDate;
     final Map<String,String> syncedSaves = new HashMap<>();
@@ -479,21 +484,22 @@ public final class LiveState extends ViewModel {
     }
 
     void chooseReport(EditionThought target) {
-        reportTarget = target;
-        reportReason = "";
-        reported = false;
+        chooseReport("thought",target==null?null:target.thoughtId,target==null?null:target.thought);
+    }
+
+    void chooseReport(String kind,String id,String title) {
+        reportKind=kind; reportTarget=id; reportTitle=title;
+        reportVersion=OnlineLibrary.version();
+        reportReason="";reported=false;
     }
 
     void report() {
         if (busy || reported || reportTarget == null || reportReason.isEmpty()) return;
-        if (reportTarget.expiresMs <= System.currentTimeMillis()) {
-            chooseReport(null);
-            changed();
-            return;
-        }
+        String key=reportKind+":"+reportTarget;
         begin();
-        client.reportEdition(reportTarget.id, reportReason).addOnCompleteListener(task -> {
+        client.reportEdition(reportKind,reportTarget,reportVersion,reportReason).addOnCompleteListener(task -> {
             if (task.isSuccessful() && Boolean.TRUE.equals(task.getResult().get("accepted"))) {
+                if(Boolean.TRUE.equals(task.getResult().get("hidden")))OnlineLibrary.hold(client.app,key);
                 reported = true;
             } else if (task.getException() instanceof FirebaseFunctionsException &&
                     ((FirebaseFunctionsException)task.getException()).getCode() == FirebaseFunctionsException.Code.NOT_FOUND) {

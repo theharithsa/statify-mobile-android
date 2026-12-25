@@ -1,0 +1,275 @@
+package com.statify.app;
+
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.SharedPreferences;
+import androidx.test.core.app.ApplicationProvider;
+import com.google.android.gms.tasks.Tasks;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.concurrent.TimeUnit;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+/** Exercise the real Android parser, cache, cards and offline transport without opening a connection. */
+public final class OnlineLibraryTest {
+    private static final String ID = "life-004";
+    private static final String CORRECTED = "A corrected test reading.";
+    private static final LocalDate JAN = LocalDate.of(2027, 1, 1);
+    private Context app;
+    private OfflineClient client;
+    private SharedPreferences disk;
+    private String seed;
+
+    @Before public void setUp() throws Exception {
+        Context target = ApplicationProvider.getApplicationContext();
+        client = (OfflineClient) LiveClient.get(target);
+        client.simulatedCredential = null;
+        client.failReport = false;
+        client.report = null;
+        client.clearReader();
+        disk = target.getSharedPreferences("test-public-editions", Context.MODE_PRIVATE);
+        assertTrue(disk.edit().clear().commit());
+        app = new ContextWrapper(target) {
+            @Override public SharedPreferences getSharedPreferences(String name, int mode) {
+                return "editorial-public-v1".equals(name) ? disk : super.getSharedPreferences(name, mode);
+            }
+        };
+        OnlineLibrary.resetForTest();
+        JSONArray books = new JSONArray(asset("wisdom"));
+        for (int i = 0; i < books.length(); i++) {
+            JSONObject book = books.getJSONObject(i);
+            book.put("id", "wisdom-" + book.getString("art"));
+        }
+        seed = new JSONObject().put("version", 1)
+                .put("thoughts", new JSONObject(asset("thoughts")))
+                .put("reflections", new JSONObject(asset("reflections")))
+                .put("wisdom", books).put("mornings", new JSONArray(asset("mornings")))
+                .put("hidden", new JSONArray()).toString();
+    }
+
+    @After public void clean() {
+        OnlineLibrary.resetForTest();
+        if (disk != null) disk.edit().clear().commit();
+        if (client != null) {
+            client.report = null;
+            client.clearReader();
+        }
+    }
+
+    private String asset(String name) throws Exception {
+        StringBuilder text = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                app.getAssets().open(name + ".json"), StandardCharsets.UTF_8))) {
+            for (String line; (line = reader.readLine()) != null;) text.append(line);
+        }
+        return text.toString();
+    }
+
+    private JSONObject correction() throws JSONException {
+        JSONObject next = new JSONObject(seed).put("version", 2);
+        JSONArray rows = next.getJSONObject("thoughts").getJSONArray("thoughts");
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject row = rows.getJSONObject(i);
+            if (ID.equals(row.getString("id"))) row.put("text", CORRECTED);
+        }
+        next.getJSONObject("reflections").getJSONObject(ID).put("thought", CORRECTED);
+        next.getJSONArray("mornings").getJSONObject(0).put("title", "Corrected headline");
+        return next;
+    }
+
+    private void reject(String raw, OnlineLibrary previous) {
+        try {
+            new OnlineLibrary(raw, previous);
+            fail("Accepted invalid or stale reading data");
+        } catch (JSONException expected) {
+            // A rejected candidate must leave the previous copy intact.
+        }
+        assertSame(previous.data, OnlineLibrary.data());
+    }
+
+    @Test public void countsDistinctCityDaysAcrossSixAmAndGapsWithoutAnalytics() {
+        SharedPreferences p = client.prefs;
+        p.edit().putBoolean("usage.opt-in.v1", false).putBoolean("remember", false).commit();
+        ZonedDateTime morning = JAN.atTime(6, 0).atZone(ZoneId.of("Asia/Kolkata"));
+        assertEquals(JAN.minusDays(1), Visits.date(Edition.windowAt(morning.minusSeconds(1))));
+        assertEquals(JAN, Visits.date(Edition.windowAt(morning)));
+        for (ZonedDateTime visit : Arrays.asList(morning, morning, morning.plusHours(12),
+                morning.plusDays(1).minusSeconds(1))) Visits.record(p, Edition.windowAt(visit));
+        assertEquals(1, Visits.count(p));
+        Visits.record(p, Edition.windowAt(morning.plusDays(4)));
+        Visits.record(p, Edition.windowAt(morning));
+        assertEquals(2, Visits.count(p));
+        assertFalse(p.contains("usage.jan-2027"));
+        client.signOutLocally();
+        assertEquals(0, Visits.count(p));
+    }
+
+    @Test public void previewAndScheduledWeekUseTheSameSevenCards() throws Exception {
+        OnlineLibrary first = new OnlineLibrary(seed, null);
+        OnlineLibrary.use(first, Collections.emptySet());
+        DailyCard cards = DailyCard.library(app);
+        assertNull(cards.morning(DailyCard.preview(JAN.minusDays(8))));
+        assertNull(cards.morning(DailyCard.preview(JAN.plusDays(7))));
+        for (int i = 0; i < 7; i++) {
+            LocalDate day = JAN.plusDays(i);
+            assertEquals(day, DailyCard.preview(day.minusDays(7)));
+            assertEquals(day, DailyCard.preview(day));
+            assertEquals(day.toString(), cards.morning(day).day);
+            assertNotNull(cards.evening(day));
+        }
+        assertEquals(11, first.data.getJSONArray("wisdom").length());
+        assertEquals(1, new OnlineLibrary(seed, first).version);
+    }
+
+    @Test public void correctsCachedEditionsThenWithdrawsAllReadingTypes() throws Exception {
+        OnlineLibrary first = new OnlineLibrary(seed, null);
+        OnlineLibrary.use(first, Collections.emptySet());
+        String original = ThoughtLibrary.text(app, ID);
+        assertNotNull(Reflection.find(app, original));
+        String book = DailyCard.library(app).evening(JAN).id;
+        String news = DailyCard.library(app).morning(JAN).id;
+        long window = EditionBook.window(JAN, 3);
+        SharedPreferences.Editor edit = client.prefs.edit();
+        new City("bengaluru", "Bengaluru", "IN", "Asia/Kolkata").write(edit);
+        edit.commit();
+        JSONObject cached = new JSONObject().put("slot", 3).put("localDate", JAN.toString())
+                .put("editionId", Edition.id(window)).put("city", "Bengaluru").put("country", "IN")
+                .put("zone", "Asia/Kolkata").put("expiresMs", System.currentTimeMillis() + 120000)
+                .put("sensitive", false).put("thoughtId", ID).put("thought", original);
+        new EditionThought(cached, window).cache(client.prefs);
+        JSONObject update = correction();
+        OnlineLibrary fixed = new OnlineLibrary(update.toString(), first);
+        OnlineLibrary.use(fixed, Collections.emptySet());
+        assertEquals(CORRECTED, EditionThought.cached(client.prefs, window).thought);
+        assertEquals(CORRECTED, ThoughtLibrary.savedText(app, ID));
+        assertEquals(ID, OnlineLibrary.idFor(CORRECTED));
+        assertNull(Reflection.find(app, original));
+        assertEquals(ID, Reflection.find(app, CORRECTED)[0]);
+        assertEquals("Corrected headline", DailyCard.library(app).morning(JAN).title);
+        update.put("version", 3).getJSONArray("hidden").put("reflection:" + ID)
+                .put("news:" + news).put("wisdom:" + book);
+        OnlineLibrary withdrawn = new OnlineLibrary(update.toString(), fixed);
+        OnlineLibrary.use(withdrawn, Collections.emptySet());
+        assertNull(Reflection.find(app, CORRECTED));
+        assertEquals(CORRECTED, ThoughtLibrary.text(app, ID));
+        assertNull(DailyCard.library(app).morning(JAN));
+        assertNull(DailyCard.library(app).restore("bundled:" + news));
+        DailyCard.Wisdom replacement = DailyCard.library(app).evening(JAN);
+        assertTrue(replacement == null || !book.equals(replacement.id));
+        OnlineLibrary.use(withdrawn, Collections.singleton("thought:" + ID));
+        assertNull(ThoughtLibrary.text(app, ID));
+        assertNull(ThoughtLibrary.savedText(app, ID));
+        assertNull(EditionThought.cached(client.prefs, window));
+        assertFalse(client.prefs.contains(EditionThought.CACHE + window));
+    }
+
+    @Test public void malformedStaleOrIncompleteCandidatesLeaveTheLastGoodCopy() throws Exception {
+        OnlineLibrary first = new OnlineLibrary(seed, null);
+        OnlineLibrary good = new OnlineLibrary(correction().toString(), first);
+        OnlineLibrary.use(good, Collections.emptySet());
+        reject(seed, good);
+        reject(new JSONObject(seed).put("version", 2).toString(), good);
+        reject(seed + "{}", good);
+        reject("{", good);
+        reject(new String(new char[OnlineLibrary.MAX_BYTES + 1]), good);
+        JSONObject bad = correction().put("version", 3);
+        bad.getJSONArray("hidden").put("news:nonexistent");
+        reject(bad.toString(), good);
+        bad = correction().put("version", 3);
+        bad.getJSONArray("wisdom").remove(1);
+        reject(bad.toString(), good);
+        bad = correction().put("version", 3);
+        bad.getJSONArray("mornings").getJSONObject(0).put("url", "http://example.org/");
+        reject(bad.toString(), good);
+        bad = correction().put("version", 3);
+        bad.getJSONObject("thoughts").put("showUnreviewed", true);
+        reject(bad.toString(), good);
+        bad = correction().put("version", 3);
+        bad.getJSONObject("reflections").getJSONObject(ID).put("thought", "Different thought");
+        reject(bad.toString(), good);
+        bad = correction().put("version", 3);
+        bad.getJSONObject("reflections").getJSONObject(ID).put("reflection", "Only one paragraph?");
+        reject(bad.toString(), good);
+        assertEquals(CORRECTED, OnlineLibrary.resolve(ID, "old"));
+    }
+
+    @Test public void offlineRestartKeepsCorrectionsAndIndependentHolds() throws Exception {
+        String corrected = correction().toString();
+        disk.edit().putString("copy", corrected).putString("etag", "v2").commit();
+        OnlineLibrary.restore(app);
+        assertEquals(2, OnlineLibrary.version());
+        assertFalse(OnlineLibrary.apply(app));
+        OnlineLibrary.hold(app, "thought:" + ID);
+        assertEquals(CORRECTED, ThoughtLibrary.text(app, ID));
+        assertTrue(OnlineLibrary.apply(app));
+        assertFalse(OnlineLibrary.apply(app));
+        assertTrue(OnlineLibrary.hidden("reflection", ID));
+        assertNull(OnlineLibrary.resolve(ID, "old"));
+        OnlineLibrary.resetForTest();
+        OnlineLibrary.restore(app);
+        assertEquals(2, OnlineLibrary.version());
+        assertNull(ThoughtLibrary.text(app, ID));
+        assertEquals("Corrected headline", DailyCard.library(app).morning(JAN).title);
+        disk.edit().remove("holds").commit();
+        assertTrue(OnlineLibrary.apply(app));
+        assertEquals(CORRECTED, ThoughtLibrary.text(app, ID));
+        OnlineLibrary.resetForTest();
+        disk.edit().putString("copy", "{").commit();
+        OnlineLibrary.restore(app);
+        assertNull(OnlineLibrary.data());
+        assertEquals(new OnlineLibrary(seed, null).texts.get(ID), ThoughtLibrary.text(app, ID));
+        assertNotNull(DailyCard.library(app).morning(JAN));
+    }
+
+    @Test public void correctingLocalBookmarksDoesNotMoveWritingOrAuthorizeCloudHistory() throws Exception {
+        String old=new OnlineLibrary(seed,null).texts.get(ID);
+        String edition="2027-01-01-3";
+        PauseBook book=new PauseBook(client.prefs);
+        PauseBook.Item initial=book.item(edition,"",old).bookmark(true).write("offline test");
+        book.store(initial);
+        JSONObject library=new JSONObject(seed);
+        JSONArray rows=library.getJSONObject("thoughts").getJSONArray("thoughts");
+        for(int i=0;i<rows.length();i++)if(ID.equals(rows.getJSONObject(i).getString("id")))
+            rows.getJSONObject(i).put("text",CORRECTED);
+        library.getJSONObject("reflections").getJSONObject(ID).put("thought",CORRECTED);
+        OnlineLibrary next=new OnlineLibrary(library.toString(),null);
+        OnlineLibrary.use(next,Collections.emptySet());
+        PauseBook.Item item=book.offline(edition,ID,CORRECTED,app);
+        assertEquals(initial.key(),item.key());assertEquals(CORRECTED,item.title(app));
+        assertFalse(item.issued());assertTrue(item.saved);assertEquals("offline test",item.line);
+        book.store(item.write("kept"));
+        OnlineLibrary.use(next,Collections.singleton("thought:"+ID));
+        assertNull(book.items().get(0).title(app));
+        assertEquals("kept",book.items().get(0).line);assertEquals(1,book.items().size());
+    }
+
+    @Test public void reportingDoesNotDependOnAnalyticsOrIncludePrivateFields() throws Exception {
+        client.prefs.edit().putString("uid", "synthetic-reader").putBoolean("usage.opt-in.v1", false).commit();
+        for (String kind : Arrays.asList("thought", "reflection", "news", "wisdom")) {
+            String id = kind.equals("news") ? "jan27-roman" : kind.equals("wisdom")
+                    ? "wisdom-river" : ID;
+            Tasks.await(client.reportEdition(kind, id, 2, "incorrect"), 4, TimeUnit.SECONDS);
+            assertEquals(new HashSet<>(Arrays.asList("kind", "itemId", "contentVersion", "reason", "appVersion")),
+                    client.report.keySet());
+            assertEquals(kind, client.report.get("kind"));
+            assertEquals(id, client.report.get("itemId"));
+            assertEquals(2, client.report.get("contentVersion"));
+            assertEquals("incorrect", client.report.get("reason"));
+            assertEquals(BuildConfig.VERSION_NAME, client.report.get("appVersion"));
+        }
+        assertFalse(client.prefs.contains("usage.jan-2027"));
+    }
+}

@@ -13,11 +13,12 @@ final class DailyCard {
     private static final String[] GROUPS={"Hindu","Muslim","Christian","Zoroastrian","Jain",
             "Buddhist","Jewish","Sikh","Greek philosophy"};
     private static DailyCard loaded;
+    static synchronized void reset(){loaded=null;}
     private final Map<LocalDate,GoodThing> mornings=new HashMap<>();
     private final Map<String,List<Wisdom>> readings=new HashMap<>();
 
     static final class Wisdom {
-        final String name,art,tradition,line,reference,translator,url,explanation;
+        final String id,name,art,tradition,line,reference,translator,url,explanation;
         String origin(){
             if(name.equals("Greek"))return "Greek philosophers";
             if(Arrays.asList("Jain","Buddhist","Sikh","Jewish").contains(name))return name+" tradition";
@@ -25,6 +26,7 @@ final class DailyCard {
         }
         Wisdom(JSONObject o) throws JSONException {
             name=o.getString("name");art=o.getString("art");tradition=o.getString("tradition");
+            id=o.optString("id","wisdom-"+art);
             line=o.getString("line");reference=o.getString("reference");
             translator=o.getString("translator")+" · "+o.getInt("year");
             url=o.getString("sourceUrl");explanation=o.getString("explanation");
@@ -39,6 +41,7 @@ final class DailyCard {
     }
 
     private static JSONArray read(Context app,String name) throws IOException,JSONException {
+        if(OnlineLibrary.data()!=null)return OnlineLibrary.data().getJSONArray(name);
         try(BufferedReader in=new BufferedReader(new InputStreamReader(
                 app.getAssets().open(name+".json"),StandardCharsets.UTF_8))){
             StringBuilder data=new StringBuilder();
@@ -51,6 +54,7 @@ final class DailyCard {
             JSONArray stories=read(app,"mornings");
             for(int i=0;i<stories.length();i++){
                 GoodThing story=GoodThing.bundled(stories.getJSONObject(i));
+                if(OnlineLibrary.hidden("news",story.id))continue;
                 if(mornings.put(LocalDate.parse(story.day),story)!=null)throw new JSONException("Duplicate day");
             }
         }catch(IOException|JSONException|RuntimeException bad){mornings.clear();}
@@ -58,11 +62,15 @@ final class DailyCard {
             JSONArray books=read(app,"wisdom");
             for(int i=0;i<books.length();i++){
                 Wisdom book=new Wisdom(books.getJSONObject(i));
+                if(OnlineLibrary.hidden("wisdom",book.id))continue;
                 readings.computeIfAbsent(book.tradition,k->new ArrayList<>()).add(book);
             }
         }catch(IOException|JSONException|RuntimeException bad){readings.clear();}
     }
     GoodThing morning(LocalDate date){return mornings.get(date);}
+    static LocalDate preview(LocalDate date){
+        return date.isBefore(FIRST)&&!date.isBefore(FIRST.minusDays(7))?date.plusDays(7):date;
+    }
     boolean testWeek(LocalDate date){return !date.isBefore(FIRST)&&date.isBefore(FIRST.plusDays(7));}
     GoodThing restore(String copy){
         for(GoodThing item:mornings.values())if(copy.equals("bundled:"+item.id))return item;

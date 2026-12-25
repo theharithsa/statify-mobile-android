@@ -65,11 +65,13 @@ public final class EditionMessagingService extends FirebaseMessagingService {
                 != PackageManager.PERMISSION_GRANTED) return;
         LiveClient client = LiveClient.get(this);
         String reader = client.uid();
+        OnlineLibrary.fetch(getApplicationContext());
+        // Background automatic notifications are generic too. A stale line must not leak on the lock screen.
         synchronized (client) {
             if (!client.notifications() || !reader.equals(client.uid())) return;
             String line = firstAlert(client,editionId,message.getData().get("thoughtId"));
             if (line == null) return;
-            show(editionId,line);
+            show(editionId,"Your edition is ready.");
         }
     }
 

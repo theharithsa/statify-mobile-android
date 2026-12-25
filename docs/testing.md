@@ -1,16 +1,37 @@
 # Foundation checks
 
+## Build 13 reader checks
+
+[Android 0.6.1 (13)](https://github.com/theharithsa/statify-mobile-android/issues/42) combines the earlier reader with local days (Change 8) and online readings and reporting (Change 9). The earlier review results below describe predecessor components. Record fresh results for this candidate separately.
+
+Use the [Android prerequisites](../README.md#run-locally) and only one disposable emulator running the unconfigured build. The offline runner clears its synthetic profile. It must never run on a tester’s installation.
+
+```sh
+./gradlew :app:testDebugUnitTest :app:assembleDebugAndroidTest
+./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.statify.app.OnlineLibraryTest
+```
+
+[OnlineLibraryTest](../app/src/androidTest/java/com/statify/app/OnlineLibraryTest.java) builds the first public library from the actual app assets. It uses a test preference store, a local transport and no real account. Then run the full [device suite](#daily-card-checks).
+
+1. With analytics and Remember editions off, count repeated visits at 6 am and 6 pm once. Check 5:59 am, the next 6 am, a gap and signing out. Separately verify the membership month from a signed account, missing metadata and a city change.
+2. Verify that 25–31 December 2026 maps to 1–7 January 2027. Check the same seven mornings and the evening turns. Check an absent story outside those dates. Turn off Daily card during a request. The separate news download must stop while public corrections can still refresh.
+3. Correct a thought and its matching reflection in a higher fixture version. Check Today, saved items, earlier editions and the morning title. Hold each type separately. A thought hold must also hide its reflection. A reflection hold must leave the thought visible. Keep private writing accessible after withdrawal without showing the old line.
+4. Reject malformed, oversized, stale, incomplete and conflicting same-version copies. Verify the last good copy and independent holds after a simulated restart. A damaged disk copy must fall back to the APK. On a configured device, additionally check HTTPS revalidation, a slow response, offline startup, the 15-minute foreground threshold and an eligible reminder. Never alter production readings for a fixture test.
+5. With analytics off, send synthetic reports to the offline adapter for all four types. Match the [five fields](live-android.md#online-readings-and-reports). On Firebase emulators, verify retries, 30-day deduplication, an unrelated account, deletion, a source mismatch and a second independent report on a matching verse. Check the editorial alert destination separately without triggering a real incident.
+
+For a signed upgrade use [the Play checklist](live-android.md#verify-a-play-installation). Verify version 2 of the policy, both analytics choices, opt-out, quiet lock-screen text and device-only notes. Record the revision, test type and outcome in the release issue. Do not publish reader data or private logs.
+
 ## Agree before sign-in and choose analytics separately · review candidate
 
 A local API 37 airplane-mode run passed 12 integrated tests including the seven agreement cases. At 170% text size the first design pushed No below the fold. The revised choice area passed a device check for the visible height of both controls. One initial assertion used the wrong Android height property. The corrected test checks TextView minimum height. All 39 JVM tests, debug builds, release lint and an unsigned minified bundle passed. Lint reports nine warnings. The standalone signed synthetic adapter sent a single day count of 1 after Yes. A scoped receiver query returned that count. A separate loopback test found no requests before choice or on No and no new requests after withdrawal.
 
-A synthetic adapter test cannot establish connected release behaviour. Check signed Play upgrade, real Google sign-in, signed device network traffic and the Play data safety form before release. Keep Firebase Analytics and backend telemetry off. Retain the withdrawal notice. Never add an item, tradition, writing, account identifier, location, support use, Keep or Let it go to usage events.
+A synthetic adapter test cannot establish connected release behaviour. Check signed Play upgrade, real Google sign-in, signed device network traffic and the Play data safety form before release. Keep Firebase Analytics off. Evaluate backend signals separately. Retain the withdrawal notice. Never add an item, tradition, writing, account identifier, location, support use, Keep or Let it go to usage events.
 
 ## Morning and evening readings · review candidate
 
 Seven focused API 37 tests passed in airplane mode, including three cycles of tradition rotation, all seven mornings, opt-out during download, no-file cases, release suppression, saved stories, source intents and sign-out. An additional on-device walkthrough exercised the native reflection, Back and evening opening. The offline source check matched 11 passages and rejected 64 mutations.
 
-Before release, verify the signed upgrade, content judgement, publishers, screen reader, frame pacing and two unassisted readers. The test package does not activate the public feed. Its emergency withdrawal needs a new build. Keep automation and deployment separate.
+Before release, verify the signed upgrade, content judgement, publishers, screen reader, frame pacing and two unassisted readers. The earlier candidate only supported withdrawals by build replacement. For build 13, test [online corrections and separate holds](live-android.md#online-readings-and-reports).
 
 ## Open a reflection · review candidate
 
@@ -25,7 +46,7 @@ Use a fresh disposable emulator and the unconfigured checkout. Run `./gradlew as
 - `GoodThingTest` checks the exact fixed endpoint, plain text, strict calendar dates, field bounds and article URLs. `GoodThingFileTest` exercises the Android parser, duplicate entries, disabled files, missing days and malformed input.
 - Run `AppFlows` with airplane mode on. Check a closed card, three nine-day cycles, the local switch during a request, private release, rotation, missing data, saved stories, source handling, attribution and sign-out. The trial date override is in OfflineClient only.
 - Run `python3 scripts/verify_wisdom.py --self-test`. Compare the title-page excerpt and first-edition scans before approving any source fixture change. Review all nine traditions with readers before public distribution.
-- Before rollout, verify disabled Hosting data, city-local boundaries, large type, TalkBack and a signed upgrade. No simulated navigation is proof of publisher availability.
+- Before rollout, check the actual public files, enabled and disabled news fixtures, city-local boundaries, large type, TalkBack and a signed upgrade. No simulated navigation is proof of publisher availability.
 
 ## Android news and thought recovery
 
@@ -58,7 +79,7 @@ Use a test note in an older debug build, update in place, then open and edit the
 - Verify the same locally displayed thought after a late response, app recreation and a cold launch. Reject a duplicate reminder and a mismatched reaction, report or cloud save. Keep the local copy when a reminder and fetch race. Allow a new thought after city changes, restricted-category withdrawal and an edition boundary.
 - Run `ReaderRestartTest` in three separate instrumentation invocations with `-e reader a`, `-e reader b` and `-e reader a`. Force-stop the isolated app between invocations. On a disposable device with notification permission, verify a posted notification is removed too. The test checks for stale account preferences and cached share images before signing in.
 - Confirm counts below three are hidden, a failed join can be retried, opening the page never joins and cloud history can remain disabled. Repeat on the backend emulator with two simultaneous joins for one account. Exercise the 51st registration and recovery after a place opens.
-- Check [city-local boundaries](live-android.md#morning-and-evening), a neutral foreground preview for an unknown ID, and reviewed foreground reminders for ordinary and Gentle IDs. Confirm real lock-screen and scheduled delivery separately.
+- Check [city-local boundaries](live-android.md#morning-and-evening), a neutral lock-screen alert and correct thought selection on opening for ordinary, Gentle and unknown IDs. Confirm real lock-screen and scheduled delivery separately.
 
 ## Native reader and navigation
 

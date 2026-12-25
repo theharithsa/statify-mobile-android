@@ -1,5 +1,15 @@
 # Changelog
 
+## Android 0.6.1 · build 13 testing candidate · 25 December 2026
+
+[Build 13 release record](https://github.com/theharithsa/statify-mobile-android/issues/42) · [Upgrade and recovery plan](docs/release-plan.md#build-13-rollout)
+
+- **Profile** shows the account creation month when available and a local count of distinct visits. Each day begins at 6 am in the selected city. Both editions count once together. Signing out clears the count.
+- **Daily card** previews the seven January dates on 25–31 December. An item can appear in both weeks. The card opens only by choice.
+- **Corrections** can reach Today, saved readings and earlier editions by stable ID. A withdrawn thought also hides its reflection. Private notes stay available without the withdrawn text. Offline devices can take longer to receive updates.
+- **Reports** cover thoughts, reflections, stories and evening readings, including their explanations. A reason replaces free text. Reporting works independently of optional analytics. [Policy version 2](docs/live-android.md#policy-and-measurement-review) explains the separate 30-day duplicate check.
+- Update in place from build 11 or 12 to preserve writing. Verify the compatible Firebase backend, website and public library before rollout. The 6 am and 6 pm schedule is unchanged.
+
 ## Android 0.6.0 · build 12 testing candidate
 
 [Track internal and closed testing separately](https://github.com/theharithsa/statify-mobile-android/issues/40). Update in place from build 11. Private writing stays on this device.

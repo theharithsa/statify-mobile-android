@@ -36,7 +36,7 @@ final class GoodThing {
         Map<String,String> fields=new LinkedHashMap<>();
         for(String field:Arrays.asList("id","date","interest","title","text","source","url"))
             fields.put(field,record.getString(field));
-        if(!fields.get("id").matches("jan27-[a-z]+")||!fields.get("url").startsWith("https://")
+        if(!fields.get("id").matches("[a-z0-9][a-z0-9-]{0,79}")||!fields.get("url").startsWith("https://")
                 ||!plain(fields.get("title"),1,90)||!plain(fields.get("text"),20,420))
             throw new org.json.JSONException("Invalid local card");
         return new GoodThing(fields);

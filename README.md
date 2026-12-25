@@ -4,11 +4,15 @@ A thought each morning and evening. A private space to write, and a way to say y
 
 [Statify website and guides](https://statify.today/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Logo files](output/brand) · [Project board](https://github.com/users/theharithsa/projects/10)
 
-## Android 0.6.0 · build 12 testing candidate
+## Android 0.6.1 · build 13 testing candidate
 
-[One daily card](docs/statify.md#one-good-thing) offers a good story in the morning and an illustrated reading in the evening. Both open by choice. The [review checklist](docs/live-android.md#daily-card-and-play-disclosure-draft) covers the disabled feed, source checks and Play disclosures. Check the [release record](https://github.com/theharithsa/statify-mobile-android/issues/40) for availability on each track. Update in place to keep private writing. You’ll see the agreement before sign-in. The separate analytics question lets you choose either answer and change it later in Settings.
+Check [build 13 availability](https://github.com/theharithsa/statify-mobile-android/issues/42) before updating through Google Play. Keep Statify installed and stay signed in to preserve private writing. You’ll see the updated [policy notes](https://statify.today/docs/privacy.html) before signing in. You can read, write and report a mistake with analytics off.
 
-The seven morning stories follow the selected city’s dates from 1 through 7 January 2027. Earlier dates can have a thought without a Daily card. Only a thought with a reviewed reflection opens into one.
+- **Today** has one thought and a closed Daily card. Open it for a good story in the morning or an illustrated reading in the evening. The 25–31 December 2026 preview uses the same seven days as 1–7 January 2027. You may see a story or reading twice. The day starts at 6 am in your chosen city.
+- **Profile** shows the month you joined when available and how many different days you’ve visited on this phone. Missed days never reset the total. Signing out or uninstalling clears it.
+- **Report a mistake** lets you flag a thought, reflection, story or evening passage and its explanation. Choose one reason and send it while connected. The report never includes your private writing.
+
+Statify checks for corrections and withdrawals online. Offline, it keeps the last good copy or the readings that came with the app. [See how updates work](docs/live-android.md#online-readings-and-reports) and [how to verify a build](docs/testing.md#build-13-reader-checks).
 
 ## Android 0.5.0 · build 11 for internal testing
 
@@ -48,6 +52,6 @@ PYTHON=python3.12 sh scripts/check.sh
 
 Template version: **1.20.0**
 
-### January agreement review
+### Agreement and optional analytics
 
-The review build adds [agreement and optional analytics](docs/live-android.md#policy-and-measurement-review). Debug and unconfigured builds keep usage transport disabled. The installed build 11 does not include this update.
+Build 13 uses [policy version 2 and a separate analytics choice](docs/live-android.md#policy-and-measurement-review). Change it in **Settings → Analytics**. Debug and unconfigured builds keep usage transport disabled.
