@@ -25,7 +25,7 @@ final class WeeklyReadings {
         }
     }
     static OnlineLibrary merge(OnlineLibrary base,String raw,OnlineLibrary prior)throws JSONException{
-        require(base!=null&&raw!=null&&raw.getBytes(StandardCharsets.UTF_8).length<=192*1024);
+        require(base!=null&&raw!=null&&raw.getBytes(StandardCharsets.UTF_8).length<=560*1024);
         JSONObject next=new JSONObject(raw);
         int revision=Math.toIntExact(EditionThought.integer(next,"version"));
         require(revision>0&&next.length()==4);

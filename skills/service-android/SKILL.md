@@ -9,7 +9,7 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 [Issue #60](https://github.com/theharithsa/statify-mobile-android/issues/60) · [Reader guide](../../docs/live-android.md#build-22) · [Regression checks](../../docs/testing.md#build-22-checks) · [Rollout](../../docs/release-plan.md#build-22-rollout)
 
-Keep Settings limited to **Check for updates** for public readings. Preserve the visible edition and active drafts. Library 6 carries 160 reviewed explanations in revision 3. `WeeklyReadings` validates additions on a separate revision clock. Keep the older `reportEdition` fallback and urgent withdrawals working. Verify publication and schedule activation separately.
+Keep Settings limited to **Check for updates** for public readings. Preserve the visible edition and active drafts. Library 6 carries 160 reviewed explanations in revision 3. `WeeklyReadings` validates up to 560 KiB of cumulative additions on a separate revision clock. Keep enough capacity for seven approved readings of each kind per week and retain the 1 MiB combined limit. Keep the older `reportEdition` fallback and urgent withdrawals working. Verify publication and schedule activation separately.
 
 **Sync saved readings** supersedes the earlier device-only rule for public bookmarks solely after agreement 5 and separate confirmation per phone. Preserve the independent Cloud history and writing backup grants. `SavedShelf` imports explicit saves once, including valid offline IDs. `SavedBookmark` limits outbound changes to kind, ID, date, slot, save intent and optional quote-only restriction. Keep text, private writing, note timestamps, user IDs and keys out of the payload and logs. Add no analytics or preference signals for reading selections.
 
