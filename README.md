@@ -4,7 +4,11 @@ A thought each morning and evening. A private space to write, and a way to say y
 
 [Statify website and guides](https://statify.today/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Logo files](output/brand) · [Project board](https://github.com/users/theharithsa/projects/10)
 
-## Android 0.5.0 review candidate · build 11
+## Android 0.5.0 · build 11 for internal testing
+
+The reader follows [Android 0.4.2 (10)](https://github.com/theharithsa/statify-mobile-android/releases/tag/v0.4.2). If you are enrolled in the internal test, update through Google Play when build 11 is available. Keep Statify installed and stay signed in to preserve writing on this phone. Check the [release record](docs/live-android.md#internal-testing-snapshot) and [upgrade steps](docs/live-android.md#verify-a-play-installation).
+
+Build 11 replaces the story with a single thought. The app has no usage analytics SDK in this release. Choosing categories and joining an edition are separate choices.
 
 This build uses [statify.today](https://statify.today/) for Statify service requests, [privacy and deletion](https://statify.today/docs/privacy.html) and support. Check [the domain and callable routes](docs/live-android.md#statify-service-addresses) before installing a configured build.
 

@@ -10,7 +10,7 @@ Use [debug App Check](https://firebase.google.com/docs/app-check/android/debug-p
 
 ## Statify service addresses
 
-Configure the timeout on each original Firebase URL reference. Functions 23.0.1 drops the URL if the timeout is applied by copying the reference. Presence has a ten-second limit. The other requests keep their two-minute limit. Check the [device regression](testing.md#statify-domain) on each SDK update.
+Call [setTimeout](https://firebase.google.com/docs/reference/android/com/google/firebase/functions/HttpsCallableReference) on each original Firebase URL reference. Functions 23.0.1 drops the URL if the timeout is applied by copying the reference. Presence has a ten-second limit. The other requests keep their two-minute limit. Check the [device regression](testing.md#statify-domain) on each SDK update.
 
 From build 9, the app calls `https://statify.today/api/<function>`. [StatifyEndpoint](../app/src/main/java/com/statify/app/StatifyEndpoint.java) defines the 12 routes used by build 11, including `pausePresence` in place of the former article and learning event requests. [LiveClient](../app/src/main/java/com/statify/app/LiveClient.java) passes the fixed URL to the [Firebase Functions SDK](https://firebase.google.com/docs/reference/android/com/google/firebase/functions/FirebaseFunctions) so Firebase Auth and App Check still accompany the request. Only the request body carries user choices. Hosting must rewrite each POST directly to its matching callable. The client has no alternate origin.
 
@@ -36,9 +36,11 @@ Before rollout, verify the Play signing certificate’s SHA-1 registration for G
 
 ## Internal testing snapshot
 
-**25 December 2026 · 0.5.0 review candidate (11)**
+**25 December 2026 · 0.5.0 internal test candidate (11)**
 
-The internal track offered 0.4.1 (9) at verification. Build 10 is reserved for the independent URL fix. The older backend refuses the new category request. Deploy the compatible backend and Hosting route first, confirm registration and pause history with an authenticated device, then consider build 11. Do not drop topicMode to bypass an old deployment.
+Build 11 follows the internal release of build 10. Deploy the compatible service before adding the `pausePresence` route to Hosting. Check all 14 routes, including the 13 used by build 10. The reader uses 12 of those 14. Reject a missing or redirected route before upload. The previous backend refuses new category registration. Preserve `topicMode` when investigating a rejection.
+
+Keep this release on the existing internal track. Usage analytics, advertising identifiers and session replay are outside its scope. Verify the installed update, registration, pause history and actual reminders before wider distribution. Record the signed upload and Play availability separately from those phone checks.
 
 [Issue #20](https://github.com/theharithsa/statify-mobile-android/issues/20) covers private writing and the edition count. Run the [candidate tests](testing.md#two-editions-and-privacy) and review the coordinated rollout. An unsigned build is for verification only.
 
@@ -62,7 +64,11 @@ Review the actual signed build, backend and SDK traffic against the Play data sa
 
 Ask testers “Did you feel a little lighter afterwards?”
 
-**25 December 2026 · 0.4.1 candidate (9)**
+**25 December 2026 · 0.4.2 internal testing (10)**
+
+Google Play made [Android 0.4.2 (10)](https://github.com/theharithsa/statify-mobile-android/releases/tag/v0.4.2) available to internal testers at 09:15 IST. This replaced 0.4.1 (9) with no earlier bundles retained. [PR #29](https://github.com/theharithsa/statify-mobile-android/pull/29) fixed the URL timeout copy. The tag at `908e584cfdd54d8d09390c438e667f08c8b2a6e0` matched the built source tree. The signed upload SHA-256 was `2531c8acb735a169376409e16b987855b9183871113e25f53fc4f923a5414809`. Its R8 mapping was attached. Native debug symbols were unavailable for the bundled AndroidX DataStore library.
+
+**25 December 2026 · 0.4.1 internal testing (9)**
 
 [Issue #18](https://github.com/theharithsa/statify-mobile-android/issues/18) covers the domain change. Record the HTTPS and unsigned route checks, signed bundle and Play installation separately. Verify that a signed-in tester can load a profile, choose a city and open an edition through the new domain.
 
@@ -89,8 +95,9 @@ Ask testers “Did you feel a little lighter afterwards?”
 ## Verify a Play installation
 
 1. Use a Play Protect certified physical phone running Android 8.0 or later. In Play Store settings, check **About → Play Protect certification**. With an enrolled test account, install or update Statify through Google Play and confirm the version in Android’s **App info**.
-2. Tap **Sign in with Google** and choose the test account. For a new profile, search for a city, select it, choose **Skip for now** and tap **See my edition**. Confirm that a thought appears immediately. Check that an ordinary issued edition enables a reaction and that the support entry stays visible when scrolling.
-3. Open **Profile → Sign out**, then sign in with the same account. Confirm the saved city returns. Check reminders separately under [Verify](#verify). Record the build, Android version, certification status, time and outcome without account or device identifiers.
+2. For an upgrade, use a dedicated test profile with synthetic saved thoughts and a multiline note. Keep the installation and session intact. Update from 0.4.2 (10) to 0.5.0 (11) through Play. Also check the direct 9 → 11 path where available. Verify that the saved text, bookmarks, city and reminder choice survive. Confirm that an old news topic does not automatically select a restricted thought category.
+3. For a fresh install, tap **Sign in with Google** and choose the test account. For a new profile, search for a city, select it, choose **Skip for now** and tap **See my edition**. Confirm that a thought appears immediately. Check that an ordinary issued edition enables a reaction and that the support entry stays visible when scrolling.
+4. Signing out removes device writing and bookmarks. Only on the disposable test account, open **Profile → Sign out**, then sign in with the same account. Confirm the saved city returns. Check reminders separately under [Verify](#verify). Record the build, Android version, certification status, time and outcome without account or device identifiers.
 
 If sign-in fails, keep wider distribution on hold and leave enforcement enabled. The account chooser runs before App Check, which must succeed before Firebase authentication. Compare the challenge, Play Integrity decode and token exchange results for the same attempt.
 
