@@ -100,7 +100,6 @@ final class ReadingLayer {
         return label;
     }
     private void credit(String kind,String id,String title){
-        paragraph("Written and checked with AI",14,host.MUTED,false);
         TextView report=paragraph("Report a mistake",15,host.INK,true);
         report.setMinHeight(host.dp(48));
         report.setPadding(host.dp(24),0,host.dp(24),0);
@@ -148,6 +147,13 @@ final class ReadingLayer {
                 &&cached.thought.equals(title)&&available("thought",item.thoughtId);
     }
 
+    void widgetThought(PauseBook.Item item,String title,String[] reflection){
+        savedThought=item;
+        int slot=Integer.parseInt(item.edition.substring(11));
+        thought(null,anchor,title,slot,reflection,()->{
+            if(host.live.client.active()&&reader.equals(host.live.client.uid()))host.startWriting(savedThought);
+        });
+    }
     void savedThought(PauseBook.Item item,String title){
         savedThought=item;
         int slot=Integer.parseInt(item.edition.substring(11));
@@ -262,6 +268,12 @@ final class ReadingLayer {
             TextView body=paragraph(paragraphs[i],17,ask?accent():host.INK,ask);
             body.setPadding(host.dp(26),host.dp(i==0?16:17),host.dp(26),0);
             body.setLineSpacing(0,1.38f);
+        }
+        if(entry.length>2){
+            TextView book=paragraph("Read the source ↗",15,host.INK,true);
+            book.setMinHeight(host.dp(48));
+            buttonRole(book);
+            host.click(book,()->host.openSource(entry[2]));
         }
         credit("reflection",entry[0],"Reflection · "+entry[0]+" · "+title);
     }
@@ -449,7 +461,6 @@ final class ReadingLayer {
             boolean question=part.endsWith("?");
             dailyText(part,17,question?accent():host.INK,question,15);
         }
-        dailyText("Explanation written and checked with AI",14,host.MUTED,false,16);
         LinearLayout actions=bookmark("wisdom",available,()->host.live.goods.saved(book),
                 ()->host.live.goods.toggle(book));
         host.icon(actions,"Save or share wisdom image",Glyph.SHARE,()->{

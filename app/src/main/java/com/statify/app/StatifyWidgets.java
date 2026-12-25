@@ -9,6 +9,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.Build;
+import android.util.SizeF;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.RemoteViews;
@@ -21,13 +25,14 @@ public abstract class StatifyWidgets extends AppWidgetProvider {
     public static final class Days extends StatifyWidgets {}
     public static final class Write extends StatifyWidgets {}
     public static final class Thought extends StatifyWidgets {}
+    // Keep this component name so launchers can rebind the old daily tile as All in one.
     public static final class Good extends StatifyWidgets {}
 
     enum Kind {
-        THOUGHT("thought", Thought.class, 280, 120, R.string.pin_thought, R.string.pin_thought_detail),
-        DAYS("days", Days.class, 120, 120, R.string.pin_days, R.string.pin_days_detail),
-        WRITE("write", Write.class, 120, 56, R.string.pin_write, R.string.pin_write_detail),
-        GOOD("good", Good.class, 120, 56, R.string.pin_good, R.string.pin_good_detail);
+        THOUGHT("thought", Thought.class, 320, 210, R.string.pin_thought, R.string.pin_thought_detail),
+        DAYS("days", Days.class, 148, 148, R.string.pin_days, R.string.pin_days_detail),
+        WRITE("write", Write.class, 148, 148, R.string.pin_write, R.string.pin_write_detail),
+        ALL("all", Good.class, 320, 320, R.string.pin_all, R.string.pin_all_detail);
         final String action;
         final Class<?> provider;
         final int width,height,title,detail;
@@ -36,12 +41,6 @@ public abstract class StatifyWidgets extends AppWidgetProvider {
             this.title=title;this.detail=detail;
         }
         ComponentName component(Context app){return new ComponentName(app,provider);}
-        PendingIntent open(Context app){
-            // Only a fixed destination crosses the launcher boundary. Resolve the edition on tap.
-            Intent intent=new Intent(app,MainActivity.class).setAction(app.getPackageName()+".widget."+action)
-                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            return PendingIntent.getActivity(app,0,intent,PendingIntent.FLAG_IMMUTABLE);
-        }
     }
 
     private static final ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -58,7 +57,7 @@ public abstract class StatifyWidgets extends AppWidgetProvider {
             if(key==null||key.equals("uid")||key.equals(Agreement.VERSION_KEY)||key.equals(Agreement.DATE_KEY)
                     ||key.equals(Visits.KEY)||key.equals("id")||key.equals("zone")||key.equals("categories")
                     ||key.equals(VisibleThought.WIDGET_UNTIL)||key.equals("style")||key.equals("sync")||key.equals("remember")||key.equals(VisibleThought.KEY)
-                    ||key.startsWith(EditionThought.CACHE)||key.equals("holds")||key.equals(Usage.CONSENT)||key.equals(GoodThings.CHOICE))
+                    ||key.startsWith(EditionThought.CACHE)||key.equals("holds")||key.equals(Usage.CONSENT))
                 refresh(app);
         };
         account.registerOnSharedPreferenceChangeListener(listener);
@@ -121,7 +120,7 @@ public abstract class StatifyWidgets extends AppWidgetProvider {
         for(Kind kind:Kind.values()){
             for(int id:manager.getAppWidgetIds(kind.component(app))){
                 try {
-                    RemoteViews view=render(app,kind,manager.getAppWidgetOptions(id),data);
+                    RemoteViews view=render(app,kind,id,manager.getAppWidgetOptions(id),data);
                     manager.updateAppWidget(id,view);
                 } catch(IllegalArgumentException removed){
                     // A host can delete an instance between listing its ID and delivery.
@@ -130,20 +129,52 @@ public abstract class StatifyWidgets extends AppWidgetProvider {
         }
     }
 
-    static RemoteViews render(Context app,Kind kind,Bundle options,WidgetState data){
+    @SuppressWarnings("deprecation")
+    static RemoteViews render(Context app,Kind kind,int id,Bundle options,WidgetState data){
+        // Android 12+ can supply the exact layout dimensions. Keep at most two
+        // bitmaps in a single update so portrait and landscape share the budget.
+        if(Build.VERSION.SDK_INT>=31){
+            ArrayList<SizeF> sizes=options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES);
+            if(sizes!=null && !sizes.isEmpty()){
+                SizeF narrow=null,wide=null;
+                for(SizeF size:sizes){
+                    if(size==null||size.getWidth()<=0||size.getHeight()<=0)continue;
+                    if(narrow==null||size.getWidth()<narrow.getWidth())narrow=size;
+                    if(wide==null||size.getWidth()>wide.getWidth())wide=size;
+                }
+                if(narrow!=null){
+                    LinkedHashMap<SizeF,RemoteViews> cards=new LinkedHashMap<>();
+                    for(SizeF size:new SizeF[]{narrow,wide}){
+                        if(!cards.containsKey(size))cards.put(size,card(app,kind,id,
+                                Math.round(size.getWidth()),Math.round(size.getHeight()),data));
+                    }
+                    return cards.size()==1?cards.get(narrow):new RemoteViews(cards);
+                }
+            }
+        }
         int w=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,kind.width);
         int h=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,kind.height);
         int wide=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH,w);
         int shortH=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,h);
-        RemoteViews portrait=card(app,kind,w,h,data);
+        RemoteViews portrait=card(app,kind,id,w,h,data);
         if(w==wide && h==shortH)return portrait;
-        return new RemoteViews(card(app,kind,wide,shortH,data),portrait);
+        return new RemoteViews(card(app,kind,id,wide,shortH,data),portrait);
     }
 
-    private static RemoteViews card(Context app,Kind kind,int width,int height,WidgetState data){
+    private static RemoteViews card(Context app,Kind kind,int id,int width,int height,WidgetState data){
+        // A migrated 2×1 Daily pin has no room for three usable controls.
+        // Keep it neutral until its host makes space for All in one.
+        if(kind==Kind.ALL && ((width>0 && width<200)||(height>0 && height<170))){
+            kind=Kind.DAYS;
+            data=WidgetState.neutral();
+        }
         RemoteViews views=WidgetViews.make(app,kind.action,width>0?width:kind.width,height>0?height:kind.height,
-                data.thought,data.days,data.evening,data.ready && (kind!=Kind.GOOD || data.daily),data.preview);
-        views.setOnClickPendingIntent(R.id.widget_root,kind.open(app));
+                data.thought,data.days,data.evening,data.ready,data.visitedToday,data.editionHour);
+        if(kind==Kind.ALL){
+            views.setOnClickPendingIntent(R.id.widget_thought,WidgetTap.open(app,id,Kind.THOUGHT,data));
+            views.setOnClickPendingIntent(R.id.widget_write,WidgetTap.open(app,id,Kind.WRITE,data));
+            views.setOnClickPendingIntent(R.id.widget_days,WidgetTap.open(app,id,Kind.DAYS,data));
+        }else views.setOnClickPendingIntent(R.id.widget_root,WidgetTap.open(app,id,kind,data));
         return views;
     }
 

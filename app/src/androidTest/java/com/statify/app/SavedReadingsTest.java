@@ -150,7 +150,7 @@ public final class SavedReadingsTest {
             flow.tap(thought);flow.see("Close thought");
             flow.screen.onActivity(a->{
                 assertEquals(!sensitive,flow.find(a.reading.panel,"Share thought")!=null);
-                assertEquals(!sensitive,flow.find(a.reading.panel,"Written and checked with AI")!=null);
+                assertNull(flow.find(a.reading.panel,"Written and checked with AI"));
             });
             flow.tap("Close thought");flow.see("Timeline");flow.see(thought);
         }

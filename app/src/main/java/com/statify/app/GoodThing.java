@@ -15,7 +15,7 @@ import org.json.JSONObject;
 
 /** One verified public record. Never use downloaded strings as markup or navigation commands. */
 final class GoodThing {
-    static final String BYLINE = "Written and checked with AI by Statify";
+    static final String BYLINE = "A Statify summary";
     static final String DISCLAIMER = "NASA is not responsible for this summary’s accuracy.";
     static final int MAX_BYTES = 65536;
     private static final Pattern END = Pattern.compile("[.!?](?: |$)");

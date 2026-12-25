@@ -17,14 +17,13 @@ final class HomeEdition {
     private final int gold;
     private final int accent;
     private final int slot;
-    private View thoughtTarget, writeTarget, dailyTarget;
+    private View thoughtTarget, writeTarget;
 
     // Shortcuts use the same guarded actions as a tap on the current edition.
     View widgetTarget(StatifyWidgets.Kind kind){
         switch(kind){
             case THOUGHT:return thoughtTarget;
             case WRITE:return writeTarget;
-            case GOOD:return dailyTarget;
             default:return null;
         }
     }
@@ -177,7 +176,7 @@ final class HomeEdition {
     // Only the two doors change when a public news download finishes.
     void doors(){
         if (a.goodPanel==null || !MainActivity.HOME.equals(a.page) || a.reading!=null || window!=a.shownWindow) return;
-        dailyTarget=writeTarget=null;
+        writeTarget=null;
         a.goodPanel.removeAllViews();
         if(window!=a.currentWindow()||City.restore(a.prefs)==null)return;
         LinearLayout pair=new LinearLayout(a){
@@ -216,7 +215,6 @@ final class HomeEdition {
                         a.usage.record(Usage.Action.GOOD_NEWS);
                     }
                 });
-                dailyTarget=left;
                 pair.addView(left,new LinearLayout.LayoutParams(0,-1,1));
                 View split=new View(a);split.setBackgroundColor(a.SOFT);
                 pair.addView(split,a.dp(1),-1);

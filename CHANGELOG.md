@@ -1,5 +1,14 @@
 # Changelog
 
+## Android 0.10.0 · build 19 · 25 December 2026
+
+[Issue #54](https://github.com/theharithsa/statify-mobile-android/issues/54) · [Release plan](docs/release-plan.md#build-19-rollout)
+
+- Pin Thought, Days, Write or All in one. Follow the displayed thought through rollover and refresh when content is withdrawn.
+- Prefer a fresh coarse fix. Show a retry, system settings or nearby choices if Android cannot identify the city confidently.
+- Encrypt kept notes locally and offer a separate recovery key for cloud backup. Keep released words out of Saved and new backups. Recover on this phone for one day or delete sooner.
+- Require agreement version 4. Deliver reviewed explanations and book credits with the safety check and remove generic authorship labels.
+
 ## Android 0.9.0 · build 18 · 25 December 2026
 
 [Issue #52](https://github.com/theharithsa/statify-mobile-android/issues/52) · [Widget guide](docs/live-android.md#pin-a-widget)

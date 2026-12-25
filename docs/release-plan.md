@@ -1,5 +1,11 @@
 # Release impact and verification plan
 
+## Build 19 rollout
+
+[Issue #54](https://github.com/theharithsa/statify-mobile-android/issues/54) supersedes build 18 for closed testing. Verify agreement 4, account deletion, Play data declarations, the production pauseHistory and reportEdition routes and reviewed book sources before distribution. Follow the [test matrix](testing.md#build-19-checks). Use the same Play-signed bundle for internal and closed testing. Keep production distribution unchanged. Widget use can affect test-week returns, so do not infer unaided return rates.
+
+Roll back an explanation by issuing a higher reviewed version. Preserve ciphertext, keys and the recovery path across fixes. Never downgrade a device to a reader that expects plaintext.
+
 ## Build 18 rollout
 
 [Issue #52](https://github.com/theharithsa/statify-mobile-android/issues/52) covers Android 0.9.0 (18) following build 17. Run the [widget checks](testing.md#build-18-widget-checks) and all required CI on the exact PR revision. Package the verified client and retain its mapping and digest. Update from 17 in place on internal testing before promoting the identical bundle to closed Alpha. Track Google Play submission and publication separately.

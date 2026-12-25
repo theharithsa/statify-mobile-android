@@ -20,6 +20,7 @@ public final class LiveState extends ViewModel {
     boolean busy, loading, waiting, failed, sync, reminders, automatic, locating, ending;
     String style = "", message = "", query = "";
     City chosen;
+    CityLocator.Issue cityIssue;
     final Set<String> selected = new LinkedHashSet<>();
     final List<City> results = new ArrayList<>();
     enum Destination { HOME, WELCOME, AUTHENTICATED, CITY, REVIEW, TOPICS, SETUP }
@@ -63,6 +64,7 @@ public final class LiveState extends ViewModel {
     void restore() {
         chosen = City.restore(prefs);
         automatic = prefs.getBoolean("automatic", false);
+        if (!automatic) cityIssue = null;
         selected.clear();
         selected.addAll(new EditionBook(prefs).categories());
         sync = client.sync();
@@ -194,9 +196,12 @@ public final class LiveState extends ViewModel {
             City previous = City.restore(prefs);
             if (previous == null || !prefs.getBoolean("automatic",false) || previous.id.equals(match.city.id)) return;
             if (!match.clear && match.alternative != null && previous.id.equals(match.alternative.id)) return;
+            if (match.nearbyHub != null && previous.id.equals(match.nearbyHub.id)) return;
             restore();
             if (match.clear) {
                 chosen = match.city;
+                // Revoking alerts in Android settings must not block a city change.
+                reminders = reminders && EditionMessagingService.permitted(client.app);
                 save(true);
                 return;
             }
@@ -206,12 +211,15 @@ public final class LiveState extends ViewModel {
         results.clear();
         results.add(match.city);
         if (match.alternative != null) results.add(match.alternative);
+        if (match.nearbyHub != null && (match.alternative == null || !match.nearbyHub.id.equals(match.alternative.id)))
+            results.add(match.nearbyHub);
         message = "";
         finish(travelling ? Destination.REVIEW : null);
     }
 
     void search(String term, String country, boolean travelling) {
         if (travelling) restore();
+        cityIssue = null;
         query = term;
         results.clear();
         if (term.length() > 100 || term.isEmpty() || (term.length() == 1 &&
@@ -258,6 +266,7 @@ public final class LiveState extends ViewModel {
                 .remove("interests").putStringSet("categories", sync ? new LinkedHashSet<>(selected) : Collections.emptySet());
         if (previous != null && (!previous.id.equals(chosen.id) || !previous.zone.equals(chosen.zone)))
             new EditionBook(prefs).changeCity(edit);
+        cityIssue = null;
         chosen.write(edit);
         edit.apply();
     }

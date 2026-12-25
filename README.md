@@ -4,7 +4,15 @@ A thought each morning and evening, with a private space to write.
 
 [Statify website and guides](https://statify.today/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Butterfly logo](assets/brand/statify-master.svg) · [Play icon](assets/brand/statify-play-512.png) · [Project board](https://github.com/users/theharithsa/projects/10)
 
-## Android 0.9.0 · home screen widgets
+## Android 0.10.0 · build 19
+
+Open **Settings → Home screen widgets**. Choose a thought, your visit count, a private shortcut to Write or All in one. Return to the launcher between pins. Tapping a thought opens that thought and its explanation, even after the edition changes. Withdrawals take precedence. Only opening the app counts a visit. [Widget guide](docs/live-android.md#pin-a-widget)
+
+- If automatic detection fails, use **Profile → Your city** to retry a coarse lookup. Confirm a nearby city when the location is uncertain.
+- **Settings → Writing & backup** lets you generate a recovery key for optional encrypted backup, restore a copy, rotate the key or delete the copy. **Let it go** keeps a separate 24-hour recovery copy only on the phone. [Writing and backup](docs/live-android.md#writing-and-backup)
+- Reviewed book-based explanations can change online without an Android release. The original reviewed library remains available offline. See [the notice](https://statify.today/docs/privacy.html) and [testing status](https://github.com/theharithsa/statify-mobile-android/issues/54).
+
+## Earlier Android 0.9.0 · home screen widgets
 
 In **Settings → Home screen widgets**, choose Today’s thought, Days here, Write or Daily reading. Confirm placement in Android. You can add any combination and resize them independently. [Pin a widget](docs/live-android.md#pin-a-widget) · [Build 18 testing status](https://github.com/theharithsa/statify-mobile-android/issues/52)
 

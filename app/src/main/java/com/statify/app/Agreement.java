@@ -10,7 +10,7 @@ import androidx.core.view.ViewCompat;
 
 /** The public notes have a meaning ID independent of their publication date. */
 final class Agreement {
-    static final int VERSION = 3;
+    static final int VERSION = 4;
     static final String COUNT = "When you open Statify online after signing in, we automatically count your account once per morning or evening edition. This works even with analytics and cloud history off.";
     static final String LIMIT = "Readers across cities see only a total, starting at three accounts. The total and your account’s duplicate check expire 48 hours after the first account joins. Cleanup can take longer.";
     static final String VERSION_KEY = "policy.version", DATE_KEY = "policy.acceptedAt";
@@ -74,9 +74,10 @@ final class Agreement {
         title(a, INTRO);
         a.label(COUNT, 17, a.INK, 20);
         a.label(LIMIT, 16, a.INK, 12);
-        a.label("Your butterfly grows from days visited on this phone. Your writing stays here too. Statify doesn’t record your screen.", 17, a.INK, 14);
+        a.label("Your butterfly grows from days visited on this phone. Private writing is encrypted on this phone. Let it go allows recovery here for 24 hours. Statify doesn’t record your screen.", 17, a.INK, 14);
+        a.label("Cloud backup is off. If you turn it on, kept notes, dates and related thoughts are encrypted with your recovery key before upload. Only you have that key.", 17, a.INK, 14);
         a.label("Good news comes from named sources, and AI writes the short summary. Lines from sacred books and philosophers are copied exactly from named editions.", 17, a.INK, 20);
-        a.label("The thoughts and explanations are Statify’s own, written with AI and checked by AI. AI can make mistakes, and you can report one.", 17, a.INK, 14);
+        a.label("Some reflections draw on books. We name the work when we use it. You can report mistakes in the app.", 17, a.INK, 14);
         a.label("Statify offers a quiet moment. It is not medical or religious advice. It is for people aged 18 and over.", 17, a.INK, 14);
         a.label("The app checks online for corrections. Reports are separate from analytics. An account marker prevents duplicate reports for 30 days.", 17, a.INK, 14);
         action(a, "Read the full policy notes", false, () -> a.openSource(StatifyEndpoint.PRIVACY));

@@ -1,0 +1,4 @@
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:focusable="true" android:importantForAccessibility="yes"
+    android:scaleType="fitXY" android:contentDescription="@string/widget_open" />

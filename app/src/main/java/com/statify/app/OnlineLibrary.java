@@ -3,6 +3,7 @@ package com.statify.app;
 import android.content.Context;
 import android.content.SharedPreferences;
 import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.functions.FirebaseFunctionsException;
 import java.io.*;
 import java.net.URL;
 import java.nio.ByteBuffer;
@@ -27,6 +28,8 @@ final class OnlineLibrary {
     private static boolean restored;
     private static String tag;
     private static OnlineLibrary disk;
+    private static volatile PublishedReflections pendingNotes, liveNotes;
+    static PublishedReflections reflections(){return liveNotes;}
 
     private static String field(JSONObject record,String name,int max) throws JSONException {
         String s=EditionThought.text(record,name,max);
@@ -101,8 +104,9 @@ final class OnlineLibrary {
     static JSONObject data(){return live==null?null:live.data;}
     static boolean hidden(String kind,String id) {
         String key=kind+":"+id;
+        PublishedReflections notes=liveNotes;
         return holds.contains(key)||live!=null&&live.hidden.contains(key)||
-                ("reflection".equals(kind)&&hidden("thought",id));
+                ("reflection".equals(kind)&&(hidden("thought",id)||notes!=null&&notes.removed(id)));
     }
     // The open reader may still be finishing an older copy. Never republish a held line.
     static synchronized boolean widgetHidden(Context app,String id){
@@ -122,7 +126,7 @@ final class OnlineLibrary {
         return "";
     }
     static void use(OnlineLibrary next,Set<String> block) {
-        live=next;holds=Collections.unmodifiableSet(new HashSet<>(block));
+        liveNotes=pendingNotes;live=next;holds=Collections.unmodifiableSet(new HashSet<>(block));
         ThoughtLibrary.reset();DailyCard.reset();Reflection.reset();
     }
     static SharedPreferences store(Context app){
@@ -138,6 +142,10 @@ final class OnlineLibrary {
             if(disk!=null&&disk.version<BUNDLED_VERSION)disk=null;
             tag=disk==null?null:p.getString("etag",null);
         }catch(JSONException|RuntimeException invalid){disk=null;tag=null;}
+        try{
+            String saved=p.getString(PublishedReflections.KEY,null);
+            if(saved!=null)pendingNotes=reviewed(app,new JSONObject(saved));
+        }catch(IOException|JSONException|RuntimeException invalid){pendingNotes=null;}
         use(disk,p.getStringSet("holds",Collections.emptySet()));
     }
     private static String read(HttpsURLConnection conn) throws IOException {
@@ -155,7 +163,7 @@ final class OnlineLibrary {
     }
     static synchronized void resetForTest(){
         if(!BuildConfig.DEBUG)throw new IllegalStateException();
-        restored=false;tag=null;disk=null;use(null,Collections.emptySet());
+        restored=false;tag=null;disk=null;pendingNotes=null;use(null,Collections.emptySet());
     }
     private static final Object fetchLock=new Object();
     static void fetch(Context app){
@@ -185,12 +193,44 @@ final class OnlineLibrary {
     }
     static synchronized boolean apply(Context app){
         Set<String> now=store(app).getStringSet("holds",Collections.emptySet());
-        if((disk==live||disk!=null&&live!=null&&disk.version==live.version)&&now.equals(holds))return false;
+        if((disk==live||disk!=null&&live!=null&&disk.version==live.version)&&now.equals(holds)&&pendingNotes==liveNotes)return false;
         use(disk,now);StatifyWidgets.refresh(app);return true;
     }
     static void hold(Context app,String key){
         Set<String> next=new HashSet<>(store(app).getStringSet("holds",Collections.emptySet()));
         next.add(key);store(app).edit().putStringSet("holds",next).apply();
+    }
+    private static PublishedReflections reviewed(Context app,JSONObject payload) throws IOException,JSONException {
+        JSONObject pairs=Reflection.catalog(app,disk==null?null:disk.data);
+        return new PublishedReflections(payload,pairs,disk==null?BUNDLED_VERSION:disk.version,pendingNotes);
+    }
+    // The public explanation set has its own revision clock. A bad set never blocks safety holds.
+    static synchronized void acceptCheck(Context app,Set<String> block,Object payload){
+        SharedPreferences.Editor edit=store(app).edit().putStringSet("holds",block);
+        PublishedReflections next=pendingNotes;
+        if(payload instanceof Map)try{
+            JSONObject json=new JSONObject((Map<?,?>)payload);
+            next=reviewed(app,json);
+            edit.putString(PublishedReflections.KEY,json.toString());
+        }catch(IOException|JSONException|RuntimeException invalid){ /* Keep the last verified set. */ }
+        if(edit.commit())pendingNotes=next;
+    }
+    private static Map<String,Object> check(LiveClient client)
+            throws InterruptedException,ExecutionException,TimeoutException {
+        Map<String,Object> request=new HashMap<>();
+        request.put("checkHidden",true);
+        PublishedReflections known=pendingNotes;
+        request.put("reflectionTag",known==null?"":known.tag);
+        try{
+            return Tasks.await(client.call(StatifyEndpoint.REPORT_EDITION,request),4,TimeUnit.SECONDS);
+        }catch(ExecutionException error){
+            // Older callable revisions reject additional fields. Keep urgent holds working on rollback.
+            if(!(error.getCause() instanceof FirebaseFunctionsException) ||
+                    ((FirebaseFunctionsException)error.getCause()).getCode()!=FirebaseFunctionsException.Code.INVALID_ARGUMENT)
+                throw error;
+            return Tasks.await(client.call(StatifyEndpoint.REPORT_EDITION,
+                    Collections.singletonMap("checkHidden",true)),4,TimeUnit.SECONDS);
+        }
     }
     static void refresh(LiveClient client,Runnable done){
         if(!client.configured()||!client.active()||!Agreement.current(client.prefs))return;
@@ -198,8 +238,7 @@ final class OnlineLibrary {
         Tasks.call(worker,()->{
             fetch(client.app);
             try{
-                Map<String,Object> reply=Tasks.await(client.call(StatifyEndpoint.REPORT_EDITION,
-                        Collections.singletonMap("checkHidden",true)),4,TimeUnit.SECONDS);
+                Map<String,Object> reply=check(client);
                 Object raw=reply.get("hidden");
                 if(raw instanceof List && ((List<?>)raw).size()<=10000){
                     Set<String> next=new HashSet<>();
@@ -208,7 +247,7 @@ final class OnlineLibrary {
                             return false;
                         next.add((String)key);
                     }
-                    store(client.app).edit().putStringSet("holds",next).commit();
+                    acceptCheck(client.app,next,reply.get(PublishedReflections.KEY));
                 }
             }catch(InterruptedException e){Thread.currentThread().interrupt();}
             catch(ExecutionException|TimeoutException|RuntimeException unavailable){ /* Offline. */ }

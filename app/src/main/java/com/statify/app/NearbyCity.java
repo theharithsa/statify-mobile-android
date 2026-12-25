@@ -14,12 +14,13 @@ final class NearbyCity {
     private static final double LATITUDE_LIMIT = Math.toDegrees(LIMIT_KM / EARTH_KM);
 
     static final class Match {
-        final City city, alternative;
+        final City city, alternative, nearbyHub;
         final boolean clear;
 
-        Match(City city, City alternative, boolean clear) {
+        Match(City city, City alternative, City nearbyHub, boolean clear) {
             this.city = city;
             this.alternative = alternative;
+            this.nearbyHub = nearbyHub;
             this.clear = clear;
         }
     }
@@ -32,9 +33,13 @@ final class NearbyCity {
 
     // One small table for region/time zone pairs and one packed array of centres.
     // Resolve only the winning names. No per-place allocation or main-thread I/O.
+    static boolean valid(double latitude, double longitude) {
+        return Double.isFinite(latitude) && Double.isFinite(longitude)
+                && Math.abs(latitude)<=90 && Math.abs(longitude)<=180;
+    }
+
     static Match find(Context app, double latitude, double longitude, float accuracy) throws IOException {
-        if (!Double.isFinite(latitude) || !Double.isFinite(longitude)
-                || Math.abs(latitude)>90 || Math.abs(longitude)>180) return null;
+        if (!valid(latitude,longitude) || !Float.isFinite(accuracy) || accuracy<=0) return null;
         try (DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(new GZIPInputStream(
                 app.getResources().openRawResource(R.raw.city_centres), 32768),32768))) {
             String[][] areas = new String[in.readUnsignedShort()][];
@@ -84,6 +89,26 @@ final class NearbyCity {
         // A coarse fix may straddle the boundary between two towns. Do not move
         // an existing edition clock when the possible distance ranges overlap.
         boolean clear=best<=REVIEW_KM && accuracy<=5000 && next-best>2*accuracy/1000.0;
-        return new Match(nearest,!clear && second>=0 ? city(rows,areas,second) : null,clear);
+        City alternative=!clear && second>=0 ? city(rows,areas,second) : null;
+        City hub=population<250000 ? nearbyHub(rows,areas,first,latitude,longitude) : null;
+        return new Match(nearest,alternative,hub,clear);
+    }
+
+    // Many directory centres are small suburbs. Offer a recognisable city too,
+    // without crossing a regional or clock boundary or changing the first result.
+    private static City nearbyHub(ByteBuffer rows, String[][] areas, int first, double latitude, double longitude) {
+        short area=rows.getShort(first+4);
+        int winner=-1;
+        double best=25;
+        rows.rewind();
+        while (rows.hasRemaining()) {
+            double lat=rows.getFloat(), lon=rows.getFloat();
+            int people=rows.getInt(), index=rows.position();
+            rows.position(index+7+(rows.get(index+6)&255));
+            if (people<250000 || rows.getShort(index+4)!=area || Math.abs(latitude-lat)>LATITUDE_LIMIT) continue;
+            double distance=km(latitude,longitude,lat,lon);
+            if (distance<=best) { best=distance; winner=index; }
+        }
+        return winner<0 ? null : city(rows,areas,winner);
     }
 }

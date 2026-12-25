@@ -318,7 +318,7 @@ public final class HomeEditionTest {
         flow.screen.onActivity(a -> {
             assertNotNull(a.reading);
             assertNotNull(flow.find(a.reading.panel,line));
-            assertNotNull(flow.find(a.reading.panel,"Written and checked with AI"));
+            assertNull(flow.find(a.reading.panel,"Written and checked with AI"));
         });
         flow.tap("Close reflection");
         android.os.SystemClock.sleep(preview ? 2900 : 1300);

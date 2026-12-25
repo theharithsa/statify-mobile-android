@@ -46,11 +46,9 @@ public class MainActivity extends Surface {
     CityLocator locator;
     String cityCheckFor;
     final ActivityResultLauncher<String> locationRequest=registerForActivityResult(
-            new ActivityResultContracts.RequestPermission(),granted->{
-                if(!CITY.equals(page)||live.busy||!live.client.active())return;
-                if(granted)locate(false);
-                else{live.automatic=false;live.message="Location is off. Search for your city below.";draw(0);}
-            });
+            new ActivityResultContracts.RequestPermission(),this::resumeLocation);
+    final ActivityResultLauncher<Intent> locationSettings=registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),ignored->resumeLocation(permitted()));
     final ActivityResultLauncher<String> alertRequest=registerForActivityResult(
             new ActivityResultContracts.RequestPermission(),granted->{
                 if(!granted){
@@ -166,7 +164,7 @@ public class MainActivity extends Surface {
         startReader();
         if(CITY.equals(page)&&live.locating&&locator==null){
             if(permitted())locate(false);
-            else{live.locating=false;draw(0);}
+            else{live.locating=false;live.cityIssue=CityLocator.Issue.PERMISSION;draw(0);}
         }
     }
     private void startReader(){
@@ -264,6 +262,9 @@ public class MainActivity extends Surface {
         if(live.ending||!Agreement.current(prefs)||!live.client.active()||!usage.answered())return;
         if(ALERTS.equals(page)||(HOME.equals(page)&&
                 (shownWindow!=currentWindow()||live.needsRefresh(currentWindow()))))draw(0);
+        pauses.migrate();
+        ReleasedWriting.clean(this,prefs);
+        live.client.writingBackup.retry();
         schedule();
         widgetRoute.ready();
     }
@@ -308,7 +309,7 @@ public class MainActivity extends Surface {
         if(stack.size()<2){finish();return;}
         if(CITY.equals(page))cancelLocation();
         if(REPORT.equals(page))live.chooseReport(null);
-        boolean closingLine=LINE.equals(page);
+        boolean closingLine=LINE.equals(page)||WritingBackup.PAGE.equals(page);
         if(closingLine){live.client.forgetWriting();live.writing=null;live.draft=null;}
         live.message="";
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(stage.getWindowToken(),0);
@@ -317,8 +318,9 @@ public class MainActivity extends Surface {
     void draw(int direction){
         if(reading!=null)reading.dispose();
         page=stack.get(stack.size()-1);
-        if(LINE.equals(page))getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(!LINE.equals(page));
+        boolean secure=LINE.equals(page)||WritingBackup.PAGE.equals(page);
+        if(secure)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(!secure);
         goodPanel=null;
         sharedCount=null;
         begin();
@@ -349,6 +351,7 @@ public class MainActivity extends Surface {
             case PROFILE:profile();break;
             case SAVED:savedPage.show(savedThoughts());break;
             case LINE:writeLine();break;
+            case WritingBackup.PAGE:new WritingSettings(this).draw();break;
             case OPTIONS:settings();break;
             case LOOK:appearance();break;
             case PRIVACY:privacy();break;
@@ -360,7 +363,7 @@ public class MainActivity extends Surface {
         mount(direction,HOME.equals(page)?homeOffset:SAVED.equals(page)?savedPage.offset:0);
         widgetRoute.ready();
         checkCityWhenReady();
-        if(!LINE.equals(page))getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        if(!secure)getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if(HOME.equals(page)&&getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
             schedule();
     }
@@ -414,7 +417,9 @@ public class MainActivity extends Surface {
         if(cityCheckFor==null||!idleToday())return;
         String reader=cityCheckFor;
         cityCheckFor=null;
-        if(canFollowCity(reader)&&permitted())locate(true);
+        if(!canFollowCity(reader))return;
+        if(permitted())locate(true);
+        else live.cityIssue=CityLocator.Issue.PERMISSION;
     }
     void automaticCity(String reader,NearbyCity.Match match){
         if(match==null||!canFollowCity(reader))return;
@@ -423,23 +428,43 @@ public class MainActivity extends Surface {
         if(!idleToday()){cityCheckFor=reader;return;}
         if(permitted())live.nearby(match,true);
     }
+    void resumeLocation(boolean granted){
+        if(!CITY.equals(page)||live.busy||live.ending||!live.client.active()||!Agreement.current(prefs))return;
+        if(granted&&permitted()){
+            if(started)locate(false);
+            else live.locating=true; // A settings result may arrive during super.onStart().
+        }else{
+            cancelLocation();
+            live.cityIssue=CityLocator.Issue.PERMISSION;
+            live.results.clear();live.message="";draw(0);
+        }
+    }
+    private void openLocationSettings(boolean permission){
+        Intent intent=permission ? new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package",getPackageName(),null)) : new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
+        try{locationSettings.launch(intent);}
+        catch(ActivityNotFoundException unavailable){toast("Open Location in Android settings, then try again.");}
+    }
     void locate(boolean automatic){
         if(!permitted()){if(!automatic)locationRequest.launch(Manifest.permission.ACCESS_COARSE_LOCATION);return;}
         cancelLocation();
         if(!automatic){
+            live.cityIssue=null;
             live.locating=true;live.message="";live.results.clear();draw(0);
         }
         String reader=live.client.uid();
-        locator=CityLocator.start(this,match->{
+        locator=CityLocator.start(this,(match,issue)->{
             locator=null;live.locating=false;
-            if(automatic){automaticCity(reader,match);return;}
-            if(!started||live.ending||!live.client.active()||live.busy||!reader.equals(live.client.uid()))return;
-            if(CITY.equals(page)){
-                if(match==null||!permitted()){
-                    live.message="No recent location. Check that Location is on, retry or search by name.";
-                    draw(0);
-                }else live.nearby(match,false);
-            }
+            if(!started||live.ending||!live.client.active()||!reader.equals(live.client.uid()))return;
+            if(automatic&&!canFollowCity(reader))return;
+            if(!automatic&&(!CITY.equals(page)||live.busy))return;
+            live.cityIssue=permitted()?issue:CityLocator.Issue.PERMISSION;
+            if(automatic){
+                // An older fix may help at confirmation, but must never move a clock.
+                if(live.cityIssue==null)automaticCity(reader,match);
+                else if(PROFILE.equals(page))draw(0);
+            }else if(match==null||live.cityIssue==CityLocator.Issue.PERMISSION)draw(0);
+            else live.nearby(match,false);
         });
     }
     void cityChoices(){
@@ -453,6 +478,14 @@ public class MainActivity extends Surface {
     void city(){
         rise(label("Where are you?",34,INK,24),25);
         label("Choose the clock for your morning and evening pauses. Statify receives your city and country. Coordinates stay on this device.",16,MUTED,14);
+        if(live.cityIssue!=null){
+            boolean permission=live.cityIssue==CityLocator.Issue.PERMISSION;
+            if(live.cityIssue==CityLocator.Issue.OLDER&&live.results.isEmpty())
+                label("No current position. Try again or search by name.",15,INK,14);
+            else label(live.cityIssue.message,15,INK,14);
+            if(permission||live.cityIssue==CityLocator.Issue.DISABLED)
+                option(permission?"Open app permissions":"Open location settings","",()->openLocationSettings(permission));
+        }
         if(live.automatic&&!live.results.isEmpty()){
             label(live.results.size()==1?"Nearest city":"Nearest city first. Choose the right one.",18,INK,18);
             cityChoices();
@@ -463,7 +496,7 @@ public class MainActivity extends Surface {
         label("Your phone finds the closest listed place. Confirm it to follow clear matches when you open Statify. Choose manually to stop.",14,MUTED,10);
         if(prefs.getBoolean("automatic",false))option("Keep this city manually",prefs.getString("city",""),()->{
             cancelLocation();
-            prefs.edit().putBoolean("automatic",false).apply();live.automatic=false;back();
+            prefs.edit().putBoolean("automatic",false).apply();live.automatic=false;live.cityIssue=null;back();
         });
         divider(22);
         label("Or choose a city manually",19,INK,20);
@@ -813,7 +846,7 @@ public class MainActivity extends Surface {
         divider(20);
         if(live.sync)option("Thought style",styleLabel(),this::chooseStyle);
         if(City.restore(prefs)==null)
-            label("Cloud history starts off. Choose it later in Privacy & history. Your writing stays on this phone.",14,MUTED,12);
+            label("Cloud history starts off. Choose it later in Privacy & history. Writing backup is separate and off by default.",14,MUTED,12);
         reminders();
         space();
         button("See my edition",true,20,this::save);
@@ -912,7 +945,8 @@ public class MainActivity extends Surface {
         String title=item.title(this);
         if(readingWriting&&!item.line.isEmpty()){readKeptWriting(item,title);return;}
         label(title==null?"Private writing":title,23,INK,20);
-        label("Only words you keep are saved. They stay on this phone until you sign out, delete device saves or remove Statify.",14,MUTED,14);
+        label("Keep it saves your words in Saved. Let it go keeps an encrypted copy only on this phone for 24 hours. Recover or erase it in Settings → Writing & backup.",14,MUTED,14);
+        if(WritingBackup.enabled(prefs))label("Encrypted backup is on. Changes to previously backed-up notes need a connection. Check Settings before signing out.",14,MUTED,10);
         if(live.client.history.enabled()&&item.issued())
             label("Only Keep it marks writing in cloud history. Let it go keeps the pause and clears that mark.",14,MUTED,8);
         EditText line=(EditText)getLayoutInflater().inflate(R.layout.private_writing,body,false);
@@ -935,6 +969,11 @@ public class MainActivity extends Surface {
         line.setSelection(line.length());
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
         lp.setMargins(dp(24),dp(20),dp(24),0);body.addView(line,lp);
+        if(widgetRoute.focusWriting()){
+            line.requestFocus();
+            line.post(()->androidx.core.view.WindowCompat.getInsetsController(getWindow(),line)
+                    .show(androidx.core.view.WindowInsetsCompat.Type.ime()));
+        }
         TextView count=label("",13,MUTED,8);
         TextView warning=label("Couldn’t save this change. Your words are still here. Please try again.",15,INK,10);
         warning.setVisibility(View.GONE);
@@ -951,7 +990,12 @@ public class MainActivity extends Surface {
         TextView release=pill("Let it go",false,()->{
             if(PauseBook.clean(line.getText().toString()).isEmpty())return;
             Runnable discard=()->{
-                if(!item.line.isEmpty()&&!storeWriting(item.write(""),warning))return;
+                if(!live.client.active()||!pauses.release(item,line.getText().toString(),System.currentTimeMillis())){
+                    warning.setVisibility(View.VISIBLE);
+                    return;
+                }
+                ReleasedWriting.clean(this,prefs);
+                live.client.writingBackup.retry();
                 // Clear the draft and navigation state immediately. Animate the
                 // outgoing view only, with FLAG_SECURE held until it is gone.
                 live.client.forgetWriting();live.draft=null;live.writing=null;
@@ -967,7 +1011,7 @@ public class MainActivity extends Surface {
                 else dismiss.run();
             };
             if(item.line.isEmpty())discard.run();
-            else confirmRemoval("Let this writing go?","This also deletes the version you kept on this phone. Your bookmark stays.",discard);
+            else confirmRemoval("Let this writing go?","This removes the kept version. Recover these words for 24 hours on this phone. Your bookmark stays.",discard);
         });
         flex(choices,save);choices.addView(new View(this),dp(10),1);flex(choices,release);
         Runnable update=()->{
@@ -993,7 +1037,7 @@ public class MainActivity extends Surface {
                 }));
     }
     private boolean storeWriting(PauseBook.Item item,TextView warning){
-        if(live.client.active()&&pauses.storeWriting(item))return true;
+        if(live.client.active()&&pauses.storeWriting(item)){live.client.writingBackup.retry();return true;}
         warning.setVisibility(View.VISIBLE);
         warning.post(()->warning.requestRectangleOnScreen(new android.graphics.Rect(0,0,warning.getWidth(),warning.getHeight())));
         return false;
@@ -1030,7 +1074,8 @@ public class MainActivity extends Surface {
             open(SAVED);
             if(live.client.history.enabled())live.refreshBookmarks();
         });
-        option(CITY,prefs.getBoolean("automatic",false)?"Automatic":"Manual",()->open(CITY));
+        option(CITY,!prefs.getBoolean("automatic",false)?"Manual":
+                live.cityIssue==null?"Automatic":"Check location",()->open(CITY));
         option(CUSTOM,"",()->open(CUSTOM));
         button("Sign out",false,24,()->confirmAccount(false));
         center("Signing out erases device saves, private writing, local history and days visited. Reminders stop on this device.",14,MUTED,16);
@@ -1040,7 +1085,7 @@ public class MainActivity extends Surface {
         return new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
                 .setTitle(delete?"Delete your Statify account?":"Sign out of Statify?")
                 .setMessage(delete?"Choose the same Google account again to confirm. Your Statify data, preferences and history will be removed. This cannot be undone.":
-                        "This erases your private writing, saved thoughts, days visited and recent editions on this phone. Cloud history is unchanged. If your session expired, reminders may still arrive.")
+                        "This erases your private writing, saved thoughts, days visited and recent editions on this phone. Cloud history and encrypted backup are unchanged. Keep your recovery key. If your session expired, reminders may still arrive.")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton(delete?"Verify and delete":"Sign out",(dialog,index)->live.end(this,delete)).show();
     }
@@ -1057,6 +1102,7 @@ public class MainActivity extends Surface {
         option(LOOK,prefs.contains("dark")?dark?"Dark":"Light":"System",()->open(LOOK));
         option("Home screen widgets","",()->WidgetPicker.show(this));
         option(ALERTS,live.client.notifications()?"On":"Off",()->open(ALERTS));
+        option(WritingBackup.PAGE,live.client.writingBackup.pending()?"Pending":WritingBackup.enabled(prefs)?"On":"",()->open(WritingBackup.PAGE));
         option(PRIVACY,"",()->open(PRIVACY));
         option(Agreement.ANALYTICS,usage.enabled()?"On":"Off",()->open(Agreement.ANALYTICS));
         label(Agreement.STOP,14,MUTED,8);
@@ -1086,13 +1132,13 @@ public class MainActivity extends Surface {
                     "This deletes your synced pauses and bookmarks. New pauses can still sync. Your device saves are unchanged.",
                     ()->live.history("clear")));
         }
-        label("Optional. For up to a year, store edition and thought IDs, reactions, saves and whether you kept writing. Your words stay on this phone.",14,MUTED,12);
+        label("Optional. For up to a year, store edition and thought IDs, reactions, saves and whether you kept writing. Writing backup is a separate choice.",14,MUTED,12);
         divider(20);
         option("Delete device saves","",()->confirmRemoval("Delete device saves?",
                 "This permanently removes bookmarks, saved stories, wisdom and private writing on this phone. Synced bookmarks may still appear from your cloud history.",()->{
                     pauses.clear();live.goods.clearSaved();liveChanged();toast("Device saves deleted");
                 }));
-        label("Bookmarks and private writing stay on this phone until removed or signed out.",14,MUTED,10);
+        label("Deleting device saves removes your local key. Cloud backup stays until you delete it. Keep a copy of your key.",14,MUTED,10);
         divider(20);
         boolean keep=prefs.getBoolean("remember",true);
         option("Remember editions",keep?"On":"Off",()->{

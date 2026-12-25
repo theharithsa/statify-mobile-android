@@ -32,8 +32,8 @@ final class WidgetPicker {
         scroll.setClipToOutline(true);
         scroll.addView(panel);
         panel.addView(a.type("Home screen widgets",23,a.INK,true));
-        TextView intro=a.type((supported?"Choose a widget, then confirm on your home screen.":MANUAL)
-                +" Anyone who sees your screen can see a pinned thought or day count.",15,a.MUTED,false);
+        TextView intro=a.type((supported?"Choose a widget, confirm, then visit your home screen before adding another.":MANUAL)
+                +" Anyone looking at your home screen can see the thought or day count. Your writing stays inside Statify.",15,a.MUTED,false);
         intro.setPadding(0,a.dp(9),0,a.dp(15));
         panel.addView(intro);
         for(StatifyWidgets.Kind kind:StatifyWidgets.Kind.values()){
@@ -51,7 +51,7 @@ final class WidgetPicker {
                 Glyph plus=new Glyph(a,"M12 5V19M5 12H19",a.PAPER,18);
                 plus.setBackground(a.capsule(a.INK,0));
                 row.addView(plus,a.dp(31),a.dp(31));
-                row.setContentDescription("Add "+a.getString(kind.title)+". "+a.getString(kind.detail));
+                row.setContentDescription("Add "+a.getString(kind.title)+(kind==StatifyWidgets.Kind.WRITE?" ":". ")+a.getString(kind.detail));
                 a.click(row,()->{
                     dialog.dismiss();
                     try{

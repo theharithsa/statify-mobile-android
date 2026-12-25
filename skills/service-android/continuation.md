@@ -1,3 +1,11 @@
+## Android 0.10.0 · build 19
+
+[Issue #54](https://github.com/theharithsa/statify-mobile-android/issues/54) · [Checks](../../docs/testing.md#build-19-checks) · [Rollout](../../docs/release-plan.md#build-19-rollout)
+
+Preserve the private widget activity alias, edition and ID binding, sign-out redaction and no-count preview. Verify rollover and holds with WidgetRouteTest. Keep the manual and ambiguous city paths in CityFixTest. Use the reviewed reflection update on reportEdition and validate the exact title, source, version and hold before showing a book reference. See [the current reader](../../docs/live-android.md#pin-a-widget).
+
+Keep device keys in Android Keystore. The recoverable cloud key must originate with the reader. Never transmit a key or include released entries in backup. Reconcile uncertain revisions before sending a fresh encrypted copy. Respect the [one-day recovery boundary](../../docs/live-android.md#writing-and-backup), separate consent, agreement 4, secure windows, account cleanup and usage exclusions. This guidance supersedes build 18 routing and older device-only instructions.
+
 # Android 0.9.0 · build 18 · 25 December 2026
 
 [Issue #52](https://github.com/theharithsa/statify-mobile-android/issues/52) follows [build 17](https://github.com/theharithsa/statify-mobile-android/commit/e1c8e8ea263af4822b629619760a9573c227eb1d). Four home screen widgets, the Settings picker, account redaction, clock scheduling and native destinations share the existing Android service. The synthetic Pixel launcher walk covered all four pins, both themes, large type, withdrawal and sign-out. Widget checks passed on API 26. The local build, 44 JVM tests and release lint passed. See the issue for the full suite, final head, CI, Play status and device limits.
