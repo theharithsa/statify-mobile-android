@@ -2,6 +2,7 @@ package com.statify.app;
 
 import android.content.res.Configuration;
 import android.os.Build;
+import android.text.Layout;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.View;
@@ -26,8 +27,8 @@ import static org.junit.Assert.*;
 
 /** OfflineRunner only. No system clock, font preferences or live accounts are changed. */
 public final class HomeEditionTest {
-    private static final String STAY = "Stay with this thought";
-    private static final String MORNING = "emotions-002", EVENING = "life-004";
+    private static final String STAY = "Stay with this thought", OPEN = "Open thought";
+    private static final String MORNING = "emotions-002", EVENING = "life-004", PLAIN = "life-001";
     private final AppFlows flow = new AppFlows();
 
     @Before public void start() { flow.start(); }
@@ -83,12 +84,14 @@ public final class HomeEditionTest {
         return line;
     }
 
-    private View target(MainActivity a, String label) {
-        View v = flow.find(a.content, label);
+    private View target(MainActivity a, String label) { return target(a, a.content, label); }
+
+    private View target(MainActivity a, View root, String label) {
+        View v = flow.find(root, label);
         assertNotNull(label, v);
-        while (!v.isClickable() && v.getParent() instanceof View) v = (View)v.getParent();
-        assertTrue(label, v.isClickable() && v.isEnabled() && v.isFocusable());
-        assertTrue(label, v.getWidth() >= a.dp(48) && v.getHeight() >= a.dp(48));
+        while (v != root && !v.isClickable() && v.getParent() instanceof View) v = (View)v.getParent();
+        assertTrue(label, v != root && v.isShown() && v.isClickable() && v.isEnabled() && v.isFocusable());
+        assertTrue(label + " " + v.getWidth() + " x " + v.getHeight() + " (minimum " + a.dp(48) + ")", v.getWidth() >= a.dp(48) && v.getHeight() >= a.dp(48));
         return v;
     }
 
@@ -100,28 +103,79 @@ public final class HomeEditionTest {
 
     private static int bottom(View v) { return top(v) + v.getHeight(); }
 
+    private static int left(View v) {
+        int[] xy = new int[2];
+        v.getLocationInWindow(xy);
+        return xy[0];
+    }
+
+    private static float centerX(View v) { return left(v) + v.getWidth() / 2f; }
+
     private static View child(ViewGroup group, Class<?> type) {
         for (int i = 0; i < group.getChildCount(); i++)
             if (type.isInstance(group.getChildAt(i))) return group.getChildAt(i);
         throw new AssertionError("Missing " + type.getSimpleName());
     }
 
+    // Measure the drawn lines too. A full-width TextView can still paint its text on the left.
+    private static void centered(MainActivity a, View door, TextView text) {
+        Layout layout = text.getLayout();
+        assertNotNull(layout);
+        for (int i = 0; i < layout.getLineCount(); i++) {
+            float mid = left(text) + text.getTotalPaddingLeft()
+                    + (layout.getLineLeft(i) + layout.getLineRight(i)) / 2f;
+            assertEquals(text.getText().toString(), centerX(door), mid, a.dp(1) + 1f);
+            assertEquals(0, layout.getEllipsisCount(i));
+        }
+    }
+
+    private void checkDoors(MainActivity a, boolean evening, boolean daily) {
+        String label = evening ? "One wise line" : "One good thing";
+        ViewGroup write = (ViewGroup)target(a, "Write");
+        assertSame(write, target(a, "Keep it, or let it go"));
+        ViewGroup pair = (ViewGroup)write.getParent();
+        View pen = child(write, WisdomArt.class);
+        TextView writeTitle = (TextView)flow.find(write, "Write");
+        assertEquals(centerX(write), centerX(pen), 1f);
+        centered(a, write, writeTitle);
+        centered(a, write, (TextView)flow.find(write, "Keep it, or let it go"));
+        assertNull(flow.find(pair, "Share thought"));
+        target(a, "Share thought");
+        if (!daily) {
+            assertFalse(a.live.goods.enabled());
+            assertNull(flow.find(a.content, "One good thing"));
+            assertNull(flow.find(a.content, "One wise line"));
+            assertEquals(pair.getWidth(), write.getWidth());
+            assertEquals(centerX(a.content), centerX(write), 1f);
+            return;
+        }
+        ViewGroup reading = (ViewGroup)target(a, label);
+        String caption = evening ? DailyCard.library(a).evening(DailyCard.FIRST).origin() : "Today’s story";
+        assertSame(reading, target(a, caption));
+        assertSame(pair, reading.getParent());
+        assertTrue(Math.abs(reading.getWidth() - write.getWidth()) <= 1);
+        assertTrue(reading.getWidth() + write.getWidth() >= pair.getWidth() - a.dp(2));
+        assertEquals(reading.getHeight(), write.getHeight());
+        assertTrue(reading.getRight() <= write.getLeft());
+        assertEquals(top(reading), top(write));
+        View art = child(reading, WisdomArt.class);
+        TextView heading = (TextView)flow.find(reading, label);
+        assertEquals(centerX(reading), centerX(art), 1f);
+        centered(a, reading, heading);
+        centered(a, reading, (TextView)flow.find(reading, caption));
+        assertEquals(top(flow.find(reading, caption)), top(flow.find(write, "Keep it, or let it go")));
+        assertEquals(top(art), top(pen));
+        assertEquals(top(heading) + heading.getBaseline(), top(writeTitle) + writeTitle.getBaseline());
+    }
+
     private void checkLayout(MainActivity a, String line, boolean evening) {
         View quote = flow.find(a.content, line);
         assertTrue(ViewCompat.isAccessibilityHeading(quote));
         assertSame(quote, target(a, line));
-        View hint = target(a, STAY);
-        View left = target(a, evening ? "One wise line" : "One good thing");
-        View right = target(a, "Write");
-        assertSame(right, target(a, "Keep it, or let it go"));
-        if (!evening) assertSame(left, target(a, "Today’s story"));
-        assertSame(left.getParent(), right.getParent());
-        ViewGroup pair = (ViewGroup)left.getParent();
-        assertTrue(Math.abs(left.getWidth() - right.getWidth()) <= 1);
-        assertTrue(left.getWidth() + right.getWidth() >= pair.getWidth() - a.dp(2));
-        assertEquals(left.getHeight(), right.getHeight());
-        assertTrue(left.getRight() <= right.getLeft());
-        assertEquals(top(left), top(right));
+        boolean paired = Reflection.find(a, line) != null;
+        View hint = target(a, paired ? STAY : OPEN);
+        assertNull(flow.find(a.content, paired ? OPEN : STAY));
+        checkDoors(a, evening, true);
         View days = flow.find(a.content, " Today’s line is gold.");
         assertNotNull(days);
         View arc = child((ViewGroup)a.todayArt.getParent(), Horizon.class);
@@ -129,21 +183,38 @@ public final class HomeEditionTest {
         assertTrue(bottom(days) <= top(quote));
         assertTrue(bottom(quote) <= top(hint));
         assertTrue(bottom(hint) <= top(arc));
-        assertTrue(bottom(arc) <= top(left));
+        assertTrue(bottom(arc) <= top(target(a, "Write")));
         View support = target(a, "Talk to someone");
         assertTrue(bottom(a.scroll) <= top(support));
         assertNotNull(flow.find(a.content, evening ? "Next edition at 6 am" : "Next edition at 6 pm"));
         for (String removed : new String[]{"I’m here", "I'm here", "Helpful", "Less like this",
-                "Save thought", "Share thought", "Report this thought", "Report a mistake",
+                "Save thought", "Report this thought", "Report a mistake",
                 "Save good thing", "Share good thing", "Tap the thought"})
             assertNull(removed, flow.find(a.content, removed));
     }
 
+    private void capture(String name) throws Exception {
+        if (!"true".equals(InstrumentationRegistry.getArguments().getString("captureHome15"))) return;
+        flow.screen.onActivity(a -> {
+            assertEquals(MainActivity.HOME, a.page);
+            assertNull(a.live.writing);
+            if ("home15-expanded".equals(name))
+                assertEquals("Thought", ViewCompat.getAccessibilityPaneTitle(a.reading.panel));
+            else if ("home15-paired".equals(name))
+                assertEquals("Reflection", ViewCompat.getAccessibilityPaneTitle(a.reading.panel));
+            else assertNull(a.reading);
+        });
+        flow.shot(name);
+    }
+
     @Test public void reviewMorningStoryAndEvening() throws Exception {
-        boolean capture = "true".equals(InstrumentationRegistry.getArguments().getString("captureHome14"));
         String morning = open(false, MORNING, 12);
         flow.screen.onActivity(a -> checkLayout(a, morning, false));
-        if (capture) flow.shot("home14-morning");
+        capture("home15-morning");
+        if ("true".equals(InstrumentationRegistry.getArguments().getString("captureHome15"))) {
+            flow.screen.onActivity(a -> a.scroll.scrollTo(0, a.body.getHeight()));
+            capture("home15-actions");
+        }
         flow.tap("One good thing");
         GoodThing story = DailyCard.library(flow.app).morning(DailyCard.FIRST);
         flow.see(story.title);
@@ -153,7 +224,6 @@ public final class HomeEditionTest {
             assertNotNull(flow.find(a.reading.panel, story.text));
             assertNull(a.live.writing);
         });
-        if (capture) flow.shot("home14-story");
 
         flow.close();
         flow.start();
@@ -163,32 +233,90 @@ public final class HomeEditionTest {
             assertNull(a.reading);
             assertNull(a.live.writing);
         });
-        if (capture) flow.shot("home14-evening");
+        capture("home15-evening");
     }
 
-    @Test public void aThoughtWithoutAReflectionIsPlainText() {
-        String line = open(false, "life-001", 1);
+    private static void noExtraReading(View root, String line) {
+        if (root instanceof TextView) {
+            String text = ((TextView)root).getText().toString();
+            assertTrue("Unexpected text in standalone thought", text.isEmpty() || line.equals(text)
+                    || "Morning thought".equals(text) || "Evening thought".equals(text)
+                    || "Write about it".equals(text));
+        } else if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup)root;
+            for (int i = 0; i < group.getChildCount(); i++) noExtraReading(group.getChildAt(i), line);
+        }
+    }
+
+    private void checkReading(String id, boolean paired) throws Exception {
+        String line = open(false, id, 12);
+        String hint = paired ? STAY : OPEN;
         flow.screen.onActivity(a -> {
-            assertNull(Reflection.find(a, line));
-            assertNull(flow.find(a.content, STAY));
-            assertFalse(flow.find(a.content, line).isClickable());
-            assertNull(a.reading);
+            assertEquals(paired, Reflection.find(a, line) != null);
+            checkLayout(a, line, false);
         });
-    }
-
-    @Test public void stayAndTheThoughtOpenTheSameReading() {
-        String line = open(false, MORNING, 12);
-        for (String label : new String[]{STAY, line}) {
+        for (String label : new String[]{line, hint}) {
             flow.tap(label);
             flow.see("Write about it");
+            if (label.equals(line)) capture(paired ? "home15-paired" : "home15-expanded");
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             flow.screen.onActivity(a -> {
-                assertEquals("Reflection", ViewCompat.getAccessibilityPaneTitle(a.reading.panel));
-                assertNotNull(flow.find(a.reading.panel, "Share thought"));
-                assertNotNull(flow.find(a.reading.panel, "Report this thought"));
+                assertNotNull(a.reading);
+                ViewGroup panel = a.reading.panel;
+                assertEquals(paired ? "Reflection" : "Thought", ViewCompat.getAccessibilityPaneTitle(panel));
+                assertEquals(a.content.getWidth(), panel.getWidth());
+                assertEquals(a.content.getHeight(), panel.getHeight());
+                assertNotNull(flow.find(panel, line));
+                for (String action : new String[]{"Share thought", "Save thought", "Report this thought", "Write about it"})
+                    target(a, panel, action);
+                if (paired) {
+                    for (String paragraph : Reflection.find(a, line)[1].split("\n\n"))
+                        assertNotNull(flow.find(panel, paragraph));
+                } else {
+                    noExtraReading(panel, line);
+                    assertNull(flow.find(panel, STAY));
+                }
+                View share = target(a, panel, "Share thought");
+                int before = top(share);
+                a.reading.scroll.scrollTo(0, a.reading.page.getHeight());
+                assertEquals(before, top(share));
+                View last = flow.find(panel, paired ? "Report a mistake" : line);
+                assertNotNull(last);
+                assertTrue("Final text above fixed controls", bottom(last) <= top(share));
+                assertTrue(bottom(target(a, panel, "Write about it")) <= bottom(panel));
             });
-            flow.tap("Close reflection");
-            flow.see(STAY);
+            flow.tap(paired ? "Close reflection" : "Close thought");
+            flow.see(hint);
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            flow.screen.onActivity(a -> {
+                assertNull(a.reading);
+                target(a, line);
+                target(a, "Share thought");
+            });
         }
+    }
+
+    @Test public void standaloneThoughtAndHintOpenOnlyTheOriginalLine() throws Exception {
+        checkReading(PLAIN, false);
+    }
+
+    @Test public void stayAndTheThoughtOpenTheSameReading() throws Exception {
+        checkReading(MORNING, true);
+    }
+
+    @Test public void writeStaysCenteredWhenDailyCardIsOff() throws Exception {
+        open(false, MORNING, 12);
+        flow.tap("Settings");
+        flow.tap("Daily card");
+        flow.tap("Back");
+        flow.see("Write");
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        flow.screen.onActivity(a -> checkDoors(a, false, false));
+        capture("home15-write");
+        flow.screen.onActivity(a -> {
+            reflow(a);
+            checkDoors(a, false, false);
+        });
     }
 
     // Reflow this test view only. Android 14+ can scale different font sizes nonlinearly.
@@ -207,29 +335,37 @@ public final class HomeEditionTest {
         }
     }
 
-    @Test public void compactLargeTextPreservesReadingOrderAndSupport() {
-        String line = open(false, MORNING, 12);
+    private void reflow(MainActivity a) {
+        Configuration config = new Configuration(a.getResources().getConfiguration());
+        config.fontScale = 1.7f;
+        DisplayMetrics scaled = a.createConfigurationContext(config).getResources().getDisplayMetrics();
+        scaleText(a.scroll, scaled);
+        scaleText(flow.find(a.content, "Talk to someone"), scaled);
+        int width = a.dp(320), height = a.dp(568);
+        // Support and header margins are set by layout listeners on the first pass.
+        for (int i = 0; i < 2; i++) {
+            a.content.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+            a.content.layout(0, 0, width, height);
+        }
+    }
+
+    private void checkCompact(boolean evening) {
+        String line = open(evening, evening ? EVENING : MORNING, 12);
         flow.screen.onActivity(a -> {
-            Configuration config = new Configuration(a.getResources().getConfiguration());
-            config.fontScale = 1.7f;
-            DisplayMetrics scaled = a.createConfigurationContext(config).getResources().getDisplayMetrics();
-            scaleText(a.scroll, scaled);
+            reflow(a);
             View support = flow.find(a.content, "Talk to someone");
-            scaleText(support, scaled);
-            int width = a.dp(320), height = a.dp(568);
-            // Support and header margins are set by layout listeners on the first pass.
-            for (int i = 0; i < 2; i++) {
-                a.content.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
-                a.content.layout(0, 0, width, height);
-            }
-            checkLayout(a, line, false);
+            checkLayout(a, line, evening);
             assertTrue(a.scroll.canScrollVertically(1));
             int y = top(support);
             a.scroll.scrollTo(0, a.body.getHeight());
             assertEquals(y, top(support));
             assertTrue(bottom(target(a, "Write")) <= y);
-            assertTrue(top(target(a, "One good thing")) >= top(a.scroll));
+            assertTrue(top(target(a, evening ? "One wise line" : "One good thing")) >= top(a.scroll));
         });
     }
+
+    @Test public void compactLargeTextPreservesReadingOrderAndSupport() { checkCompact(false); }
+
+    @Test public void compactLargeTextKeepsEveningDoorsAligned() { checkCompact(true); }
 }

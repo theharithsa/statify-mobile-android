@@ -1,10 +1,16 @@
 # Statify
 
-A thought each morning and evening. A private space to write, and a way to say you’re here.
+A thought each morning and evening, with a private space to write.
 
 [Statify website and guides](https://statify.today/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Logo files](output/brand) · [Project board](https://github.com/users/theharithsa/projects/10)
 
-## Android 0.7.0 · build 14 testing candidate
+## Android 0.7.1 · build 15 testing candidate
+
+Tap the thought or the words beneath it to [open a full page](docs/live-android.md#open-and-share-a-thought). **Stay with this thought** opens a reviewed reflection. **Open thought** shows just the original line. Use **Share** on Today to preview a thought image, or open the page to save, share, report or write. Sensitive editions keep sharing off.
+
+**Write** is centred beside the morning story or evening reading. When there’s no daily reading, it takes the full row. Check [issue #46](https://github.com/theharithsa/statify-mobile-android/issues/46) for testing availability. If you already use Statify, update in place to keep your writing on this phone.
+
+## Android 0.7.0 · build 14
 
 The [new home](docs/statify.md#home-and-readings--build-14) has a growing butterfly and a horizon that follows your city’s day. **Stay with this thought** opens a longer reflection where available. All 59 approved reflections travel with the app. Use **One good thing** for a morning story or **One wise line** in the evening. Save, share, report and read the source on the page itself.
 

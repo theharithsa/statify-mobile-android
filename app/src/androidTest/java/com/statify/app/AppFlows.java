@@ -215,7 +215,7 @@ public class AppFlows {
     private void localThoughtOnly(){
         screen.onActivity(a->{
             assertNotNull(find(a.body,ThoughtLibrary.forWindow(a,a.currentWindow(),client)));
-            assertNull(find(a.body,"Share thought"));
+            assertNotNull(find(a.body,"Share thought"));
             assertNull(find(a.body,"Helpful"));
             assertNull(find(a.body,"Report this thought"));
             assertNull(find(a.body,"Try again"));
@@ -565,7 +565,15 @@ public class AppFlows {
         }
     }
     @Test public void sensitiveEditionSuppressesFeedbackAndShare(){
-        client.sensitive=true;begin();see("Write");tap("Profile");see("Report this thought");
+        client.sensitive=true;client.prefs.edit().putBoolean("motion",false).commit();
+        begin();see("Write");
+        screen.onActivity(a->assertNull(find(a.content,"Share thought")));
+        tap("Open thought");see("Close thought");
+        screen.onActivity(a->{
+            assertNull(find(a.reading.panel,"Share thought"));
+            assertNull(find(a.reading.panel,"Helpful"));
+        });
+        tap("Close thought");tap("Profile");see("Report this thought");
         screen.onActivity(a->{assertNull(find(a.body,"Share thought"));assertNull(find(a.body,"Helpful"));});
     }
     @Test public void manualCityWithoutPermissions(){
@@ -1007,12 +1015,22 @@ public class AppFlows {
         screen.onActivity(a->assertNull(a.reading));
     }
 
-    @Test public void unknownOrUnreviewedReflectionDoesNotOpen(){
+    @Test public void unpairedLineOpensWithoutInventingAReflectionOrReportingAnOpen(){
         assertNull(Reflection.find(app,OfflineClient.REFLECTION));
         assertFalse(Reflection.valid("Unfinished."));
         assertFalse(Reflection.valid("Two?\n\nMore?"));
         begin();see("Write");
         screen.onActivity(a->assertNull(find(a.content,"Stay with this thought")));
+        Events events=new Events();observe(events);
+        tap("Settings");tap("Analytics");tap("Yes, share");tap("Back");
+        tap(OfflineClient.REFLECTION);see("Close thought");
+        screen.onActivity(a->{
+            assertNotNull(find(a.reading.panel,OfflineClient.REFLECTION));
+            assertNotNull(find(a.reading.panel,"Share thought"));
+            assertNull(find(a.reading.panel,"Report a mistake"));
+            assertNull(find(a.reading.panel,"Written and checked with AI"));
+        });
+        assertTrue(events.recorded.isEmpty());
     }
     @Test public void returningDuringALibraryCheckRestoresTheReaderAndIgnoresLateCallbacks(){
         begin();see("Write");

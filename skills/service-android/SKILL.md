@@ -1,9 +1,15 @@
 ---
 name: service-android
-description: Maintain Statify Android sign-in, local visit days, city clocks, online and offline readings, corrections, reports, private writing, optional analytics, reminders and device tests.
+description: Maintain Statify Android sign-in, local visit days, city clocks, online and offline readings, thought sharing, corrections, reports, private writing, optional analytics, reminders and device tests.
 ---
 
 # Android
+
+## Android 0.7.1 · build 15
+
+For [issue #46](https://github.com/theharithsa/statify-mobile-android/issues/46), follow the [reader checks](../../docs/testing.md#build-15-reader-checks) and [rollout plan](../../docs/release-plan.md#build-15-rollout). [HomeEdition](../../app/src/main/java/com/statify/app/HomeEdition.java) binds the current edition to both the line and its hint. Open the same full page from either target. Match the reviewed reflection by both ID and words. A missing, mismatched or held reflection leaves the thought readable on its own. Never invent a reflection or emit a reflection-open event for that page.
+
+Keep the labelled Share control on Today separate from the two lower actions. Recheck the current edition and sharing eligibility before opening ThoughtShare. Both reading pages use the same fixed footer. Preserve independent thought and reflection reports. Sensitive editions hide sharing, feedback and the longer reflection. Keep each lower illustration and its labels centred within the whole touch target. With no daily reading, centre Write in the full row. Verify actual taps with ThoughtTouchTest and layout with HomeEditionTest.
 
 ## Android 0.7.0 · build 14
 
@@ -39,7 +45,7 @@ Before release, verify the signed upgrade, content judgement, publishers, screen
 
 ## Open a reflection
 
-Tap a thought with a reviewed companion to read it offline. The butterfly and the same line of type travel together. Back reverses the transition. Write about it opens the private editor. Let it go clears the editor immediately and the remaining letters drift away. The initial library pairs life-004 with a checked reflection. Require an exact match for any additional companion. A missing companion or a sensitive edition stays still.
+Tap a thought with a reviewed companion to read it offline. The butterfly and the same line of type travel together. Back reverses the transition. Write about it opens the private editor. Let it go clears the editor immediately and the remaining letters drift away. The initial library pairs life-004 with a checked reflection. Require an exact match for any additional companion. From build 15, a missing companion or a sensitive edition opens the original line alone.
 
 Check a physical mid-range phone, TalkBack focus, enlarged type and two unassisted readers before release. Review each new companion before publication.
 
@@ -51,7 +57,7 @@ Read the [experience contract](../../docs/statify.md) and [continuation](continu
 - Keep PinnedNavigation separate from the scrolling content. Maintain its 48 dp touch row while 20 dp of extra height collapses. Keep the Today position, History anchor and reduced motion intact. Pin Talk to someone outside the scroll view on Today, Profile and private writing. Test dial and directory intents using synthetic interception before release.
 - Follow the [edition contract](../../docs/live-android.md#response-contract). Check the city, zone, local date, edition ID, slot, expiry and reviewed ID. Decode either envelope. Cache only the thought and its edition metadata. Remove legacy article fields and skip expired or mismatched copies. Use the public ID for reports, including known local readings. Sensitive holds suppress sharing and feedback.
 - Keep the category slugs and labels paired with the Android library. Persist category choices separately from old interests. Never infer restricted category consent from a legacy profile. Preserve withdrawal of previously learned preferences. Never send learning events or enroll someone through a category choice.
-- For build 14, use a direct authenticated join on foreground opening after the agreement, sign-in and independent analytics choice. Send only `join=true` and the current edition ID. Dedupe across redraws and let the service dedupe across devices. Never queue joins or tie them to writing. Check for stale results and never display totals below three. Earlier versions used a manual join.
+- For builds 14 and 15, use a direct authenticated join on foreground opening after the agreement, sign-in and independent analytics choice. Send only `join=true` and the current edition ID. Dedupe across redraws and let the service dedupe across devices. Never queue joins or tie them to writing. Check for stale results and never display totals below three. Earlier versions used a manual join.
 - Preserve the installed Play ID `com.theharithsa.statify` and Java namespace `com.statify.app`. Check merged provider authorities and follow [Play build checks](../../docs/live-android.md#prepare-a-play-build) with the backend app ID and `-PstatifyPlayRelease=true`. CI keeps the ordinary unconfigured build.
 - For build 11, retain build 10’s timeout fix on every URL and use the ten-second presence limit. Check the category-aware service and all 14 Hosting routes first. Compare the approved library byte for byte, check that the release runtime excludes usage analytics and verify an [in-place Play update](../../docs/live-android.md#verify-a-play-installation) with test data. Sign-out clears private writing.
 - Keep a dated [internal test record](../../docs/live-android.md#internal-testing-snapshot) for each Play candidate. Match the signed bundle digest and R8 mapping to the candidate and verify Play’s installed version and certificate separately. Require [certified phone sign-in and profile recovery](../../docs/live-android.md#verify-a-play-installation) before widening distribution.

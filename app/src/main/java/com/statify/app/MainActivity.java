@@ -566,13 +566,18 @@ public class MainActivity extends Surface {
     void bindReflection(TextView quote, Orbit orbit, String[] reflection){
             click(quote,()->{
                 if(reading!=null||live.busy||homeEdition==null||!homeEdition.current())return;
-                reading=new ReadingLayer(this,quote,"Reflection");
-                reading.reflect(orbit,reflection,()->startWriting(homeEdition.item()));
-                usage.record(Usage.Action.REFLECTION);
+                HomeEdition bound=homeEdition;
+                Runnable write=()->{if(bound.current())startWriting(bound.item());else reset(HOME);};
+                reading=new ReadingLayer(this,quote,reflection==null?"Thought":"Reflection");
+                if(reflection==null)reading.thought(orbit,quote,write);
+                else{
+                    reading.reflect(orbit,reflection,write);
+                    usage.record(Usage.Action.REFLECTION);
+                }
             });
             androidx.core.view.ViewCompat.replaceAccessibilityAction(quote,
                 androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
-                "Open reflection",(view,args)->view.performClick());
+                reflection==null?"Open thought":"Open reflection",(view,args)->view.performClick());
     }
     void reflectionActions(LinearLayout row){
         if(homeEdition!=null)homeEdition.actions(row);

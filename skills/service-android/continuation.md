@@ -1,3 +1,9 @@
+# Android 0.7.1 · build 15 candidate · 25 December 2026
+
+[Issue #46](https://github.com/theharithsa/statify-mobile-android/issues/46) follows [build 14](https://github.com/theharithsa/statify-mobile-android/commit/9f3616ce1826a54c0eb92756bcb2062258e66f65). The candidate opens an individual thought or its reviewed reflection, restores Share on Today and centres the morning, evening and writing actions. The standalone page must preserve the exact line without a reflection event. Keep the same library, agreement, privacy choices and recording exclusions.
+
+Follow the [reader checks](../../docs/testing.md#build-15-reader-checks) and [release plan](../../docs/release-plan.md#build-15-rollout). Record the PR, tested revisions, observed results, any failures and signed upgrade evidence on the issue. Check the two reading modes and the full-width Write action independently. This handoff describes the source changes. It does not establish a passing build, live telemetry or Play availability.
+
 # Android 0.7.0 · build 14 · 25 December 2026
 
 [Issue #44](https://github.com/theharithsa/statify-mobile-android/issues/44) follows build 13. Verify the [candidate](../../docs/release-plan.md#build-14-rollout) against [library 3](https://github.com/theharithsa/statify/releases/tag/v0.6.4), agreement 3, the live policy and the Play declaration. The backend contract still accepts the same signed-in join. The Android trigger moved to opening an edition. Do not treat the shared number as live viewers.
