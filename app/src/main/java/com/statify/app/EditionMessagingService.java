@@ -39,16 +39,39 @@ public final class EditionMessagingService extends FirebaseMessagingService {
     // For background notification+data payloads FCM uses the manifest defaults and launcher.
     // Use bundled reviewed text only. Never display free-form data or private writing.
     static String preview(Context context, String id) {
-        String line = EditionThought.validId(id) && !id.startsWith("gentle-")
+        String line = EditionThought.validId(id)
                 ? ThoughtLibrary.text(context, id) : null;
         return line == null ? "Your edition is ready." : line;
     }
+    static String firstAlert(LiveClient client, String edition, String thought) {
+        City city = City.restore(client.prefs);
+        if (city == null) return null;
+        long window = EditionThought.now(java.time.ZoneId.of(city.zone));
+        if (!Edition.id(window).equals(edition) || VisibleThought.id(client.prefs,window) != null)
+            return null;
+        if (!ThoughtLibrary.matches(client.app,thought,window)) return "Your edition is ready.";
+        if (!VisibleThought.claim(client.prefs,window,thought,VisibleThought.Source.ALERT)) return null;
+        ThoughtLibrary.record(client.app,client.prefs,window,thought);
+        return preview(client.app,thought);
+    }
+
     @Override public void onMessageReceived(RemoteMessage message) {
         String editionId = message.getData().get("editionId");
         if (editionId == null || !PauseBook.validEdition(editionId) ||
                 !LiveClient.get(this).notifications() || !permitted(this)) return;
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) return;
+        LiveClient client = LiveClient.get(this);
+        String reader = client.uid();
+        synchronized (client) {
+            if (!client.notifications() || !reader.equals(client.uid())) return;
+            String line = firstAlert(client,editionId,message.getData().get("thoughtId"));
+            if (line == null) return;
+            show(editionId,line);
+        }
+    }
+
+    private void show(String editionId, String line) {
         createChannel(this);
         Intent open = new Intent(this, MainActivity.class)
                 .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -58,7 +81,7 @@ public final class EditionMessagingService extends FirebaseMessagingService {
         Notification notification = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.butterfly)
                 .setContentTitle("Statify")
-                .setContentText(preview(this, message.getData().get("thoughtId")))
+                .setContentText(line)
                 .setContentIntent(tap)
                 .setAutoCancel(true)
                 .setTimeoutAfter(3_600_000L)

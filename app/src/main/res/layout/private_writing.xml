@@ -1,0 +1,8 @@
+<EditText xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:inputType="textCapSentences|textMultiLine|textNoSuggestions"
+    android:importantForAutofill="noExcludeDescendants"
+    android:hint="@string/writing_hint"
+    android:allowUndo="false"
+    android:saveEnabled="false" />

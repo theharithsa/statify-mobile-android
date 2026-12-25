@@ -47,12 +47,12 @@ public class PinnedNavigationTest {
     }
 
     @Test public void homeShrinksReversiblyAndKeepsNavigationAboveHistory() throws Exception {
-        long previous = LiveEdition.now(ZoneId.of("Asia/Kolkata")) - 1;
+        long previous = EditionThought.now(ZoneId.of("Asia/Kolkata")) - 2;
         String day = LocalDate.ofEpochDay(Math.floorDiv(previous, 4)).toString();
         int slot = Math.floorMod(previous, 4);
         JSONObject old = new JSONObject(flow.client.edition(false))
                 .put("localDate", day).put("slot", slot).put("editionId", day + "-" + slot);
-        flow.client.prefs.edit().putString(LiveEdition.CACHE + previous, old.toString()).commit();
+        flow.client.prefs.edit().putString(EditionThought.CACHE + previous, old.toString()).commit();
         flow.begin();
         flow.see("History");
         flow.see("Helpful");
@@ -83,27 +83,33 @@ public class PinnedNavigationTest {
         flow.screen.onActivity(a -> assertBar(a, a.dp(48) + a.dp(20), "Profile"));
     }
 
-    @Test public void readerRetainsCompactBackButtonAndPositionAfterRecreation() {
-        flow.client.embeddedArticle = true;
+    @Test public void writingRetainsCompactBackButtonAndSupportWhenScrolled() {
         flow.client.prefs.edit().putBoolean("motion",false).putBoolean("dark",true).commit();
         flow.begin();
         flow.see("Helpful");
-        flow.tap("A new walking trail winds beneath Cubbon Park’s rain trees");
-        flow.see(OfflineClient.SUMMARY);
-        flow.see(OfflineClient.READ_ON);
+        flow.tap("Write privately");
+        flow.see("Talk to someone");
         laidOut(0);
         flow.screen.onActivity(a -> {
             assertTrue(a.dark);
             assertFalse(a.motion());
-            a.scroll.scrollTo(0, a.dp(90));
-            assertBar(a, a.dp(48), "Back");
+            android.widget.EditText editor=(android.widget.EditText)flow.find(a.content,"What’s on your mind?");
+            editor.setText(new String(new char[60]).replace('\0','\n')+"Last line");
         });
-        flow.screen.recreate();
-        flow.see(OfflineClient.SUMMARY);
-        flow.see(OfflineClient.READ_ON);
+        waitUntil(a->a.body.getHeight()>a.scroll.getHeight()+a.dp(100));
+        flow.screen.onActivity(a->a.scroll.scrollTo(0,a.dp(90)));
         laidOut(90);
-        flow.screen.onActivity(a -> assertBar(a, a.dp(48), "Back"));
+        flow.screen.onActivity(a->{
+            assertBar(a,a.dp(48),"Back");
+            View support=flow.find(a.content,"Talk to someone");
+            assertTrue(support.getTop()>=a.scroll.getBottom());
+        });
         flow.tap("Back");
+        flow.screen.onActivity(a->{
+            assertTrue(a.leaveWriting.isShowing());
+            assertTrue(a.live.draft.endsWith("Last line"));
+            a.leaveWriting.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        });
         flow.see("Helpful");
         laidOut(0);
         flow.screen.onActivity(a -> assertBar(a, a.dp(48)+a.dp(20), "Settings"));

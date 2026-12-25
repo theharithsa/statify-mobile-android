@@ -3,14 +3,13 @@ package com.statify.app;
 import java.net.MalformedURLException;
 import java.net.URL;
 
-/** Only Statify-owned destinations. Publisher and attribution links keep their original URLs. */
+/** Only Statify-owned destinations. Support and attribution links keep their original URLs. */
 enum StatifyEndpoint {
     CURRENT_EDITION("currentEdition"),
     DELETE_ACCOUNT("deleteAccount"),
     GET_PROFILE("getProfile"),
     PAUSE_HISTORY("pauseHistory"),
-    READ_ARTICLE("readArticle"),
-    RECORD_EVENT("recordEvent"),
+    PAUSE_PRESENCE("pausePresence"),
     REGISTER_DEVICE("registerDevice"),
     REPORT_EDITION("reportEdition"),
     REQUEST_TEST_NOTIFICATION("requestTestNotification"),

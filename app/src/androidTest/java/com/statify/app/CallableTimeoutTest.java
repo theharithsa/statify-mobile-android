@@ -26,9 +26,9 @@ public class CallableTimeoutTest {
             long original = control.getTimeout();
             for (StatifyEndpoint endpoint : StatifyEndpoint.values()) {
                 HttpsCallableReference target = functions.getHttpsCallableFromUrl(endpoint.url);
-                HttpsCallableReference configured = LiveClient.configureTimeout(target);
+                HttpsCallableReference configured = LiveClient.configureTimeout(endpoint, target);
                 assertSame(endpoint.name(), target, configured);
-                assertEquals(endpoint.name(), TimeUnit.SECONDS.toMillis(120), configured.getTimeout());
+                assertEquals(endpoint.name(), TimeUnit.SECONDS.toMillis(endpoint == StatifyEndpoint.PAUSE_PRESENCE ? 10 : 120), configured.getTimeout());
                 assertEquals("Other requests must keep their own timeout", original, control.getTimeout());
             }
         } finally {

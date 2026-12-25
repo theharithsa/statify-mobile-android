@@ -21,6 +21,7 @@ public class EditionResultTest {
         fields.put("zone", CITY.zone);
         fields.put("expiresMs", System.currentTimeMillis() + 60000);
         fields.put("sensitive", false);
+        fields.put("thoughtId","life-001");
         fields.put("thought", "A quiet start can leave room to notice more.");
         return fields;
     }
@@ -36,9 +37,7 @@ public class EditionResultTest {
     @Test public void legacyEmptyResponsesKeepTheLocalLine() throws JSONException {
         for (Object nothing : new Object[]{null, JSONObject.NULL}) {
             EditionResult result = new EditionResult(Collections.singletonMap("edition", nothing), CITY, WINDOW);
-            assertNull(result.edition);
-            assertNull(result.reflection);
-            assertFalse(result.retryable);
+            assertNull(result.thought);
         }
         assertThrows(JSONException.class, () -> new EditionResult(Collections.emptyMap(), CITY, WINDOW));
     }
@@ -49,10 +48,8 @@ public class EditionResultTest {
                 Map<String,Object> fields = reflection();
                 fields.put("sensitive", sensitive);
                 EditionResult result = new EditionResult(response(fields, status), CITY, WINDOW);
-                assertNull(result.edition);
-                assertEquals(fields.get("thought"), result.reflection.thought);
-                assertEquals(sensitive, result.reflection.sensitive);
-                assertEquals(!status.equals("quiet"), result.retryable);
+                    assertEquals(fields.get("thought"), result.thought.thought);
+                assertEquals(sensitive, result.thought.sensitive);
             }
         }
     }
@@ -61,7 +58,7 @@ public class EditionResultTest {
         for (Object[] bad : new Object[][]{
                 {"slot", 2}, {"editionId", "2026-12-24-2"}, {"city", "Tokyo"},
                 {"zone", "Asia/Seoul"}, {"country", "KR"}, {"expiresMs", 1L},
-                {"sensitive", null}, {"sensitive", "false"}, {"thought", " "},
+                {"thoughtId", ""}, {"thoughtId", null}, {"sensitive", null}, {"sensitive", "false"}, {"thought", " "},
                 {"thought", "x".repeat(321)}}) {
             Map<String,Object> fields = reflection();
             fields.put((String) bad[0], bad[1]);
@@ -83,53 +80,32 @@ public class EditionResultTest {
         return item;
     }
 
-    @Test public void nearbyCityAndDistanceSurviveCacheWithoutChangingTheHomeEdition() throws JSONException {
-        for (int distance : new int[]{1, 20, 200}) {
-            Map<String,Object> item = regionalStory();
-            item.put("storyCity", "大津市");
-            item.put("distanceKm", (double) distance);
-            item.put("weather", Map.of("category", "mist", "temperatureC", 21));
-            LiveEdition current = new EditionResult(Collections.singletonMap("edition", item), CITY, WINDOW).edition;
-            for (LiveEdition story : new LiveEdition[]{current, new LiveEdition(new JSONObject(current.json), WINDOW)}) {
-                assertTrue(story.matches(CITY));
-                assertEquals("21°  Mist", story.weather);
-                assertEquals("Newsroom", story.publisher);
-                assertTrue(story.regional);
-                assertEquals("大津市", story.storyCity);
-                assertEquals(distance, story.distanceKm);
-            }
-        }
-    }
-
-    @Test public void nearbyMetadataMustBeCompleteAndValidOnRegionalStoriesOnly() {
-        for (Object[] bad : new Object[][]{
-                {"storyCity", null}, {"distanceKm", null}, {"storyCity", JSONObject.NULL},
-                {"storyCity", "  "}, {"storyCity", "Kyoto"}, {"storyCity", "Osaka\nKyoto"},
-                {"storyCity", 5}, {"storyCity", "x".repeat(129)}, {"distanceKm", "20"},
-                {"distanceKm", 0}, {"distanceKm", 201}, {"distanceKm", 1.5},
-                {"scope", "city"}, {"scope", "city-general"}, {"scope", null}}) {
-            Map<String,Object> item = regionalStory();
-            item.put("storyCity", "Otsu");
-            item.put("distanceKm", 10);
-            if (bad[1] == null) item.remove(bad[0]);
-            else item.put((String) bad[0], bad[1]);
-            assertThrows(Arrays.toString(bad), JSONException.class, () ->
-                    new EditionResult(Collections.singletonMap("edition", item), CITY, WINDOW));
-        }
-    }
-
-    @Test public void verifiedStoryWinsAndRetainsPublisherAndRegion() throws JSONException {
+    @Test public void olderPayloadKeepsOnlyIssuedThoughtAndExpiry() throws JSONException {
         Map<String,Object> item = regionalStory();
-        Map<String,Object> data = response(reflection(), "retry");
-        data.put("edition", item);
-        EditionResult result = new EditionResult(data, CITY, WINDOW);
-        assertTrue(result.edition.regional);
-        assertNull(result.edition.storyCity);
-        assertFalse(new JSONObject(result.edition.json).has("distanceKm"));
-        assertEquals("Newsroom", result.edition.publisher);
-        assertNull(result.reflection);
-        assertFalse(result.retryable);
+        item.put("article", Map.of("summary","prior story"));
+        item.put("weather", Map.of("category","mist"));
+        EditionThought copy = new EditionResult(Collections.singletonMap("edition", item), CITY, WINDOW).thought;
+        JSONObject stored = new JSONObject(copy.json());
+        for (String field : List.of("url","headline","article","weather","publisher","scope","topic"))
+            assertFalse(stored.has(field));
+        assertEquals("life-001",stored.getString("thoughtId"));
+        assertEquals(item.get("expiresMs"),stored.getLong("expiresMs"));
+        assertEquals(copy.thought,new EditionThought(stored,WINDOW).thought);
         item.put("zone", "Asia/Seoul");
-        assertThrows(JSONException.class, () -> new EditionResult(data, CITY, WINDOW));
+        assertThrows(JSONException.class, () -> new EditionResult(Collections.singletonMap("edition",item), CITY, WINDOW));
+    }
+
+    @Test public void onlyRealWholeCountsAtLeastThreeAreVisible() {
+        for (Object count : new Object[]{null,JSONObject.NULL,0,1,2,3.5,"7",-5,Double.NaN,Double.POSITIVE_INFINITY})
+            assertNull(LiveState.visibleCount(count));
+        assertEquals(Integer.valueOf(3),LiveState.visibleCount(3.0));
+        assertEquals(Integer.valueOf(7),LiveState.visibleCount(7L));
+    }
+
+    @Test public void preferencesRequireCategoryModeAndDoNotUpgradeAnOldInterest() {
+        assertEquals(Map.of("sync",true,"topicMode","categories","topics",List.of("love","rich-mindset")),
+                LiveClient.preferences(true,Set.of("Business","love","rich-mindset","sports"),""));
+        assertEquals(Map.of("sync",false,"topicMode","categories"),
+                LiveClient.preferences(false,Set.of("business"),"practical"));
     }
 }

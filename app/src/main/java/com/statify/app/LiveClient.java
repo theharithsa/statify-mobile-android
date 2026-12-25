@@ -14,6 +14,7 @@ import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.functions.FirebaseFunctions;
 import com.google.firebase.functions.HttpsCallableReference;
 import com.google.firebase.messaging.FirebaseMessaging;
+import java.io.File;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
@@ -21,12 +22,40 @@ import java.util.concurrent.TimeUnit;
 class LiveClient {
     static final Map<String,Object> EMPTY = Collections.emptyMap();
     static final String STORE = "statify-account";
-    private final Context app;
+    final Context app;
     final SharedPreferences prefs;
     private FirebaseAuth auth;
     private FirebaseFunctions functions;
     private Task<?> tail = Tasks.forResult(null);
-    private boolean sending, historySending;
+    private boolean historySending;
+    // A destroyed Activity may return in this process. The bundle gets a random
+    // handle only. Never put the words, the item, or an Activity in saved state.
+    private String resumeKey, resumeReader, resumeText;
+    private PauseBook.Item resumeItem;
+
+    String holdWriting(PauseBook.Item item, String draft) {
+        forgetWriting();
+        if (item == null || !active()) return null;
+        resumeReader = uid();
+        resumeItem = item;
+        resumeText = draft;
+        resumeKey = UUID.randomUUID().toString();
+        return resumeKey;
+    }
+
+    void takeWriting(String key, LiveState state) {
+        if (key == null || !key.equals(resumeKey)) return;
+        if (active() && uid().equals(resumeReader) && state.writing == null) {
+            state.writing = resumeItem;
+            state.draft = resumeText;
+        }
+        forgetWriting();
+    }
+
+    void forgetWriting() {
+        resumeKey = resumeReader = resumeText = null;
+        resumeItem = null;
+    }
     final PauseHistory history;
 
     static LiveClient get(Context context) {
@@ -75,10 +104,13 @@ class LiveClient {
         if (!configured()) return;
         // An older installation may still have an anonymous session. Never use
         // those credentials for a Google account or inherit its private settings.
-        if (!prefs.contains("uid")) return;
+        if (!prefs.contains("uid")) {
+            clearNoticesAndShares();
+            return;
+        }
         initialize();
         if (!active()) {
-            prefs.edit().clear().apply();
+            clearReader();
             auth.signOut();
         } else if (notifications()) {
             refreshToken();
@@ -96,7 +128,10 @@ class LiveClient {
                             auth.signOut();
                             return failure("Google account required.");
                         }
-                        if (!active()) prefs.edit().clear().putString("uid", uid()).apply();
+                        if (!active()) {
+                            clearReader();
+                            prefs.edit().putString("uid", uid()).apply();
+                        }
                         return Tasks.forResult(EMPTY);
                     });
         });
@@ -120,15 +155,16 @@ class LiveClient {
         return Tasks.forException(new IllegalStateException(message));
     }
 
-    static HttpsCallableReference configureTimeout(HttpsCallableReference target) {
-        // Functions 23.0.1 withTimeout() copies the name and drops a custom URL.
-        // Each request has its own reference, so configure that instance in place.
-        target.setTimeout(120, TimeUnit.SECONDS);
+    static HttpsCallableReference configureTimeout(StatifyEndpoint endpoint, HttpsCallableReference target) {
+        // Functions 23.0.1 withTimeout() copies the callable name and loses a custom
+        // URL. Each request gets a fresh reference, so set the timeout in place.
+        target.setTimeout(endpoint == StatifyEndpoint.PAUSE_PRESENCE ? 10 : 120, TimeUnit.SECONDS);
         return target;
     }
 
     Task<Map<String,Object>> call(StatifyEndpoint endpoint, Map<String,Object> body) {
-        return configureTimeout(functions.getHttpsCallableFromUrl(endpoint.url)).call(body)
+        HttpsCallableReference target = configureTimeout(endpoint, functions.getHttpsCallableFromUrl(endpoint.url));
+        return target.call(body)
                 .onSuccessTask(result -> {
                     if (!(result.getData() instanceof Map)) return failure("Invalid response.");
                     Map<String,Object> parsed = new HashMap<>();
@@ -150,12 +186,13 @@ class LiveClient {
         return submit(() -> call(StatifyEndpoint.SEARCH_CITIES, query));
     }
 
-    private static Map<String,Object> preferences(boolean sync, Set<String> topics, String style) {
+    static Map<String,Object> preferences(boolean sync, Set<String> topics, String style) {
         Map<String,Object> body = new HashMap<>();
         body.put("sync", sync);
+        body.put("topicMode", "categories");
         if (sync) {
             List<String> selected = new ArrayList<>();
-            for (String name : topics) selected.add(name.toLowerCase(Locale.ROOT));
+            for (String slug : Edition.categories) if (topics.contains(slug)) selected.add(slug);
             body.put("topics", selected);
             if (!style.isEmpty()) body.put("thoughtStyle", style);
         }
@@ -210,8 +247,16 @@ class LiveClient {
         return submit(() -> call(StatifyEndpoint.CURRENT_EDITION, EMPTY));
     }
 
-    Task<Map<String,Object>> readArticle(String editionId) {
-        return submit(() -> call(StatifyEndpoint.READ_ARTICLE, Collections.singletonMap("editionId", editionId)));
+    Task<Map<String,Object>> pausePresence(boolean join, long window) {
+        // A tap is a single immediate request. Never queue it behind a slow edition fetch,
+        // persist it with history or replay it on reconnect.
+        City city = City.restore(prefs);
+        if (!active() || city == null || EditionThought.now(java.time.ZoneId.of(city.zone)) != window)
+            return failure("Edition changed.");
+        Map<String,Object> body = new HashMap<>();
+        body.put("join",join);
+        body.put("editionId",Edition.id(window));
+        return call(StatifyEndpoint.PAUSE_PRESENCE,body);
     }
 
     Task<Map<String,Object>> reportEdition(String editionId, String reason) {
@@ -238,6 +283,10 @@ class LiveClient {
 
     void remember(String edition, String action) {
         if (!active() || !history.enabled()) return;
+        City city = City.restore(prefs);
+        if (city == null) return;
+        long now = EditionThought.now(java.time.ZoneId.of(city.zone));
+        if (Edition.id(now).equals(edition) && VisibleThought.local(prefs,now)) return;
         history.queue(edition, action);
         flushHistory();
     }
@@ -262,76 +311,27 @@ class LiveClient {
         });
     }
 
-    Task<Map<String,Object>> consent(boolean enabled) {
-        if (!enabled) {
-            SharedPreferences.Editor clear = prefs.edit().remove("learning").remove("pending")
-                    .putBoolean("withdrawing", true);
-            for (String key : prefs.getAll().keySet()) {
-                if (key.startsWith("shown.") || key.startsWith("queued.")) clear.remove(key);
-            }
-            clear.apply();
-        }
-        Map<String,Object> body = new HashMap<>();
-        body.put("enabled", enabled);
-        if (enabled) body.put("version", "v1");
-        return submit(() -> call(StatifyEndpoint.SET_TRAINING_CONSENT, body).onSuccessTask(result -> {
-            prefs.edit().putBoolean("learning", enabled).remove("withdrawing").apply();
-            return Tasks.forResult(result);
-        }));
-    }
-
-    // Durably queue only the slot and action, never a headline or location.
-    // The server deduplicates retries and always receives the impression first.
-    void event(String editionId, String action) {
-        if (!learning() || editionId == null) return;
-        Set<String> pending = new TreeSet<>(prefs.getStringSet("pending", Collections.emptySet()));
-        String shown = editionId + ":0shown";
-        if (!prefs.getBoolean("shown." + editionId, false)) pending.add(shown);
-        if (!"shown".equals(action)) pending.add(editionId + ":1" + action);
-        SharedPreferences.Editor edit = prefs.edit().putStringSet("pending", pending);
-        if (!prefs.contains("queued." + editionId))
-            edit.putLong("queued." + editionId, System.currentTimeMillis());
-        edit.apply();
-        flush();
+    // Preserve withdrawal for people who enabled the previous activity model.
+    // This client never enables it or uploads old queued actions.
+    Task<Map<String,Object>> withdrawLearning() {
+        prefs.edit().remove("learning").putBoolean("withdrawing",true).apply();
+        return submit(() -> call(StatifyEndpoint.SET_TRAINING_CONSENT, Collections.singletonMap("enabled",false))
+                .onSuccessTask(result -> {
+                    prefs.edit().remove("withdrawing").apply();
+                    return Tasks.forResult(result);
+                }));
     }
 
     void flush() {
-        flushHistory();
-        if (!active() || sending) return;
-        if (prefs.getBoolean("withdrawing", false)) { consent(false); return; }
-        if (!learning()) return;
-        Set<String> pending = new TreeSet<>(prefs.getStringSet("pending", Collections.emptySet()));
-        // A server edition expires after one day. Never accumulate local action history.
-        long cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1);
-        SharedPreferences.Editor purge = prefs.edit();
-        for (String key : prefs.getAll().keySet()) {
-            if (!key.startsWith("queued.") || prefs.getLong(key, 0) > cutoff) continue;
-            String expired = key.substring("queued.".length());
-            purge.remove(key).remove("shown." + expired);
-            pending.removeIf(action -> action.startsWith(expired + ":"));
+        if (!active()) return;
+        if (prefs.contains("pending")) {
+            SharedPreferences.Editor clear = prefs.edit().remove("pending");
+            for (String key : prefs.getAll().keySet())
+                if (key.startsWith("shown.") || key.startsWith("queued.")) clear.remove(key);
+            clear.apply();
         }
-        purge.putStringSet("pending", pending).apply();
-        if (pending.isEmpty()) return;
-        String item = pending.iterator().next();
-        String id = item.substring(0, item.indexOf(':'));
-        String action = item.substring(item.indexOf(':') + 2);
-        Map<String,Object> request = new HashMap<>();
-        request.put("editionId", id);
-        request.put("action", action);
-        String user = uid();
-        sending = true;
-        submit(() -> learning() ? call(StatifyEndpoint.RECORD_EVENT, request) : failure("Personalisation off."))
-                .addOnCompleteListener(task -> {
-                    sending = false;
-                    if (!learning() || !user.equals(uid())) return;
-                    if (!task.isSuccessful() && !EventError.permanent(task.getException())) return;
-                    Set<String> remaining = new TreeSet<>(prefs.getStringSet("pending", Collections.emptySet()));
-                    remaining.remove(item);
-                    SharedPreferences.Editor edit = prefs.edit().putStringSet("pending", remaining);
-                    if (task.isSuccessful() && action.equals("shown")) edit.putBoolean("shown." + id, true);
-                    edit.apply();
-                    flush();
-                });
+        flushHistory();
+        if (prefs.getBoolean("withdrawing", false)) withdrawLearning();
     }
 
     private static final class EventError {
@@ -367,9 +367,25 @@ class LiveClient {
         }));
     }
 
+    private void clearNoticesAndShares() {
+        // Includes background FCM notifications with system-generated tags.
+        app.getSystemService(NotificationManager.class).cancelAll();
+        File[] exports = new File(app.getCacheDir(), "thoughts").listFiles();
+        if (exports != null) for (File file : exports) if (file.isFile()) file.delete();
+    }
+
+    synchronized void clearReader() {
+        forgetWriting();
+        // Finish the account boundary before showing sign-in, even on immediate process exit.
+        boolean erased = prefs.edit().clear().commit();
+        clearNoticesAndShares();
+        historySending = false;
+        if (!erased) throw new IllegalStateException("Couldn’t clear this device. Please try again.");
+    }
+
     Task<Map<String,Object>> endSession(Map<String,Object> response) {
         boolean hadToken = notifications();
-        prefs.edit().clear().apply();
+        clearReader();
         auth.signOut();
         GoogleLogin.clear(app);
         return hadToken ? dropToken(response) : Tasks.forResult(response);

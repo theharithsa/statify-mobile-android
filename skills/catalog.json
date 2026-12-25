@@ -105,7 +105,7 @@
       "id": "service-android",
       "kind": "service",
       "path": "skills/service-android/SKILL.md",
-      "description": "Maintain Statify Android sign-in, location, statify.today routing, Firebase editions, private learning, reminders, sharing and device tests.",
+      "description": "Maintain Statify Android sign-in, city clocks, statify.today routing, thought categories, private writing, anonymous presence, support links, reminders and device tests.",
       "dependsOn": [
         "project-implementation",
         "project-testing",
@@ -167,14 +167,12 @@
         "app/src/main/java/com/statify/app/MainActivity.java",
         "app/src/main/java/com/statify/app/Surface.java",
         "app/src/main/java/com/statify/app/PinnedNavigation.java",
-        "app/src/main/java/com/statify/app/ArticleBody.java",
         "app/src/main/java/com/statify/app/ThoughtShare.java",
         "app/src/main/java/com/statify/app/EditionBook.java",
         "app/src/main/java/com/statify/app/Orbit.java",
         "app/src/main/java/com/statify/app/LiveClient.java",
         "app/src/main/java/com/statify/app/StatifyEndpoint.java",
         "app/src/main/java/com/statify/app/LiveState.java",
-        "app/src/main/java/com/statify/app/LiveEdition.java",
         "app/src/main/java/com/statify/app/EditionThought.java",
         "app/src/main/java/com/statify/app/EditionResult.java",
         "app/src/main/java/com/statify/app/Edition.java",
@@ -200,7 +198,7 @@
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "ef1e9cdae8285bd952ff7ba18512fdcdaf7766ca"
+      "lastReviewedRevision": "908e584cfdd54d8d09390c438e667f08c8b2a6e0"
     },
     {
       "id": "functions",

@@ -17,9 +17,6 @@ final class Glyph extends View {
     static final String WRITE="M4 16L16 4Q18 2 20 4Q22 6 20 8L8 20L3 21ZM14 6L18 10";
     static final String SHARE="M12 15V2M7 7L12 2L17 7M6 10H4V21H20V10H18";
     static final String BACK="M15 4L7 12L15 20";
-    static final String SUN="M17 12A5 5 0 1 1 7 12A5 5 0 1 1 17 12M12 1V3M12 21V23M1 12H3M21 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4";
-    static final String MOON="M20 16A9 9 0 0 1 8 4A9 9 0 1 0 20 16Z";
-    static final String CLOUD="M6 17A4 4 0 0 1 6 9A6 6 0 0 1 18 10A3.5 3.5 0 0 1 18 17Z";
     Glyph(Context c,String d,int color,int size){
         super(c);path=PathParser.createPathFromPathData(d);this.size=size;
         p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.8f);

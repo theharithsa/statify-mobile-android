@@ -2,9 +2,21 @@
 
 The current template version and migration history are recorded in [docs/template-changelog.md](docs/template-changelog.md). Generated applications may use this root file for their own releases; keep template provenance separate.
 
-## Unreleased · Android 0.4.2 draft · build 10
+## Android 0.5.0 · build 11 for internal testing
 
-Fixed a crash that could prevent Statify from loading your profile after Google sign-in. Android keeps the original Statify address when setting a request timeout. The fix applies to all 13 service calls, including editions, history and account actions.
+The reader retains the Firebase timeout fix from build 10. It also prevents repeated thoughts after travel and stale responses at the evening change. Back asks before discarding edits. A failed save leaves your words on screen. The city and sharing controls accommodate larger type.
+
+A morning or evening thought now has space for private writing. Keep it on this device or let it go. You can also join the anonymous count for your edition. The count stays hidden until three people join. **Talk to someone** is available even when the app is offline.
+
+Choose thought categories in place of the earlier topic list. This candidate removes the article view, weather, manual refresh and activity learning. Previous private lines remain editable. You can still remove preferences learned in older builds.
+
+Readers now get their own order of thoughts. One in three editions looks for a new thought in a selected category first. Categories with no active thoughts stay hidden. If you open Statify offline, reconnecting keeps that thought in place until the next edition.
+
+**Let it go** records a pause without marking writing as kept. A failed **I’m here** tap needs a fresh tap in the current edition. Signing out clears reminders, temporary share images, local history, writing and saved thoughts before the next sign-in.
+
+## Android 0.4.2 · internal testing · build 10
+
+On 25 December 2026, [Android 0.4.2 (10)](https://github.com/theharithsa/statify-mobile-android/releases/tag/v0.4.2) replaced 0.4.1 (9) on the internal track. The update preserves each of the 13 Firebase service addresses when setting the timeout. It includes the retirement of eleven noon-only thoughts.
 
 ## Android 0.4.1 · internal testing · build 9
 
