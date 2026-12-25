@@ -1,3 +1,11 @@
+## Android 0.12.0 · build 23
+
+[Issue #62](https://github.com/theharithsa/statify-mobile-android/issues/62) · Inspected base `976a38c5235fcdc94729c2ff9bb57ede3a1ee1fc` · [Verification](../../docs/testing.md#build-23-checks)
+
+The candidate adds notice 6, account admission, up to four sync installations, automatic writing keys and local QR handoff. Saved now lives in **Settings → Saved & sync**. The share preview supports three export sizes. Reading refresh lives in About Statify.
+
+Local debug JVM checks including key parsing, both debug APK builds and release lint passed during development. Repeat checks on the actual candidate. Verify server compatibility, Play disclosures, a signed multi-device restore and optional analytics delivery independently. No production rollout is established by these checks.
+
 ## Android 0.11.0 · build 22
 
 [Issue #60](https://github.com/theharithsa/statify-mobile-android/issues/60) · Inspected base `1a84d5e72d1cebf220afd9182f556945e8ee704c` · [Checks](../../docs/testing.md#build-22-checks) · [Release plan](../../docs/release-plan.md#build-22-rollout)

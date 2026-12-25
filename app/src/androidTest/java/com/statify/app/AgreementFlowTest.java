@@ -49,7 +49,7 @@ public final class AgreementFlowTest {
         flow.see("Before you begin");
         flow.see(Agreement.COUNT);
         flow.see(Agreement.LIMIT);
-        assertEquals(5, Agreement.VERSION);
+        assertEquals(6, Agreement.VERSION);
         assertFalse(flow.client.pausePresence(true,EditionThought.now(java.time.ZoneId.of("Europe/London"))).isSuccessful());
         flow.screen.onActivity(a -> {
             assertNull(flow.find(a.content, "Sign in with Google"));
@@ -60,6 +60,39 @@ public final class AgreementFlowTest {
         assertEquals(0, flow.client.editionRequests);
         assertEquals(0, flow.client.goodRequests);
         assertTrue(flow.client.presenceRequests.isEmpty());
+    }
+
+    @Test public void syncChoiceDefaultsOnAndCanBeDeclinedBeforeAnyAccountTraffic(){
+        flow.screen.onActivity(a->assertTrue(((android.widget.CheckBox)flow.find(a.content,"Sync my saves")).isChecked()));
+        flow.tap("Sync my saves");
+        flow.screen.recreate();
+        flow.tap("Agree and continue");
+        flow.tap("Sign in with Google");
+        flow.see("Help improve Statify?");
+        assertFalse(prefs.getBoolean(DeviceSync.SAVES,true));
+        assertFalse(prefs.getBoolean(DeviceSync.WRITING,true));
+        assertEquals(0,flow.client.editionRequests);
+    }
+
+    @Test public void installationHandlesStayPrivateToOneAccount(){
+        String first=DeviceSync.device(flow.app,"test-reader-one");
+        assertEquals(4,java.util.UUID.fromString(first).version());
+        assertNotEquals(first,DeviceSync.device(flow.app,"test-reader-two"));
+        assertEquals(first,DeviceSync.device(flow.app,"test-reader-one"));
+    }
+
+    @Test public void fullAccountIsStoppedBeforeSetupOrAnalytics(){
+        flow.client.admissionFull=true;
+        flow.tap("Agree and continue");flow.tap("Sign in with Google");
+        flow.see(LiveState.FULL);
+        flow.screen.recreate();flow.see(LiveState.FULL);
+        assertFalse(flow.client.prefs.contains("city"));
+        flow.see("Delete account");
+        assertNull(flow.client.registration);
+        assertNull(City.restore(prefs));
+        assertEquals(0,flow.client.editionRequests);
+        flow.client.admissionFull=false;
+        flow.tap("Retry");flow.see("Help improve Statify?");
     }
 
     @Test public void policyOpensWithoutCredentialsAndDecliningCreatesNothing() {
@@ -130,8 +163,8 @@ public final class AgreementFlowTest {
         flow.see("Write");
         flow.screen.onActivity(a -> assertTrue(a.usage.enabled()));
         flow.tap("Settings");
-        flow.see(Agreement.STOP);
         flow.tap("Analytics");
+        flow.see(Agreement.STOP);
         flow.tap("No, thanks");
         flow.see("Policy notes");
         flow.screen.recreate();

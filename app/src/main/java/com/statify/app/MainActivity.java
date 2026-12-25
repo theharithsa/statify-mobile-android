@@ -30,6 +30,7 @@ public class MainActivity extends Surface {
     final ArrayList<String> stack=new ArrayList<>();
     LiveState live;
     Usage usage;
+    boolean syncChoice=true;
     EditionBook book;
     PauseBook pauses;
     Set<String> selection;
@@ -71,13 +72,15 @@ public class MainActivity extends Surface {
         getOnBackPressedDispatcher().addCallback(this,new androidx.activity.OnBackPressedCallback(true){
             @Override public void handleOnBackPressed(){requestBack();}
         });
+        syncChoice=saved==null?prefs.getBoolean(DeviceSync.SAVES,true)||prefs.getBoolean(DeviceSync.WRITING,true):saved.getBoolean("syncChoice",true);
         boolean agreed=Agreement.current(prefs);
         boolean active=agreed&&live.client.active();
         if(!agreed){
             usage.stop();
             stack.add(Agreement.INTRO);
             if(saved!=null&&saved.getBoolean("declined"))stack.add(Agreement.REFUSED);
-        }else if(active&&!usage.answered())stack.add(Agreement.ANALYTICS);
+        }else if(active&&live.waitingForAdmission())stack.add(WELCOME);
+        else if(active&&!usage.answered())stack.add(Agreement.ANALYTICS);
         else if(saved!=null && active && live.client.uid().equals(saved.getString("owner"))){
             ArrayList<String> pages=saved.getStringArrayList("pages");
             if(pages!=null)stack.addAll(pages);
@@ -100,7 +103,7 @@ public class MainActivity extends Surface {
     }
     void agree(){
         if(!Agreement.INTRO.equals(page)||live.busy)return;
-        if(!Agreement.accept(prefs)){toast("Couldn’t save your choice. Please try again.");return;}
+        if(!Agreement.accept(prefs,syncChoice)){toast("Couldn’t save your choice. Please try again.");return;}
         live.client.resume();
         live.restore();
         enterAccount();
@@ -108,6 +111,7 @@ public class MainActivity extends Surface {
     private void enterAccount(){
         if(!Agreement.current(prefs)){reset(Agreement.INTRO);return;}
         if(!live.client.active()){reset(WELCOME);return;}
+        if(live.waitingForAdmission()){reset(WELCOME);if(!live.busy)live.loadProfile();return;}
         if(!usage.answered()){reset(Agreement.ANALYTICS);return;}
         reset(City.restore(prefs)==null?WELCOME:HOME);
         startReader();
@@ -136,6 +140,7 @@ public class MainActivity extends Surface {
     }
     @Override protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);
+        out.putBoolean("syncChoice",syncChoice);
         out.putBoolean("declined",Agreement.REFUSED.equals(page));
         if(!Agreement.current(prefs))return;
         out.putString("owner",live.client.uid());
@@ -160,7 +165,10 @@ public class MainActivity extends Surface {
         started=true;
         live.listen(this::liveChanged,this::updatePresence);
         live.client.saved.listener=()->{
-            if(started && !live.ending && (PRIVACY.equals(page)||SAVED.equals(page)))liveChanged();
+            if(started && !live.ending && (DeviceSync.PAGE.equals(page)||SAVED.equals(page)))liveChanged();
+        };
+        live.client.writingBackup.listener=()->{
+            if(started&&!live.ending&&reading==null&&(DeviceSync.PAGE.equals(page)||WritingBackup.PAGE.equals(page)||SAVED.equals(page)))liveChanged();
         };
         if(interruptedCheck&&HOME.equals(page))draw(0);
         interruptedCheck=false;
@@ -171,7 +179,7 @@ public class MainActivity extends Surface {
         }
     }
     private void startReader(){
-        if(live.ending||!Agreement.current(prefs)||!live.client.active()||!usage.answered())return;
+        if(live.ending||!Agreement.current(prefs)||!live.client.active()||!usage.answered()||live.waitingForAdmission())return;
         usage.opened(Visits.date(currentWindow()));
         if(City.restore(prefs)!=null){
             live.visit(currentWindow());
@@ -185,12 +193,31 @@ public class MainActivity extends Surface {
         live.goods.foreground(this::updateGoodThing);
         updateGoodThing();
         if(live.client.active())live.client.flush();
-        if(SAVED.equals(page))live.client.saved.refresh();
+        if(City.restore(prefs)!=null)syncSaves();
         if(HOME.equals(page))live.returning();
         if(!stack.contains(CITY)&&prefs.getBoolean("automatic",false)){
             cityCheckFor=live.client.uid();
             checkCityWhenReady();
         }
+    }
+    private boolean recheckingDevice;
+    void syncSaves(){
+        if(live.ending||!live.client.active()||!Agreement.current(prefs)||City.restore(prefs)==null)return;
+        if(DeviceSync.blocked(prefs)){
+            if(recheckingDevice||prefs.getBoolean(DeviceSync.REMOVED,false))return;
+            recheckingDevice=true;
+            String reader=live.client.uid();
+            live.client.devices(this,"syncDevices",null).addOnCompleteListener(task->{
+                recheckingDevice=false;
+                if(!task.isSuccessful()||live.ending||!live.client.active()||!reader.equals(live.client.uid())
+                        ||isDestroyed()||isFinishing())return;
+                try{DeviceSync.status(prefs,task.getResult());}catch(IllegalArgumentException invalid){return;}
+                if(!DeviceSync.blocked(prefs)){syncSaves();live.client.flush();}
+            });
+            return;
+        }
+        live.client.saved.connect();
+        live.client.writingBackup.refresh();
     }
     private boolean checkingWords,fetchingWords;
     private long checkedAt=-1,checkedWindow=-1;
@@ -221,6 +248,8 @@ public class MainActivity extends Surface {
             if(check!=checkNumber||isDestroyed()||isFinishing())return;
             fetchingWords=false;
             checkedAt=complete?SystemClock.elapsedRealtime():-1;
+            if(complete&&started&&City.restore(prefs)!=null&&!WritingBackup.enabled(prefs))
+                live.client.writingBackup.refresh();
             updateRefreshControl();
             if(manual&&started&&OPTIONS.equals(page))toast(complete?"Readings are up to date.":"Couldn’t check for updates. Try again when connected.");
             finishWords(check,true);
@@ -267,6 +296,7 @@ public class MainActivity extends Surface {
         if (goodPanel != null && reading==null) goodPanel.removeAllViews();
         boolean resumeCity=CITY.equals(page)&&live.locating;
         live.client.saved.listener=null;
+        live.client.writingBackup.listener=null;
         live.listen(null,null);cancelLocation();
         live.locating=resumeCity;
         super.onStop();
@@ -277,7 +307,7 @@ public class MainActivity extends Surface {
         if(target!=null){
             switch(target){
                 case AUTHENTICATED:enterAccount();return;
-                case HOME:live.visit(currentWindow());reset(HOME);schedule();return;
+                case HOME:live.visit(currentWindow());reset(HOME);schedule();syncSaves();return;
                 case WELCOME:
                     checkNumber++;checkingWords=fetchingWords=false;checkedReader=null;checkedAt=-1;
                     savedPage.reset();live.drawVisit=null;homeEdition=null;
@@ -310,7 +340,7 @@ public class MainActivity extends Surface {
     }
     @Override protected void onResume(){
         super.onResume();
-        if(live.ending||!Agreement.current(prefs)||!live.client.active()||!usage.answered())return;
+        if(live.ending||!Agreement.current(prefs)||!live.client.active()||!usage.answered()||live.waitingForAdmission())return;
         if(ALERTS.equals(page)||(idleToday()&&
                 (shownWindow!=currentWindow()||live.needsRefresh(currentWindow()))))draw(0);
         pauses.migrate();
@@ -326,6 +356,9 @@ public class MainActivity extends Surface {
     @Override protected void onPause(){clock.removeCallbacks(tick);super.onPause();}
     void open(String target){
         if(live.busy)return;
+        if(OPTIONS.equals(target))usage.record(Usage.Action.SETTINGS);
+        else if(LOOK.equals(target))usage.record(Usage.Action.APPEARANCE);
+        else if(ALERTS.equals(target))usage.record(Usage.Action.ALERTS);
         live.message="";
         if(HOME.equals(page))homeOffset=scroll.getScrollY();
         if(SAVED.equals(page))savedPage.offset=scroll.getScrollY();
@@ -356,6 +389,7 @@ public class MainActivity extends Surface {
         super.onDestroy();
     }
     void back(){
+        if(OPTIONS.equals(page)||LOOK.equals(page)||ALERTS.equals(page))usage.record(Usage.Action.BACK);
         if(live.busy)return;
         if(stack.size()<2){finish();return;}
         if(CITY.equals(page))cancelLocation();
@@ -408,6 +442,8 @@ public class MainActivity extends Surface {
             case OPTIONS:settings();break;
             case LOOK:appearance();break;
             case PRIVACY:privacy();break;
+            case DeviceSync.PAGE:syncPage();break;
+            case DeviceSync.DEVICES:new DeviceSettings(this).show();break;
             case ALERTS:alerts();break;
             case CUSTOM:personalisation();break;
             default:throw new IllegalStateException(page);
@@ -688,6 +724,7 @@ public class MainActivity extends Surface {
         more.addView(new Glyph(this,DOWN,MUTED,16),dp(20),dp(22));
         ScrollView host=scroll;
         click(more,()->{
+            usage.record(Usage.Action.EARLIER);
             int anchor=panel.getTop()+host.getPaddingTop();
             if(motion())host.smoothScrollTo(0,anchor);else host.scrollTo(0,anchor);
         });
@@ -732,7 +769,10 @@ public class MainActivity extends Surface {
                 HomeEdition bound=homeEdition;
                 Runnable write=()->{if(bound.current())startWriting(bound.item());else reset(HOME);};
                 reading=new ReadingLayer(this,quote,reflection==null?"Thought":"Reflection");
-                if(reflection==null)reading.thought(orbit,quote,write);
+                if(reflection==null){
+                    reading.thought(orbit,quote,write);
+                    if(bound.canShare())usage.record(Usage.Action.THOUGHT);
+                }
                 else{
                     reading.reflect(orbit,reflection,write);
                     usage.record(Usage.Action.REFLECTION);
@@ -811,10 +851,10 @@ public class MainActivity extends Surface {
         flex(header,type("History",28,INK,true));
         header.addView(type((historyIndex+1)+" / "+entries.size(),14,MUTED,false));
         icon(header,"More recent",Glyph.BACK,()->{
-            if(historyIndex>0){historyIndex--;history(panel,entries,-1);}
+            if(historyIndex>0){usage.record(Usage.Action.EDITION_STEP);historyIndex--;history(panel,entries,-1);}
         }).setAlpha(historyIndex>0?1f:.25f);
         icon(header,"Older edition",RIGHT,()->{
-            if(historyIndex+1<entries.size()){historyIndex++;history(panel,entries,1);}
+            if(historyIndex+1<entries.size()){usage.record(Usage.Action.EDITION_STEP);historyIndex++;history(panel,entries,1);}
         }).setAlpha(historyIndex+1<entries.size()?1f:.25f);
         EditionThought entry=entries.get(historyIndex);
         artwork(entry.slot,175,true);
@@ -833,7 +873,7 @@ public class MainActivity extends Surface {
         if(reportable(entry))option("Report earlier thought","",()->openReport(entry));
         LinearLayout up=row(0);up.setMinimumHeight(dp(72));
         up.addView(type("Back to today",15,INK,true));
-        click(up,()->{if(motion())scroll.smoothScrollTo(0,0);else scroll.scrollTo(0,0);});
+        click(up,()->{usage.record(Usage.Action.TODAY);if(motion())scroll.smoothScrollTo(0,0);else scroll.scrollTo(0,0);});
         if(direction!=0&&motion()){
             details.setTranslationX(dp(32)*direction);details.setAlpha(.2f);
             details.animate().alpha(1).translationX(0).setDuration(315).setInterpolator(EASE);
@@ -880,11 +920,11 @@ public class MainActivity extends Surface {
     }
     void appearance(){
         artwork(2,180,false);
-        choice("Match device",!prefs.contains("dark"),()->{prefs.edit().remove("dark").apply();draw(0);});
+        choice("Match device",!prefs.contains("dark"),()->{usage.record(Usage.Action.THEME);prefs.edit().remove("dark").apply();draw(0);});
         for(boolean night:new boolean[]{false,true})
-            choice(night?"Dark":"Light",prefs.contains("dark")&&dark==night,()->{prefs.edit().putBoolean("dark",night).apply();draw(0);});
+            choice(night?"Dark":"Light",prefs.contains("dark")&&dark==night,()->{usage.record(Usage.Action.THEME);prefs.edit().putBoolean("dark",night).apply();draw(0);});
         label("Movement",21,INK,32);divider(14);
-        option("Animate artwork",prefs.getBoolean("motion",true)?"On":"Off",()->toggle("motion"));
+        option("Animate artwork",prefs.getBoolean("motion",true)?"On":"Off",()->{usage.record(Usage.Action.MOTION);toggle("motion");});
         label("Turning animations off in Android also stops the artwork.",15,MUTED,14);
     }
     void toggle(String key){prefs.edit().putBoolean(key,!prefs.getBoolean(key,true)).apply();draw(0);}
@@ -905,7 +945,7 @@ public class MainActivity extends Surface {
         divider(20);
         if(live.sync)option("Thought style",styleLabel(),this::chooseStyle);
         if(City.restore(prefs)==null)
-            label("Cloud history, saved reading sync and encrypted writing backup are separate choices. Each starts off.",14,MUTED,12);
+            label("Manage bookmarks and encrypted writing in Settings → Saved & sync. Cloud history is separate.",14,MUTED,12);
         reminders();
         space();
         button("See my edition",true,20,this::save);
@@ -914,7 +954,7 @@ public class MainActivity extends Surface {
         return live.style.isEmpty()?"Auto":live.style.substring(0,1).toUpperCase(Locale.ROOT)+live.style.substring(1);
     }
     void reminders(){
-        option("Edition reminders",live.reminders?"On":"Off",()->{live.reminders=!live.reminders;draw(0);});
+        option("Edition reminders",live.reminders?"On":"Off",()->{usage.record(Usage.Action.REMINDER);live.reminders=!live.reminders;draw(0);});
         label(live.reminders?"Up to two reminders at 6 am and 6 pm. A thought may appear on your lock screen. Sensitive editions use a neutral alert. This sends a device token to Statify.":
                 "Read in the app without push notifications.",14,MUTED,10);
     }
@@ -1011,8 +1051,11 @@ public class MainActivity extends Surface {
         String title=item.title(this);
         if(readingWriting&&!item.line.isEmpty()){readKeptWriting(item,title);return;}
         label(title==null?"Private writing":title,23,INK,20);
-        label("Keep it saves your words in Saved. Let it go keeps an encrypted copy only on this phone for 24 hours. Recover or erase it in Settings → Writing & backup.",14,MUTED,14);
-        if(WritingBackup.enabled(prefs))label("Encrypted backup is on. Changes to previously backed-up notes need a connection. Check Settings before signing out.",14,MUTED,10);
+        label("Keep it saves your words in Saved. Let it go keeps an encrypted copy only on this phone for 24 hours. Recover or erase it in Settings → Saved & sync → Writing & backup.",14,MUTED,14);
+        if(DeviceSync.active(prefs,DeviceSync.WRITING)){
+            label(live.client.writingBackup.needsKey()?"Link this phone in Saved & sync to unlock encrypted writing.":
+                    "Kept writing syncs with end-to-end encryption. Save your key in Saved & sync before signing out.",14,MUTED,10);
+        }
         if(live.client.history.enabled()&&item.issued())
             label("Only Keep it marks writing in cloud history. Let it go keeps the pause and clears that mark.",14,MUTED,8);
         EditText line=(EditText)getLayoutInflater().inflate(R.layout.private_writing,body,false);
@@ -1117,11 +1160,33 @@ public class MainActivity extends Surface {
         live.pausedDate=item.edition.substring(0,10);
         if(item.issued())live.client.remember(item.edition,kept?"wrote":item.line.isEmpty()?"pause":"eraseLine");
     }
+    private AlertDialog.Builder warnBeforeErase(AlertDialog.Builder builder,String explanation){
+        WritingBackup backup=live.client.writingBackup;
+        if(backup.waiting()||live.client.saved.pending())
+            explanation+="\n\nUnsynced changes can be lost. Cancel and wait for sync to finish.";
+        if(WritingBackup.enabled(prefs)){
+            explanation+="\n\nThis removes your local key. Without a copy or another linked phone with the key, you will permanently lose access to your encrypted writing.";
+            if(backup.keyAvailable()){
+                String reader=live.client.uid();
+                builder.setNeutralButton("Show key",(dialog,index)->{
+                    if(!reader.equals(live.client.uid()))return;
+                    try{KeyTransfer.show(this,backup.recoveryKey());}
+                    catch(Exception unavailable){toast("Couldn’t open your key. Check sync and try again.");}
+                });
+            }
+        }
+        return builder.setMessage(explanation);
+    }
     void confirmRemoval(String title,String explanation,Runnable confirmed){
+        confirmRemoval(title,explanation,false,confirmed);
+    }
+    void confirmRemoval(String title,String explanation,boolean erasesKey,Runnable confirmed){
         String owner=live.client.uid();
-        new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert)
-                .setTitle(title).setMessage(explanation).setNegativeButton("Cancel",null)
-                .setPositiveButton("Delete",(dialog,index)->{
+        AlertDialog.Builder builder=new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert)
+                .setTitle(title).setNegativeButton("Cancel",null);
+        if(erasesKey)warnBeforeErase(builder,explanation);
+        else builder.setMessage(explanation);
+        builder.setPositiveButton("Delete",(dialog,index)->{
                     if(live.client.active()&&owner.equals(live.client.uid()))confirmed.run();
                 }).show();
     }
@@ -1143,7 +1208,7 @@ public class MainActivity extends Surface {
             savedPage.reset();
             open(SAVED);
             if(live.client.history.enabled())live.refreshBookmarks();
-            live.client.saved.refresh();
+            syncSaves();
         });
         option(CITY,!prefs.getBoolean("automatic",false)?"Manual":
                 live.cityIssue==null?"Automatic":"Check location",()->open(CITY));
@@ -1153,50 +1218,73 @@ public class MainActivity extends Surface {
         option("Delete account","",()->confirmAccount(true));
     }
     AlertDialog confirmAccount(boolean delete){
-        return new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
-                .setTitle(delete?"Delete your Statify account?":"Sign out of Statify?")
-                .setMessage(delete?"Choose the same Google account again to confirm. Your Statify data, preferences and history will be removed. This cannot be undone.":
-                        "This erases your private writing, saved thoughts, days visited and recent editions on this phone. Synced readings, cloud history and encrypted backup are unchanged. Keep your recovery key. If your session expired, reminders may still arrive.")
-                .setNegativeButton("Cancel",null)
-                .setPositiveButton(delete?"Verify and delete":"Sign out",(dialog,index)->live.end(this,delete)).show();
+        AlertDialog.Builder builder=new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
+                .setTitle(delete?"Delete your Statify account?":"Sign out of Statify?");
+        boolean pendingRemoval=!delete&&live.client.saved.removing()&&DeviceSync.blocked(prefs);
+        if(delete)builder.setMessage("Choose the same Google account again to confirm. Your Statify data, preferences and history will be removed. This cannot be undone.");
+        else warnBeforeErase(builder,"This erases writing, saves, visits and editions on this phone. Synced copies stay in the cloud. If your session expired, reminders may still arrive."+
+                (pendingRemoval?"\n\nCouldn’t finish cloud removal. Synced readings may still be available on a linked phone. Signing out cancels the pending removal request.":""));
+        return builder.setNegativeButton("Cancel",null)
+                .setPositiveButton(delete?"Verify and delete":"Sign out",(dialog,index)->live.end(this,delete,pendingRemoval)).show();
     }
     private void updateRefreshControl(){
         if(refreshControl==null)return;
         refreshControl.setEnabled(!fetchingWords);
         refreshControl.setText(fetchingWords?"Checking…":"Check for updates");
     }
+    private void group(String title){
+        TextView heading=label(title,14,MUTED,24);
+        heading.setLetterSpacing(.034f);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(heading,true);
+    }
     void settings(){
-        label("Your experience",23,INK,32);divider(16);
+        group("Your day");
         option(CITY,prefs.getString("city",""),()->open(CITY));
         option(CUSTOM,"",()->open(CUSTOM));
-        refreshControl=button("Check for updates",false,12,()->checkLibrary(false,true));
-        updateRefreshControl();
         option("Daily card",live.goods.enabled()?"On":"Off",()->{
+            usage.record(Usage.Action.DAILY_CARD);
             chooseGoodThing(!live.goods.enabled());
             draw(0);
         });
-        label("A good story in the morning and a line of wisdom in the evening. Turning this off hides both cards and stops extra news downloads. Corrections still update. Find saved readings in Profile → Saved. You can sync them in Privacy & history.",14,MUTED,8);
-        divider(16);
-        option(LOOK,prefs.contains("dark")?dark?"Dark":"Light":"System",()->open(LOOK));
-        option("Home screen widgets","",()->WidgetPicker.show(this));
+        label("One good thing each morning and wisdom each evening.",14,MUTED,8);
         option(ALERTS,live.client.notifications()?"On":"Off",()->open(ALERTS));
-        option(WritingBackup.PAGE,live.client.writingBackup.pending()?"Pending":WritingBackup.enabled(prefs)?"On":"",()->open(WritingBackup.PAGE));
+        group("Look & feel");
+        option(LOOK,prefs.contains("dark")?dark?"Dark":"Light":"System",()->open(LOOK));
+        option("Home screen widgets","",()->{usage.record(Usage.Action.WIDGETS);WidgetPicker.show(this);});
+        group("Your data");
+        option(DeviceSync.PAGE,DeviceSync.blocked(prefs)?"Paused":"",()->open(DeviceSync.PAGE));
         option(PRIVACY,"",()->open(PRIVACY));
         option(Agreement.ANALYTICS,usage.enabled()?"On":"Off",()->open(Agreement.ANALYTICS));
-        label(Agreement.STOP,14,MUTED,8);
-        divider(16);
+        group("About Statify");
         EditionThought shown=live.current;
         if(reportable(shown))option("Report this thought","",()->openReport(shown));
         option("Contact Statify","",()->openSource(StatifyEndpoint.CONTACT));
-        option("City data by GeoNames · CC BY 4.0","",()->openSource("https://www.geonames.org/"));
-        option("Creative Commons Attribution 4.0","",()->openSource("https://creativecommons.org/licenses/by/4.0/"));
-        space();
-        center("Statify   /   "+BuildConfig.VERSION_NAME,13,MUTED,40);
         option("Policy notes","",()->openSource(StatifyEndpoint.PRIVACY));
+        option("Credits","",()->{
+            usage.record(Usage.Action.CREDITS);
+            new AlertDialog.Builder(this).setTitle("City data")
+                .setMessage("City data by GeoNames · CC BY 4.0")
+                .setPositiveButton("GeoNames",(d,i)->openSource("https://www.geonames.org/"))
+                .setNeutralButton("License",(d,i)->openSource("https://creativecommons.org/licenses/by/4.0/"))
+                .setNegativeButton("Close",null).show();
+        });
+        center("Statify  "+BuildConfig.VERSION_NAME+"   ·   Reading updates",13,MUTED,28);
+        refreshControl=button("Check for updates",false,10,()->{
+            usage.record(Usage.Action.UPDATE);checkLibrary(false,true);
+        });
+        updateRefreshControl();
+        space();
+    }
+    void syncPage(){
+        if(DeviceSync.blocked(prefs))label(DeviceSync.explanation(prefs),16,INK,22);
+        group("Across your devices");
+        if(!DeviceSync.blocked(prefs))SavedSettings.show(this);
+        option(WritingBackup.PAGE,live.client.writingBackup.label(),()->open(WritingBackup.PAGE));
+        option(DeviceSync.DEVICES,"",()->open(DeviceSync.DEVICES));
+        label("Sign in with the same Google account on up to four phones. Use a code from your first phone to unlock private writing.",14,MUTED,12);
     }
     void privacy(){
-        SavedSettings.show(this);
-        divider(20);
+        group("History");
         PauseHistory history=live.client.history;
         if(!history.removal().isEmpty()){
             label("Sync is paused. Reconnect to finish removing your cloud history.",15,MUTED,14);
@@ -1215,7 +1303,7 @@ public class MainActivity extends Surface {
         label("Optional. For up to a year, store edition and thought IDs, reactions, saves and whether you kept writing. Writing backup is a separate choice.",14,MUTED,12);
         divider(20);
         option("Delete device saves","",()->confirmRemoval("Delete device saves?",
-                "This permanently removes bookmarks, saved stories, wisdom and private writing on this phone. Cloud history and synced readings can restore bookmarks on your next visit.",()->{
+                "This permanently removes bookmarks, saved stories, wisdom and private writing on this phone. Cloud history and synced readings can restore bookmarks on your next visit.",true,()->{
                     pauses.clear();live.goods.clearSaved();liveChanged();toast("Device saves deleted");
                 }));
         label("Deleting device saves removes your local key. Cloud backup stays until you delete it. Keep a copy of your key.",14,MUTED,10);
@@ -1246,13 +1334,14 @@ public class MainActivity extends Surface {
         divider(20);
         reminders();
         option("Android notifications",EditionMessagingService.permitted(this)?"Allowed":"Off",this::systemNotifications);
-        button("Save reminders",true,24,this::save);
+        button("Save reminders",true,24,()->{usage.record(Usage.Action.SAVE_REMINDERS);save();});
         if(reportable(live.current)&&live.client.notifications()&&live.reminders&&EditionMessagingService.permitted(this)){
-            button("Send test notification",false,14,live::testPush);
+            button("Send test notification",false,14,()->{usage.record(Usage.Action.TEST_ALERT);live.testPush();});
             label("One test per edition, only if a reminder hasn’t been sent.",14,MUTED,12);
         }
     }
     void systemNotifications(){
+        usage.record(Usage.Action.SYSTEM_ALERTS);
         startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));
     }
     void openReport(EditionThought source){

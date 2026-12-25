@@ -10,12 +10,12 @@ import androidx.core.view.ViewCompat;
 
 /** The public notes have a meaning ID independent of their publication date. */
 final class Agreement {
-    static final int VERSION = 5;
+    static final int VERSION = 6;
     static final String COUNT = "When you open Statify online after signing in, we automatically count your account once per morning or evening edition. This works even with analytics and cloud history off.";
     static final String LIMIT = "Readers across cities see only a total, starting at three accounts. The total and your account’s duplicate check expire 48 hours after the first account joins. Cleanup can take longer.";
     static final String VERSION_KEY = "policy.version", DATE_KEY = "policy.acceptedAt";
     static final String INTRO = "Before you begin", REFUSED = "Your choice", ANALYTICS = "Analytics";
-    static final String STOP = "We stop recording now. A few actions already recorded may still be sent.";
+    static final String STOP = "If you choose No, thanks, collection stops immediately. Events already sent may finish processing.";
 
     static boolean current(SharedPreferences prefs) {
         return prefs.getInt(VERSION_KEY, 0) == VERSION && prefs.getLong(DATE_KEY, 0) > 0;
@@ -27,7 +27,13 @@ final class Agreement {
     }
 
     static boolean accept(SharedPreferences prefs) {
+        return accept(prefs,true);
+    }
+
+    static boolean accept(SharedPreferences prefs,boolean sync) {
         return prefs.edit().putInt(VERSION_KEY, VERSION)
+                .putBoolean(DeviceSync.SAVES,sync&&prefs.getBoolean(DeviceSync.SAVES,true))
+                .putBoolean(DeviceSync.WRITING,sync&&prefs.getBoolean(DeviceSync.WRITING,true))
                 .putLong(DATE_KEY, System.currentTimeMillis()).commit();
     }
 
@@ -72,11 +78,21 @@ final class Agreement {
 
     static void before(MainActivity a) {
         title(a, INTRO);
+        a.label("Keep your saves together",21,a.INK,22);
+        a.label("Up to four phones can share your saved thoughts, stories and wisdom. We store their IDs, dates, editions and quote preferences with your account. They can reveal interests or beliefs.",16,a.MUTED,10);
+        a.label("Kept writing, dates and related thoughts are end-to-end encrypted on your phone before upload. Statify makes your key automatically. Link another phone with a code. Save your key before signing out. We can’t replace it.",16,a.MUTED,12);
+        android.widget.CheckBox choice=new android.widget.CheckBox(a);
+        choice.setText("Sync my saves");
+        choice.setTextColor(a.INK);
+        choice.setButtonTintList(android.content.res.ColorStateList.valueOf(a.INK));
+        choice.setTextSize(17);choice.setMinHeight(a.dp(48));
+        choice.setChecked(a.syncChoice);
+        choice.setOnClickListener(v -> a.syncChoice = choice.isChecked());
+        a.row(8).addView(choice,-1,-2);
+        a.label("Includes existing and new saves. Earlier choices to stop sync stay in effect. Change this in Settings → Saved & sync. Let it go stays on this phone for 24 hours.",15,a.MUTED,6);
         a.label(COUNT, 17, a.INK, 20);
-        a.label(LIMIT, 16, a.INK, 12);
-        a.label("Your butterfly grows from days visited on this phone. Private writing is encrypted on this phone. Let it go allows recovery here for 24 hours. Statify doesn’t record your screen.", 17, a.INK, 14);
-        a.label("Sync saved readings starts off. If you choose it, saved thought, story and wisdom IDs, dates, editions and quote preferences are stored with your account. These can reveal interests or beliefs. You can delete cloud saves separately. Writing is never part of this sync.", 17, a.INK, 14);
-        a.label("Cloud backup starts off. Where available, if you turn it on, kept notes, dates and related thoughts are encrypted with your recovery key before upload. Only you have that key.", 17, a.INK, 14);
+        a.label(LIMIT, 16, a.MUTED, 12);
+        a.label("Your butterfly grows from days visited on this phone. Statify doesn’t record your screen.", 16, a.MUTED, 14);
         a.label("Good news comes from named sources, and AI writes the short summary. Lines from sacred books and philosophers are copied exactly from named editions.", 17, a.INK, 20);
         a.label("Some reflections draw on books. We name the work when we use it. You can report mistakes in the app.", 17, a.INK, 14);
         a.label("Statify offers a quiet moment. It is not medical or religious advice. It is for people aged 18 and over.", 17, a.INK, 14);
@@ -108,9 +124,12 @@ final class Agreement {
     static void analytics(MainActivity a) {
         title(a, "Help improve Statify?");
         a.label("Separately from the shared edition total, we’d like to count a few actions, such as opening the app. Analytics never includes your writing, what you let go, which tradition you read, or when you look for support.", 17, a.INK, 20);
-        a.label("From 1 to 7 January 2027, your phone sends the number of days you opened Statify, at most once a day. We also count when you open a reflection, good news or wisdom.", 16, a.MUTED, 16);
+        a.label("From 1 to 7 January 2027, your phone sends the number of days you opened Statify, at most once a day. We count opens of a reflection, good news or wisdom and actions such as navigation, changing the theme, checking for updates and exporting a share image. No reading titles, images or selections are sent.", 16, a.MUTED, 16);
         a.label("We send no name or account ID. The service may use device or session identifiers and receive your network address. You can change this choice in Settings.", 16, a.MUTED, 16);
-        if (a.usage.answered()) action(a, "Go back", false, a::back);
+        if (a.usage.answered()) {
+            a.label(STOP, 15, a.MUTED, 12);
+            action(a, "Go back", false, a::back);
+        }
         choices(a, () -> {
             action(a, "Yes, share", false, () -> a.chooseUsage(true));
             action(a, "No, thanks", false, () -> a.chooseUsage(false));

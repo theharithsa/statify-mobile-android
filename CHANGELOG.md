@@ -1,5 +1,15 @@
 # Changelog
 
+## Android 0.12.0 · build 23 · 26 December 2026
+
+[Issue #62](https://github.com/theharithsa/statify-mobile-android/issues/62) · [Reader and sync guide](docs/live-android.md#build-23)
+
+- Choose **Sync my saves** in notice 6. It starts checked and respects earlier choices to stop sync. Keep up to four phones connected to one account.
+- Automatically encrypt kept notes with one key. Scan a code from a linked phone or enter a recovery key on another. Protect your only copy before signing out or clearing device saves.
+- Preview and save thought images in three sizes with a butterfly, balanced text and source credits when needed.
+- Find sync and privacy in **Your data** and reading updates in **About Statify**. Check access before first setup and show a clear message if the test is full.
+- Expand optional usage counts for public actions. Exclude private interactions, reading identifiers and device links.
+
 ## Android 0.11.0 · build 22 · 26 December 2026
 
 [Issue #60](https://github.com/theharithsa/statify-mobile-android/issues/60) · [Reading and sync guide](docs/live-android.md#build-22) · [Release checks](docs/release-plan.md#build-22-rollout)

@@ -9,7 +9,35 @@ final class Usage {
     enum Action {
         REFLECTION("statify.reflection_opened"),
         GOOD_NEWS("statify.good_news_opened"),
-        WISDOM("statify.wisdom_opened");
+        WISDOM("statify.wisdom_opened"),
+        THOUGHT("statify.thought_opened"),
+        CLOSE_READER("statify.reader_closed"),
+        SOURCE("statify.source_opened"),
+        EARLIER("statify.earlier_editions"),
+        EDITION_STEP("statify.edition_switched"),
+        TODAY("statify.today_returned"),
+        SETTINGS("statify.settings_opened"),
+        BACK("statify.settings_back"),
+        APPEARANCE("statify.appearance_opened"),
+        THEME("statify.theme_selected"),
+        MOTION("statify.artwork_motion"),
+        DAILY_CARD("statify.daily_card_tapped"),
+        ALERTS("statify.reminders_opened"),
+        REMINDER("statify.reminders_edited"),
+        SAVE_REMINDERS("statify.reminders_saved"),
+        SYSTEM_ALERTS("statify.system_notifications"),
+        TEST_ALERT("statify.reminder_test"),
+        WIDGETS("statify.widgets_opened"),
+        WIDGET_PIN("statify.widget_pin_requested"),
+        WIDGET_CLOSE("statify.widgets_closed"),
+        CREDITS("statify.credits_opened"),
+        UPDATE("statify.readings_refresh"),
+        SHARE_OPEN("statify.share_opened"),
+        SHARE_THEME("statify.share_theme"),
+        SHARE_FORMAT("statify.share_format"),
+        IMAGE_SAVE("statify.image_save_requested"),
+        SHARE_SEND("statify.share_requested"),
+        SHARE_CLOSE("statify.share_closed");
 
         final String name;
         Action(String name) { this.name = name; }
@@ -84,6 +112,11 @@ final class Usage {
 
     void record(Action action) {
         if (foregroundGranted && enabled() && sink.start()) sink.record(action);
+    }
+
+    // An authenticated share activity inherits consent, but must not count another app open.
+    void editorAction(Action action) {
+        if(enabled()&&sink.start())sink.record(action);
     }
 
     void stop() {

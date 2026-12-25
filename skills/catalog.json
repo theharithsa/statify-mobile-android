@@ -174,6 +174,10 @@
         "app/src/main/java/com/statify/app/WidgetState.java",
         "app/src/main/java/com/statify/app/WidgetArt.java",
         "app/src/main/java/com/statify/app/WidgetTap.java",
+        "app/src/main/java/com/statify/app/DeviceSettings.java",
+        "app/src/main/java/com/statify/app/DeviceSync.java",
+        "app/src/main/java/com/statify/app/KeyTransfer.java",
+        "app/src/main/java/com/statify/app/WritingMerge.java",
         "app/src/main/java/com/statify/app/WritingBackup.java",
         "app/src/main/java/com/statify/app/WritingKeys.java",
         "app/src/main/java/com/statify/app/WritingSettings.java",
@@ -235,7 +239,7 @@
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "1a84d5e72d1cebf220afd9182f556945e8ee704c"
+      "lastReviewedRevision": "976a38c5235fcdc94729c2ff9bb57ede3a1ee1fc"
     },
     {
       "id": "functions",

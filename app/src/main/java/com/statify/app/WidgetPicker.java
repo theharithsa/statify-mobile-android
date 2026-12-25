@@ -53,6 +53,7 @@ final class WidgetPicker {
                 row.addView(plus,a.dp(31),a.dp(31));
                 row.setContentDescription("Add "+a.getString(kind.title)+(kind==StatifyWidgets.Kind.WRITE?" ":". ")+a.getString(kind.detail));
                 a.click(row,()->{
+                    if(kind!=StatifyWidgets.Kind.WRITE)a.usage.record(Usage.Action.WIDGET_PIN);
                     dialog.dismiss();
                     try{
                         if(manager.requestPinAppWidget(kind.component(a),null,null))return;
@@ -64,7 +65,7 @@ final class WidgetPicker {
         }
         TextView done=a.type("Close",16,a.INK,true);
         done.setGravity(Gravity.CENTER);
-        a.click(done,dialog::dismiss);
+        a.click(done,()->{a.usage.record(Usage.Action.WIDGET_CLOSE);dialog.dismiss();});
         panel.addView(done,-1,a.dp(50));
         dialog.setContentView(scroll);
         dialog.setCanceledOnTouchOutside(true);

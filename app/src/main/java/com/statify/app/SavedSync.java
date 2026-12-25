@@ -17,6 +17,7 @@ final class SavedSync {
     private int session;
     private boolean sending, partial;
     boolean enrolling, failed;
+    private boolean automatic;
     Runnable listener;
 
     SavedSync(LiveClient client) {
@@ -27,7 +28,7 @@ final class SavedSync {
     private String grant() { return PauseHistory.parseGrant(prefs.getString(GRANT,"")); }
     private String removal() { return PauseHistory.parseGrant(prefs.getString(REMOVE,"")); }
     private boolean current() { return client.active() && Agreement.current(prefs); }
-    boolean enabled() { return current() && !grant().isEmpty() && !removing(); }
+    boolean enabled() { return current() && DeviceSync.active(prefs,DeviceSync.SAVES) && !grant().isEmpty() && !removing(); }
     boolean removing() { return !removal().isEmpty(); }
     boolean pending() { return hasKeys(QUEUE); }
     boolean incomplete() { return partial || hasKeys(LOCAL); }
@@ -54,13 +55,20 @@ final class SavedSync {
         if (!current() || token != session) return false;
         if ("savedDisable".equals(request.get("op")))
             return removing() && removal().equals(request.get("grant"));
-        if (client.ending || removing()) return false;
+        if (client.ending || removing() || DeviceSync.blocked(prefs)) return false;
         if ("savedEnable".equals(request.get("op"))) return enrolling && !enabled();
         return enabled() && grant().equals(request.get("grant"));
     }
 
-    void enable() {
-        if (!current() || client.ending || enabled() || enrolling || removing()) return;
+    void connect() {
+        if(removing()||enabled()){refresh();return;}
+        if(DeviceSync.active(prefs,DeviceSync.SAVES))enable(true);
+    }
+
+    void enable() { enable(false); }
+    private void enable(boolean byDefault) {
+        if (!current() || client.ending || enabled() || enrolling || removing() || DeviceSync.blocked(prefs)) return;
+        automatic=byDefault;
         reset();
         enrolling = true;
         send("savedEnable",Collections.emptyList());
@@ -71,7 +79,7 @@ final class SavedSync {
         if (!enabled() || client.ending) return;
         String revoke = grant();
         // Stop immediately. An in-flight response cannot restore this grant or any queued add.
-        forget().putString(REMOVE,revoke).apply();
+        forget().putString(REMOVE,revoke).putBoolean(DeviceSync.SAVES,false).apply();
         refresh();
         changed();
     }
@@ -85,7 +93,9 @@ final class SavedSync {
         Map<String,Object> request = new HashMap<>();
         request.put("op","savedDisable");
         request.put("grant",removal());
-        return client.savedRequest(token,request).onSuccessTask(result -> {
+        return client.savedRequest(token,request).addOnFailureListener(error->{
+            if(token==session&&current())DeviceSync.failure(prefs,error);
+        }).onSuccessTask(result -> {
             if (!accepts(token,request) || !disabled(result)) return LiveClient.failure("Removal pending.");
             forget().apply();
             return Tasks.forResult(result);
@@ -134,7 +144,10 @@ final class SavedSync {
         String user = client.uid();
         Map<String,Object> request = new HashMap<>();
         request.put("op",op);
-        if ("savedEnable".equals(op)) request.put("notice",Agreement.VERSION);
+        if ("savedEnable".equals(op)){
+            request.put("notice",Agreement.VERSION);
+            if(automatic)request.put("automatic",true);
+        }
         else request.put("grant",removing() ? removal() : grant());
         if (!batch.isEmpty()) {
             List<Map<String,Object>> changes = new ArrayList<>();
@@ -150,9 +163,12 @@ final class SavedSync {
                 return;
             }
             try {
-                if (!task.isSuccessful()) throw new IllegalStateException();
+                if (!task.isSuccessful()) {
+                    DeviceSync.failure(prefs,task.getException());
+                    throw new IllegalStateException();
+                }
                 Map<String,Object> result = task.getResult();
-                if (!enrolling && disabled(result)) forget().apply();
+                if ((!enrolling||automatic) && disabled(result)) forget().putBoolean(DeviceSync.SAVES,false).apply();
                 else merge(result,batch);
                 failed = false;
             } catch (RuntimeException invalid) {
@@ -200,7 +216,7 @@ final class SavedSync {
         Map<String,GoodThing> stories = new HashMap<>();
         Map<String,SavedBookmark> cloud = rows(result.get("items"),stories,LIMIT);
         Map<String,SavedBookmark> skipped = rows(result.getOrDefault("skipped",Collections.emptyList()),null,BATCH);
-        SharedPreferences.Editor edit = prefs.edit().putString(GRANT,nextGrant);
+        SharedPreferences.Editor edit = prefs.edit().putString(GRANT,nextGrant).putBoolean(DeviceSync.SAVES,true);
         Set<String> acknowledged = new HashSet<>();
         for (SavedBookmark ref : batch) {
             String key = ref.key();

@@ -1,5 +1,14 @@
 # Release impact and verification plan
 
+## Build 23 rollout
+
+[Issue #62](https://github.com/theharithsa/statify-mobile-android/issues/62) · Android 0.12.0 · [Checks](testing.md#build-23-checks)
+
+1. Verify the policy, notice 6 and Play disclosures for default public saves, encrypted writing, account-linked installations and optional analytics. Preserve earlier stops and deletion markers.
+2. Verify the server accepts authenticated admission, account-scoped device requests, four-slot enforcement, legacy migration and the encrypted backup revision protocol. Check an existing registration before rolling out the client.
+3. Run the candidate checks including clean install and build 22 upgrade. Test the signed route on linked phones. Check backup availability, key transfer, opt-out and recovery before declaring live restore verified.
+4. Confirm the signed package and version for each intended testing track. Record actual Play availability, separate from local build results. If rollout is interrupted, preserve existing keys, saved grants and deletion markers. Keep compatible server endpoints available for installed clients.
+
 ## Build 22 rollout
 
 [Issue #60](https://github.com/theharithsa/statify-mobile-android/issues/60) · Android 0.11.0 · [Build checks](testing.md#build-22-checks) · [User guide](live-android.md#build-22)

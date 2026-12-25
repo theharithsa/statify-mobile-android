@@ -1,5 +1,28 @@
 # Statify on Android
 
+## Build 23
+
+[Issue #62](https://github.com/theharithsa/statify-mobile-android/issues/62) · Android 0.12.0
+
+Tap a thought for the explanation. Tap **Share**, choose **Story** (9∶16), **Portrait** (4∶5) or **Square**, then **Invert** to switch the background. The preview shows the same artwork and credits that **Save image** or the Android share sheet receives. Personal writing and visit counts stay out of the image. Sharing is unavailable for sensitive editions.
+
+### Set up a second phone
+
+1. Read the new notice. **Sync my saves** starts checked. Uncheck it before agreeing to keep new saves local. An earlier explicit stop stays in effect. Sign in with the same Google account on both phones. If the test is full, return later and tap **Retry**.
+2. Find existing thoughts, One good thing stories and wisdom in **Profile → Saved**. The cloud stores public bookmark identifiers and edition details that can reveal interests or beliefs. Control that collection in **Settings → Saved & sync → Sync saved readings**. The collection holds up to 4,096 bookmarks.
+3. Keep a note on your first phone. Once connected, Statify makes a key and encrypts the writing, associated dates and thought references on that phone. In **Settings → Saved & sync → Writing & backup**, choose **Link another phone**. On your second phone, use **Scan a code** in the same place. The code contains your key. Keep it private.
+4. You can also choose **Restore with a key**. Save the recovery key somewhere private before signing out or deleting device saves. Losing the last key and every unlocked copy makes the cloud writing inaccessible. Statify cannot recover it. A **Show key** shortcut appears in the confirmation when a usable key is available.
+5. **Manage devices** lists up to four linked installations. Verify your Google account to remove a lost phone or relink it. Removal stops further syncing. It leaves downloaded copies on that phone. Rotate your recovery key after losing a phone and reconnect your trusted phones. The newest reminder registration receives notifications.
+
+Keep the phone signed in if sync is pending. Reopen Statify online to retry. Independent note edits can merge. If the same note was changed differently, compare both copies before changing or deleting either. **Delete cloud backup** removes the encrypted copy and turns backup off. **Let it go** stays on this phone, outside Saved and backup, for up to 24 hours.
+
+### Find a setting
+
+- **Your day** holds your city, reading preferences, daily card and reminders.
+- **Look & feel** holds appearance and home screen widgets.
+- **Your data** groups Saved & sync, Privacy & history and Analytics. Optional Cloud history and optional analytics have separate choices. Choose **No, thanks** in Analytics to stop collection.
+- **About Statify** includes policy notes, credits and **Check for updates** below the app version. Refreshing the readings keeps the current edition in place.
+
 ## Build 22
 
 Tap the line on **Today** to read its explanation. Choose **Settings → Check for updates** to refresh the text and book sources. You’ll still see the same thought until 6 am or 6 pm in your city. Corrections can change the explanation, and a withdrawn reading can disappear. Statify waits until you finish reading or writing before applying updates. The last checked copy works offline.

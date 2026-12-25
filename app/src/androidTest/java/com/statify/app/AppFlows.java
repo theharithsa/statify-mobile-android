@@ -48,7 +48,7 @@ public class AppFlows {
         client.companion=false;client.fixtureDate=null;
         client.cancelled=client.empty=client.sensitive=client.unregistered=false;
         client.pending=null;client.pendingPresence=null;client.reader="offline-test";client.editionRequests=0;
-        client.full=client.oldProfile=client.failPresence=false;
+        client.admissionFull=client.full=client.oldProfile=client.failPresence=false;
         client.goodRequests=0;client.pendingGood=null;client.publicFile=null;
         client.historyGrant=null;client.failHistory=false;client.historyActions.clear();
         client.presenceRequests.clear();client.count=null;client.registration=null;
@@ -726,14 +726,30 @@ public class AppFlows {
     @Test public void imageRatios(){
         for(int h:new int[]{1920,1350,1080}){
             Bitmap b=ThoughtShare.render(app,"Take the long way if it gives you room to think.",1,false,h);
-            assertEquals(1080,b.getWidth());assertEquals(h,b.getHeight());b.recycle();
+            assertEquals(1080,b.getWidth());assertEquals(h,b.getHeight());
+            assertEquals(0xfffffefb,b.getPixel(0,h-1));
+            Bitmap night=ThoughtShare.render(app,"Take the long way if it gives you room to think.",3,true,h);
+            assertEquals(0xff070707,night.getPixel(0,h-1));
+            for(Bitmap card:new Bitmap[]{b,night}){
+                int top=0,bottom=0;
+                for(int x=80;x<1000;x+=3)for(int y=h/7;y<h*9/10;y+=3){
+                    int value=card.getPixel(x,y)&255;
+                    if((card==b?value<96:value>192)){
+                        if(y<h*.43)top++;
+                        if(y>h*.79)bottom++;
+                    }
+                }
+                assertTrue("Missing butterfly",top>90);
+                assertTrue("Missing signature",bottom>40);
+            }
+            b.recycle();night.recycle();
             Bitmap daily=ThoughtShare.render(app,GoodThingFileTest.TITLE+"\n"+
                     new String(new char[420]).replace('\0','M'),1,true,h,"NASA");
             assertEquals(1080,daily.getWidth());assertEquals(h,daily.getHeight());
             for(float row:new float[]{.705f,.74f,.775f}){
                 boolean ink=false;
                 int y=(int)(h*row)-6;
-                for(int x=24;x<1056;x++) if (daily.getPixel(x,y)!=android.graphics.Color.BLACK) ink=true;
+                for(int x=24;x<1056;x++) if ((daily.getPixel(x,y)&255)>150) ink=true;
                 assertTrue("Missing share credit at "+row,ink);
             }
             daily.recycle();
@@ -954,16 +970,17 @@ public class AppFlows {
         tap("One wise line");tap("Close wisdom");
         tap("Settings");tap("Analytics");tap("No, thanks");tap("Back");
         tap("One wise line");tap("Close wisdom");
-        assertEquals(java.util.Arrays.asList(Usage.Action.REFLECTION,Usage.Action.WISDOM),events.recorded);
+        assertEquals(java.util.Arrays.asList(Usage.Action.BACK,Usage.Action.REFLECTION,Usage.Action.CLOSE_READER,
+                Usage.Action.WISDOM,Usage.Action.CLOSE_READER,Usage.Action.SETTINGS),events.recorded);
     }
 
-    @Test public void analyticsDoesNotCountStoryCollapseSaveOrPrivateWriting(){
+    @Test public void analyticsCountsPublicNavigationButNotSavingOrPrivateWriting(){
         client.fixtureDate=DailyCard.FIRST;begin();see(DAILY);
         Events events=new Events();observe(events);
         tap("Settings");tap("Analytics");tap("Yes, share");tap("Back");
         tap(DAILY);tap("Save good thing");closeStory();
         tap("Write");tap("Back");
-        assertEquals(java.util.Collections.singletonList(Usage.Action.GOOD_NEWS),events.recorded);
+        assertEquals(java.util.Arrays.asList(Usage.Action.BACK,Usage.Action.GOOD_NEWS,Usage.Action.CLOSE_READER),events.recorded);
     }
 
     @Test public void januaryMotionWalkthrough() throws Exception {
@@ -1064,7 +1081,7 @@ public class AppFlows {
         screen.onActivity(a->assertNull(a.reading));
     }
 
-    @Test public void unpairedLineOpensWithoutInventingAReflectionOrReportingAnOpen(){
+    @Test public void unpairedLineOpensAsAThoughtWithoutInventingAReflection(){
         withHeldReflection("life-001",this::verifyUnpaired);
     }
     private void verifyUnpaired(){
@@ -1082,7 +1099,7 @@ public class AppFlows {
             assertNull(find(a.reading.panel,"Report a mistake"));
             assertNull(find(a.reading.panel,"Written and checked with AI"));
         });
-        assertTrue(events.recorded.isEmpty());
+        assertEquals(java.util.Arrays.asList(Usage.Action.BACK,Usage.Action.THOUGHT),events.recorded);
     }
     @Test public void returningDuringALibraryCheckRestoresTheReaderAndIgnoresLateCallbacks(){
         begin();see("Write");

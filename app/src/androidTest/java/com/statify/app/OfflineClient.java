@@ -15,7 +15,7 @@ final class OfflineClient extends LiveClient {
     boolean failHistory;
     final List<Boolean> presenceRequests = new ArrayList<>();
     boolean cancelled, empty, sensitive, unregistered, returning, failReport, failEdition, full;
-    boolean failPresence, oldProfile;
+    boolean failPresence, oldProfile, admissionFull;
     String reader = "offline-test";
     String simulatedCredential;
     TaskCompletionSource<Map<String,Object>> pendingPresence;
@@ -78,6 +78,11 @@ final class OfflineClient extends LiveClient {
         Map<String,Object> reply = new HashMap<>();
         switch (endpoint) {
             case GET_PROFILE:
+                if(!Boolean.TRUE.equals(body.get("admission"))||!DeviceSync.device(app,uid()).equals(body.get("device")))
+                    throw new AssertionError("Missing admission check");
+                reply.put("admission",admissionFull?"full":"admitted");
+                reply.put("devices",0);reply.put("limit",4);reply.put("linked",false);
+                reply.put("deviceAllowed",true);reply.put("removed",false);reply.put("writing","new");
                 Map<String,Object> profile=new HashMap<>();
                 profile.put("city","London");profile.put("country","GB");profile.put("region","England");
                 profile.put("zone","Europe/London");profile.put("id","london");profile.put("sync",true);
@@ -115,8 +120,19 @@ final class OfflineClient extends LiveClient {
                 reply.put("count",count);
                 break;
             case PAUSE_HISTORY:
+                if("savedEnable".equals(body.get("op"))&&Boolean.TRUE.equals(body.get("automatic"))){
+                    // Most fixtures are established accounts with a prior opt-out.
+                    reply.put("enabled",false);reply.put("grant",null);reply.put("items",Collections.emptyList());
+                    break;
+                }
+                if("backupRead".equals(body.get("op"))){reply.put("revision","");reply.put("frame","");break;}
+                if("backupPut".equals(body.get("op"))){reply.put("revision",body.get("revision"));break;}
                 if(failHistory)return Tasks.forException(new java.io.IOException("Offline"));
                 String op=(String)body.get("op");
+                if("list".equals(op)||"record".equals(op)){
+                    body=new HashMap<>(body);
+                    if(!DeviceSync.device(app,uid()).equals(body.remove("device")))throw new AssertionError("Missing device");
+                }
                 if("record".equals(op)){
                     assertNoWriting(body);
                     boolean allowed=historyGrant!=null&&historyGrant.equals(body.get("grant"));

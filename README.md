@@ -2,13 +2,13 @@
 
 A thought each morning and evening, with a private space to write.
 
-## Android 0.11.0 · build 22
+## Android 0.12.0 · build 23
 
-Tap today’s thought to open its explanation. **Settings → Check for updates** refreshes readings and sources while keeping the current edition in place. The next thought arrives at 6 am or 6 pm in your chosen city.
+Tap today’s thought to read its explanation. **Share** lets you preview a Story, Portrait or Square, switch between light and dark and save the image. **Settings → About Statify → Check for updates** refreshes the public readings. The next thought arrives at 6 am or 6 pm in your chosen city.
 
-Find earlier saves in **Profile → Saved**. To bring your saved thoughts, One good thing stories and wisdom to another phone, choose **Settings → Privacy & history → Sync saved readings** on each device. Your writing has a separate encrypted backup setting.
+Use **Profile → Saved** for your timeline and calendar. **Settings → Saved & sync** brings together saved readings, encrypted writing and up to four linked phones. Statify creates your writing key on your first phone. Keep a copy before signing out.
 
-[Reader and sync guide](docs/live-android.md#build-22) · [City guide](docs/live-android.md#choose-your-city) · [Release plan](docs/release-plan.md#build-22-rollout) · [Issue #60](https://github.com/theharithsa/statify-mobile-android/issues/60)
+[Reader and sync guide](docs/live-android.md#build-23) · [City guide](docs/live-android.md#choose-your-city) · [Release plan](docs/release-plan.md#build-23-rollout) · [Issue #62](https://github.com/theharithsa/statify-mobile-android/issues/62)
 
 [Statify website and guides](https://statify.today/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Butterfly logo](assets/brand/statify-master.svg) · [Play icon](assets/brand/statify-play-512.png) · [Project board](https://github.com/users/theharithsa/projects/10)
 
