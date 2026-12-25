@@ -17,9 +17,13 @@ final class PauseBook {
     static final class Item {
         final String edition, thoughtId, text;
         final boolean saved;
-        final String line;
+        final String line, localId;
 
         Item(String edition, String thoughtId, String text, boolean saved, String line) {
+            this(edition,thoughtId,text,saved,line,"");
+        }
+        private Item(String edition, String thoughtId, String text, boolean saved, String line, String localId) {
+            this.localId=localId;
             this.edition = edition;
             this.thoughtId = thoughtId;
             this.text = text;
@@ -34,12 +38,18 @@ final class PauseBook {
         }
         // Offline or legacy text has no verifiable server association.
         boolean issued() { return !thoughtId.isEmpty(); }
+        String publicId(android.content.Context app){
+            if(issued())return thoughtId;
+            if(!localId.isEmpty())return localId;
+            return ThoughtLibrary.originalId(app,text);
+        }
+        String title(android.content.Context app){return OnlineLibrary.resolve(publicId(app),text);}
         boolean empty() { return !saved && line.isEmpty(); }
-        Item bookmark(boolean keep) { return new Item(edition, thoughtId, text, keep, line); }
-        Item write(String value) { return new Item(edition, thoughtId, text, saved, clean(value)); }
+        Item bookmark(boolean keep) { return new Item(edition, thoughtId, text, keep, line, localId); }
+        Item write(String value) { return new Item(edition, thoughtId, text, saved, clean(value), localId); }
         String encode() throws JSONException {
             return new JSONObject().put("edition", edition).put("thought", thoughtId)
-                    .put("text", text).put("saved", saved).put("line", line).toString();
+                    .put("text", text).put("localId", localId).put("saved", saved).put("line", line).toString();
         }
 
         static Item restore(String raw) {
@@ -49,8 +59,10 @@ final class PauseBook {
                 if (!validEdition(edition)) return null;
                 String id = data.getString("thought");
                 if (!id.isEmpty() && !EditionThought.validId(id)) return null;
+                String local=data.optString("localId","");
+                if(!local.isEmpty()&&(!id.isEmpty()||!EditionThought.validId(local)))return null;
                 return new Item(edition, id, EditionThought.text(data, "text", 320),
-                        data.getBoolean("saved"), clean(data.getString("line")));
+                        data.getBoolean("saved"), clean(data.getString("line")),local);
             } catch (JSONException | RuntimeException bad) { return null; }
         }
     }
@@ -77,6 +89,17 @@ final class PauseBook {
         // The device-only line visible during launch is independent of a future server result.
         if (!fresh.issued() && !text.equals(saved.text)) return fresh;
         return new Item(edition, id, text, saved.saved, saved.line);
+    }
+
+    // Keep the original key and server provenance when the public wording changes.
+    Item offline(String edition,String id,String text,android.content.Context app){
+        if(id==null||!EditionThought.validId(id))return item(edition,"",text);
+        for(Item prior:items()){
+            if(!prior.issued()&&edition.equals(prior.edition)&&id.equals(prior.publicId(app)))
+                return new Item(edition,"",prior.text,prior.saved,prior.line,id);
+        }
+        Item local=item(edition,"",text);
+        return new Item(edition,"",text,local.saved,local.line,id);
     }
 
     void store(Item item) { edit(item).apply(); }

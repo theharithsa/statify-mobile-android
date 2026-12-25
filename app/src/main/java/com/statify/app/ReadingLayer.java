@@ -72,13 +72,13 @@ final class ReadingLayer {
         appearing.add(label);
         return label;
     }
-    void credit(String title){
+    void credit(String kind,String id,String title){
         paragraph(title.startsWith("Reflection ·")?"Written and checked with AI":"Explanation written and checked with AI",14,host.MUTED,false);
         TextView report=paragraph("Report a mistake",15,host.INK,true);
         report.setMinHeight(host.dp(48));
         report.setPadding(host.dp(24),0,host.dp(24),0);
         report.setGravity(Gravity.CENTER_VERTICAL);
-        host.click(report,()->host.reportReading(title));
+        host.click(report,()->host.reportReading(kind,id,title));
     }
 
     private int[] origin(View view){
@@ -134,7 +134,7 @@ final class ReadingLayer {
             boolean ask=i==paragraphs.length-1;
             paragraph(paragraphs[i],ask?21:18,ask?(host.dark?0xffefc683:0xff765018):host.INK,ask);
         }
-        credit("Reflection · "+entry[0]+" · "+quote.getText());
+        credit("reflection",entry[0],"Reflection · "+entry[0]+" · "+quote.getText());
         TextView action=host.pill("Write about it",true,()->{dispose();write.run();});
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
         lp.setMargins(host.dp(24),host.dp(20),host.dp(24),0);
@@ -193,7 +193,7 @@ final class ReadingLayer {
             paragraph(part,17,question?(host.dark?0xffefc683:0xff765018):host.INK,question);
         }
         paragraph("Statify’s reading of this passage.",14,host.MUTED,false);
-        credit(book.name+" · "+book.reference);
+        credit("wisdom",book.id,book.name+" · "+book.reference);
         host.todayArt.setFrozen(true);
         restore=()->{art.rest(false);host.todayArt.setFrozen(!host.motion());};
         panel.setClipToOutline(true);

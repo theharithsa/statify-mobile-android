@@ -42,6 +42,7 @@ final class OfflineClient extends LiveClient {
     OfflineClient(StatifyApp context) { super(context); }
     @Override boolean restoreAccount() { return active(); }
     @Override void refreshToken() {}
+    @Override boolean networkLibrary(){ return false; }
     @Override boolean configured() { return true; }
     @Override String uid() { return simulatedCredential == null ? prefs.getString("uid", "") : simulatedCredential; }
     @Override String name() { return "Alex"; }

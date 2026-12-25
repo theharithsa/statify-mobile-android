@@ -96,7 +96,7 @@ public final class AgreementFlowTest {
         if(capture)flow.shot("agreement");
         flow.client.returning = true;
         flow.tap("Agree and continue");
-        assertEquals(1, prefs.getInt(Agreement.VERSION_KEY, 0));
+        assertEquals(Agreement.VERSION, prefs.getInt(Agreement.VERSION_KEY, 0));
         long acceptedAt = prefs.getLong(Agreement.DATE_KEY, 0);
         assertTrue(acceptedAt > 0);
         flow.tap("Sign in with Google");

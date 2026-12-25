@@ -105,7 +105,7 @@
       "id": "service-android",
       "kind": "service",
       "path": "skills/service-android/SKILL.md",
-      "description": "Maintain Statify Android sign-in, city clocks, statify.today routing, thought categories, private writing, anonymous presence, optional daily cards, support links, reminders and device tests.",
+      "description": "Maintain Statify Android sign-in, local visit days, city clocks, online and offline readings, corrections, reports, private writing, optional analytics, reminders and device tests.",
       "dependsOn": [
         "project-implementation",
         "project-testing",

@@ -11,6 +11,8 @@ final class Reflection {
     private static final Map<String,String[]> entries = new HashMap<>();
     private static boolean loaded;
 
+    static synchronized void reset(){loaded=false;entries.clear();}
+
     static boolean valid(String value) {
         return value!=null && value.endsWith("?") && value.indexOf('?')==value.length()-1
                 && value.split("\\s+").length<=200 && value.contains("\n\n")
@@ -25,14 +27,14 @@ final class Reflection {
                 StringBuilder json=new StringBuilder();
                 String row;
                 while((row=in.readLine())!=null)json.append(row);
-                JSONObject data=new JSONObject(json.toString());
+                JSONObject data=OnlineLibrary.data()==null?new JSONObject(json.toString()):OnlineLibrary.data().getJSONObject("reflections");
                 Iterator<String> ids=data.keys();
                 while(ids.hasNext()){
                     String id=ids.next();
                     JSONObject note=data.getJSONObject(id);
                     String line=ThoughtLibrary.text(context,id);
                     String text=note.optString("reflection","");
-                    if(line!=null && line.equals(note.optString("thought")) &&
+                    if(!OnlineLibrary.hidden("reflection",id)&&line!=null && line.equals(note.optString("thought")) &&
                             Boolean.TRUE.equals(note.opt("reviewed")) && valid(text))
                         entries.put(line,new String[]{id,text});
                 }

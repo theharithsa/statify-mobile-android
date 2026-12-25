@@ -10,7 +10,7 @@ import androidx.core.view.ViewCompat;
 
 /** The public notes have a meaning ID independent of their publication date. */
 final class Agreement {
-    static final int VERSION = 1;
+    static final int VERSION = 2;
     static final String VERSION_KEY = "policy.version", DATE_KEY = "policy.acceptedAt";
     static final String INTRO = "Before you begin", REFUSED = "Your choice", ANALYTICS = "Analytics";
     static final String STOP = "We stop recording now. A few actions already recorded may still be sent.";
@@ -74,6 +74,7 @@ final class Agreement {
         a.label("The thoughts and explanations are Statify’s own, written with AI and checked by AI. AI can make mistakes, and you can report one.", 17, a.INK, 14);
         a.label("Your private writing stays on this phone.", 17, a.INK, 14);
         a.label("Statify offers a quiet moment. It is not medical or religious advice. It is for people aged 18 and over.", 17, a.INK, 14);
+        a.label("Days visited stay on this phone. The app checks online for corrections. Reports are separate from analytics. An account marker prevents duplicate reports for 30 days.", 17, a.INK, 14);
         action(a, "Read the full policy notes", false, () -> a.openSource(StatifyEndpoint.PRIVACY));
         choices(a, () -> {
             action(a, "Agree and continue", true, a::agree);

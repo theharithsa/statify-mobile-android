@@ -58,7 +58,7 @@ final class GoodThings {
     GoodThing forDay(LocalDate day, String zone) {
         if (!visible()) return null;
         DailyCard bundle=DailyCard.library(client.app);
-        if(bundle.testWeek(day))return bundle.morning(day);
+        if(bundle.testWeek(day)||bundle.morning(day)!=null)return bundle.morning(day);
         String key = client.uid() + "/" + zone + "/" + day;
         if (!key.equals(requestKey)) {
             reset();
@@ -68,6 +68,7 @@ final class GoodThings {
             client.goodThing(day).addOnCompleteListener(task -> {
                 if (generation != request || !enabled() || !reader.equals(client.uid())) return;
                 today = task.isSuccessful() ? task.getResult() : null;
+                if(today!=null&&OnlineLibrary.hidden("news",today.id))today=null;
                 if (refresh != null) refresh.run();
             });
         }
@@ -79,7 +80,7 @@ final class GoodThings {
         if (!client.active()) return;
         String key = SAVED + item.id;
         if (saved(item)) prefs.edit().remove(key).apply();
-        else prefs.edit().putString(key,item.id.startsWith("jan27-")?"bundled:"+item.id:item.copy()).apply();
+        else prefs.edit().putString(key,DailyCard.library(client.app).restore("bundled:"+item.id)!=null?"bundled:"+item.id:item.copy()).apply();
     }
     boolean hasSaves() {
         if (!client.active()) return false;
@@ -95,7 +96,7 @@ final class GoodThings {
             String saved=(String)row.getValue();
             GoodThing item = saved.startsWith("bundled:")?DailyCard.library(client.app).restore(saved):
                     GoodThing.read(saved.getBytes(StandardCharsets.UTF_8),null);
-            if (item != null && row.getKey().equals(SAVED + item.id)) items.add(item);
+            if (item != null && !OnlineLibrary.hidden("news",item.id) && row.getKey().equals(SAVED + item.id)) items.add(item);
         }
         items.sort((a,b) -> b.day.compareTo(a.day));
         return items;

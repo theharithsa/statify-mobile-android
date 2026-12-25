@@ -217,7 +217,7 @@ public class AppFlows {
             assertNotNull(find(a.body,ThoughtLibrary.forWindow(a,a.currentWindow(),client)));
             assertNotNull(find(a.body,"Share thought"));
             assertNull(find(a.body,"Helpful"));
-            assertNull(find(a.body,"Report this thought"));
+            assertNotNull(find(a.body,"Report this thought"));
             assertNull(find(a.body,"Try again"));
             assertNotNull(find(a.body,"Write privately"));
         });
@@ -246,7 +246,7 @@ public class AppFlows {
         screen.onActivity(a->{
             assertNull(a.live.current);
             assertNull(find(a.body,"Helpful"));
-            assertNull(find(a.body,"Report this thought"));
+            assertNotNull(find(a.body,"Report this thought"));
             assertTrue(VisibleThought.local(client.prefs,now));
         });
         assertFalse(client.prefs.contains(EditionThought.CACHE+now));
@@ -334,7 +334,7 @@ public class AppFlows {
         screen.onActivity(a->{
             assertNull(a.live.current);assertNull(find(a.body,"Helpful"));
             assertFalse(client.prefs.contains(EditionThought.CACHE+a.currentWindow()));
-            assertNull(find(a.body,"Report this thought"));
+            assertNotNull(find(a.body,"Report this thought"));
         });
         tap("Profile");tap("Saved thoughts");tap("Edit writing");see("A private draft");
         assertTrue(client.historyActions.isEmpty());
@@ -620,9 +620,9 @@ public class AppFlows {
         client.sensitive=true;begin();tap("Report this thought");
         screen.onActivity(a->assertFalse(find(a.body,"Send report").isEnabled()));
         tap("Harmful or inappropriate");screen.recreate();tap("Send report");
-        see("Report received");assertEquals(2,client.report.size());
+        see("Report received");assertEquals(5,client.report.size());
         assertEquals("harmful",client.report.get("reason"));
-        screen.onActivity(a->assertEquals(a.live.current.id,client.report.get("editionId")));
+        screen.onActivity(a->assertEquals(a.live.current.thoughtId,client.report.get("itemId")));
         tap("Done");see("Report this thought");
     }
     @Test public void reportCanRetryWithoutSharingThoughtText(){
@@ -630,8 +630,28 @@ public class AppFlows {
         tap("Report this thought");tap("Incorrect or misleading");
         client.failReport=true;tap("Send report");see("We couldn’t send the report. Please try again.");
         assertNull(client.report);client.failReport=false;tap("Send report");see("Report received");
-        assertEquals(2,client.report.size());assertEquals("incorrect",client.report.get("reason"));
+        assertEquals(5,client.report.size());assertEquals("incorrect",client.report.get("reason"));
         tap("Done");see(OfflineClient.REFLECTION);
+    }
+    @Test public void wisdomReportsWithoutAnalytics(){
+        client.fixtureDate=DailyCard.FIRST;
+        client.companion=true;
+        begin();tap("Open one line of wisdom");tap("Report a mistake");
+        tap("Incorrect or misleading");tap("Send report");see("Report received");
+        assertEquals(5,client.report.size());assertEquals("wisdom",client.report.get("kind"));
+        assertEquals(DailyCard.library(app).evening(client.fixtureDate).id,client.report.get("itemId"));
+        assertFalse(client.learning());
+    }
+    @Test public void morningReportHasNoStoryText(){
+        client.fixtureDate=DailyCard.FIRST.plusDays(3);
+        begin();tap(DAILY);tap("Report a mistake");tap("Something else");
+        tap("Send report");see("Report received");assertEquals(5,client.report.size());
+        assertEquals("news",client.report.get("kind"));assertFalse(client.report.toString().contains("Dublin"));
+    }
+    @Test public void opensCountOnceWithoutAnalytics(){
+        begin();see("Helpful");tap("Profile");see("1 day here");screen.recreate();see("1 day here");
+        screen.onActivity(a->a.live.end(a,false));see("Before you begin");
+        assertEquals(0,Visits.count(client.prefs));
     }
     @Test public void settingsReportsDoNotRequireConsent(){
         begin();see("Helpful");tap("Settings");tap("Report this thought");

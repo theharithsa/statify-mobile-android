@@ -48,15 +48,42 @@ final class ThoughtLibrary {
         }
     }
 
+    static synchronized void reset(){instance=null;}
+
     private static synchronized ThoughtLibrary load(Context context) {
         if (instance != null) return instance;
+        if(OnlineLibrary.data()!=null)try{
+            instance=new ThoughtLibrary(OnlineLibrary.data().getJSONObject("thoughts"));
+            instance.archived.keySet().removeIf(id->OnlineLibrary.hidden("thought",id));
+            instance.lines.keySet().removeIf(id->OnlineLibrary.hidden("thought",id));
+            return instance;
+        }catch(JSONException invalid){return null;}
         try (InputStream input = context.getAssets().open("thoughts.json");
              ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
             byte[] chunk = new byte[4096];
             for (int n; (n=input.read(chunk))!=-1;) bytes.write(chunk,0,n);
             instance = new ThoughtLibrary(new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8)));
         } catch (IOException | JSONException badAsset) { return null; }
+        if(instance!=null){
+            instance.archived.keySet().removeIf(id->OnlineLibrary.hidden("thought",id));
+            instance.lines.keySet().removeIf(id->OnlineLibrary.hidden("thought",id));
+        }
         return instance;
+    }
+
+    private static Map<String,String> original;
+    static synchronized String originalId(Context context,String text){
+        if(original==null){
+            original=new HashMap<>();
+            try(InputStream input=context.getAssets().open("thoughts.json");
+                    ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
+                byte[] chunk=new byte[4096];
+                for(int n;(n=input.read(chunk))!=-1;)bytes.write(chunk,0,n);
+                ThoughtLibrary source=new ThoughtLibrary(new JSONObject(new String(bytes.toByteArray(),StandardCharsets.UTF_8)));
+                for(Map.Entry<String,String> entry:source.archived.entrySet())original.put(entry.getValue(),entry.getKey());
+            }catch(IOException|JSONException invalid){original.clear();}
+        }
+        return original.getOrDefault(text,OnlineLibrary.idFor(text));
     }
 
     static String savedText(Context context, String id) {
@@ -196,11 +223,11 @@ final class ThoughtLibrary {
 
     static boolean accepts(Context context, EditionThought thought) {
         ThoughtLibrary copy = load(context);
-        // A later service release can add IDs. A known ID may never silently
-        // change its reviewed text, return from retirement or cross slots.
+        if(OnlineLibrary.hidden("thought",thought.thoughtId))return false;
+        // The network snapshot can correct an existing ID. Unlisted new IDs use the service text.
         if (copy == null || !copy.archived.containsKey(thought.thoughtId)) return true;
         Line line = copy.lines.get(thought.thoughtId);
-        return line != null && line.slots.contains(thought.slot) && line.text.equals(thought.thought);
+        return line != null && line.slots.contains(thought.slot) && (OnlineLibrary.data()!=null||line.text.equals(thought.thought));
     }
 
     static boolean matches(Context context, String id, long window) {

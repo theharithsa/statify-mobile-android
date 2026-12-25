@@ -19,6 +19,7 @@ enum StatifyEndpoint {
     UPDATE_PREFERENCES("updatePreferences");
 
     private static final String ORIGIN = "https://statify.today";
+    static final String LIBRARY = ORIGIN + "/library.json";
     static final String GOOD_THINGS = ORIGIN + "/good-things.json";
     static final String PRIVACY = ORIGIN + "/docs/privacy.html";
     static final String CONTACT = PRIVACY + "#contact";
