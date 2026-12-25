@@ -1,5 +1,14 @@
 # Release impact and verification plan
 
+## Build 17 rollout
+
+[Issue #50](https://github.com/theharithsa/statify-mobile-android/issues/50) follows [build 16](#build-16-rollout). Android 0.8.1 (17) changes the reading transition, window background, Profile, city lookup and private writing. Keep agreement 3, existing analytics choices and foreground approximate permission. Review Google thumbnail traffic and city registration against the published notice and Play disclosures.
+
+1. Run the [build 17 checks](testing.md#build-17-reader-checks). Record revisions, Android versions, motion settings and separate offline, connected and physical device outcomes. Confirm the packaged city IDs agree with the server directory.
+2. Upgrade a synthetic build 16 profile in place. Keep agreement and analytics choices, city, visit dates, bookmarks, older writing and undated stories. Stop promotion on a lost note, exposed private content, unexpected account image, unconfirmed ambiguous city change or unreadable reflection.
+3. Link the tested commit, CI, bundle digest, signing certificate and mapping on the issue. Verify the installed upgrade and Google account recovery separately on an enrolled device. Record Play submission, review, availability and installed build independently for each authorised track.
+4. Repair regressions with a higher version code. Preserve original account and edition keys, optional note times and bookmarks. Never uninstall to fix a missing note. Keep manual city search and photo fallbacks available while resolving directory or network errors.
+
 ## Build 16 rollout
 
 [Issue #48](https://github.com/theharithsa/statify-mobile-android/issues/48) tracks Android 0.8.0 (16) from [build 15](#build-15-rollout). This candidate updates the butterfly, adaptive icon, home layout and [Saved](live-android.md#find-a-saved-reading). The app adds local save dates for new stories and stores wisdom IDs with their save dates. Keep agreement version 3, the existing library contract and the analytics choice. No new permissions, usage events, server storage or deployment are needed.

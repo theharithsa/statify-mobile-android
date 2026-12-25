@@ -43,9 +43,10 @@ public class MainActivity extends Surface {
     private final SavedReadings savedPage=new SavedReadings(this);
     long shownWindow;
     CityLocator locator;
-    boolean locatedOnce;
+    String cityCheckFor;
     final ActivityResultLauncher<String> locationRequest=registerForActivityResult(
             new ActivityResultContracts.RequestPermission(),granted->{
+                if(!CITY.equals(page)||live.busy||!live.client.active())return;
                 if(granted)locate(false);
                 else{live.automatic=false;live.message="Location is off. Search for your city below.";draw(0);}
             });
@@ -83,6 +84,7 @@ public class MainActivity extends Surface {
             if(live.reportTarget==null)stack.remove(REPORT);
             if(stack.contains(LINE))live.client.takeWriting(saved.getString("writingKey"),live);
             if(live.writing==null)stack.remove(LINE);
+            else readingWriting=saved.getBoolean("readingWriting");
 
             if(live.chosen==null&&stack.contains(CITY)){stack.clear();stack.add(CITY);}
             if(stack.contains(SAVED))savedPage.restore(saved);
@@ -133,7 +135,10 @@ public class MainActivity extends Surface {
         out.putBoolean("declined",Agreement.REFUSED.equals(page));
         if(!Agreement.current(prefs))return;
         out.putString("owner",live.client.uid());
-        if(LINE.equals(page))out.putString("writingKey",live.client.holdWriting(live.writing,live.draft));
+        if(LINE.equals(page)){
+            out.putString("writingKey",live.client.holdWriting(live.writing,live.draft));
+            out.putBoolean("readingWriting",readingWriting);
+        }
         out.putStringArrayList("pages",new ArrayList<>(stack));
         out.putInt("offset",HOME.equals(page)?scroll.getScrollY():homeOffset);
         out.putInt("history",historyIndex);
@@ -153,6 +158,10 @@ public class MainActivity extends Surface {
         if(interruptedCheck&&HOME.equals(page))draw(0);
         interruptedCheck=false;
         startReader();
+        if(CITY.equals(page)&&live.locating&&locator==null){
+            if(permitted())locate(false);
+            else{live.locating=false;draw(0);}
+        }
     }
     private void startReader(){
         if(live.ending||!Agreement.current(prefs)||!live.client.active()||!usage.answered())return;
@@ -174,7 +183,10 @@ public class MainActivity extends Surface {
         updateGoodThing();
         if(live.client.active())live.client.flush();
         if(HOME.equals(page))live.returning();
-        if(HOME.equals(page)&&prefs.getBoolean("automatic",false)&&permitted()&&!locatedOnce)locate(true);
+        if(!stack.contains(CITY)&&prefs.getBoolean("automatic",false)){
+            cityCheckFor=live.client.uid();
+            checkCityWhenReady();
+        }
     }
     private boolean checkingWords;
     int beginWordCheck(){
@@ -199,7 +211,10 @@ public class MainActivity extends Surface {
         if(!isChangingConfigurations())live.backgroundAt=SystemClock.elapsedRealtime();
         live.goods.background(isChangingConfigurations());
         if (goodPanel != null && reading==null) goodPanel.removeAllViews();
-        live.listen(null,null);cancelLocation();locatedOnce=false;super.onStop();
+        boolean resumeCity=CITY.equals(page)&&live.locating;
+        live.listen(null,null);cancelLocation();
+        live.locating=resumeCity;
+        super.onStop();
     }
     void liveChanged(){
         if(isFinishing()||isDestroyed())return;
@@ -210,7 +225,7 @@ public class MainActivity extends Surface {
                 case HOME:live.visit(currentWindow());reset(HOME);schedule();return;
                 case WELCOME:
                     savedPage.reset();live.drawVisit=null;homeEdition=null;
-                    locatedOnce=false;getIntent().removeExtra("editionId");
+                    getIntent().removeExtra("editionId");
                     reset(Agreement.INTRO);return;
                 case CITY:reset(CITY);return;
                 case TOPICS:open(TOPICS);return;
@@ -250,11 +265,12 @@ public class MainActivity extends Surface {
         live.message="";
         if(HOME.equals(page))homeOffset=scroll.getScrollY();
         if(SAVED.equals(page))savedPage.offset=scroll.getScrollY();
+        if(CITY.equals(target))cancelLocation();
         if(CITY.equals(target)||CUSTOM.equals(target)||ALERTS.equals(target))live.restore();
         stack.add(target);draw(1);
     }
     void reset(String target){
-        cancelLocation();
+        if(!HOME.equals(target)||live.locating)cancelLocation();
         stack.clear();stack.add(target);homeOffset=historyIndex=0;draw(WELCOME.equals(target)?0:1);
     }
     AlertDialog leaveWriting;
@@ -330,6 +346,7 @@ public class MainActivity extends Surface {
         }
         if(HOME.equals(page)||LINE.equals(page)||PROFILE.equals(page))pinSupport();
         mount(direction,HOME.equals(page)?homeOffset:SAVED.equals(page)?savedPage.offset:0);
+        checkCityWhenReady();
         if(!LINE.equals(page))getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if(HOME.equals(page)&&getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
             schedule();
@@ -369,35 +386,70 @@ public class MainActivity extends Surface {
     }
     boolean permitted(){return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;}
     void cancelLocation(){
+        cityCheckFor=null;
         if(locator!=null){locator.cancel();locator=null;}
         live.locating=false;
+    }
+    private boolean idleToday(){
+        return HOME.equals(page)&&reading==null&&!live.busy;
+    }
+    private boolean canFollowCity(String reader){
+        return started&&!live.ending&&live.client.active()&&reader.equals(live.client.uid())&&
+                Agreement.current(prefs)&&usage.answered()&&prefs.getBoolean("automatic",false);
+    }
+    private void checkCityWhenReady(){
+        if(cityCheckFor==null||!idleToday())return;
+        String reader=cityCheckFor;
+        cityCheckFor=null;
+        if(canFollowCity(reader)&&permitted())locate(true);
+    }
+    void automaticCity(String reader,NearbyCity.Match match){
+        if(match==null||!canFollowCity(reader))return;
+        // Never move the clock under a reader. Retry on Today using a fresh
+        // foreground check instead of retaining a location while they read.
+        if(!idleToday()){cityCheckFor=reader;return;}
+        if(permitted())live.nearby(match,true);
     }
     void locate(boolean automatic){
         if(!permitted()){if(!automatic)locationRequest.launch(Manifest.permission.ACCESS_COARSE_LOCATION);return;}
         cancelLocation();
-        locatedOnce=true;
-        if(!automatic){live.locating=true;live.message="";draw(0);}
-        locator=CityLocator.start(this,(name,country)->{
+        if(!automatic){
+            live.locating=true;live.message="";live.results.clear();draw(0);
+        }
+        String reader=live.client.uid();
+        locator=CityLocator.start(this,match->{
             locator=null;live.locating=false;
-            if(!live.client.active()||live.busy)return;
-            if(automatic){
-                City current=City.restore(prefs);
-                if(!HOME.equals(page)||current==null||!prefs.getBoolean("automatic",false)||
-                        name.isEmpty()||current.matches(name,country))return;
-                live.search(name,country,true);
-            }else if(CITY.equals(page)){
-                if(name.isEmpty()){live.message="Couldn’t find your city. Search by name below.";draw(0);}
-                else{live.automatic=true;live.search(name,country,false);}
+            if(automatic){automaticCity(reader,match);return;}
+            if(!started||live.ending||!live.client.active()||live.busy||!reader.equals(live.client.uid()))return;
+            if(CITY.equals(page)){
+                if(match==null||!permitted()){
+                    live.message="No recent location. Check that Location is on, retry or search by name.";
+                    draw(0);
+                }else live.nearby(match,false);
             }
         });
+    }
+    void cityChoices(){
+        for(City city:live.results){
+            option(city.display(),city.zone.replace('_',' '),()->{
+                live.chosen=city;
+                open(City.restore(prefs)==null?TOPICS:INTRO);
+            });
+        }
     }
     void city(){
         rise(label("Where are you?",34,INK,24),25);
         label("Choose the clock for your morning and evening pauses. Statify receives your city and country. Coordinates stay on this device.",16,MUTED,14);
-        button(live.locating?"Finding your city…":"Use approximate location",true,24,()->locate(false)).setEnabled(!live.locating);
-        label("Statify finds a nearby city on this device. It checks again when you open the app and switches automatically for a clear match. Choose manually to stop.",14,MUTED,10);
-        if(live.locating)return;
+        if(live.automatic&&!live.results.isEmpty()){
+            label(live.results.size()==1?"Nearest city":"Nearest city first. Choose the right one.",18,INK,18);
+            cityChoices();
+        }
+        String locateLabel="Use approximate location";
+        TextView locateButton=button(live.locating?"Finding your city…":locateLabel,true,24,()->locate(false));
+        locateButton.setEnabled(!live.locating);
+        label("Your phone finds the closest listed place. Confirm it to follow clear matches when you open Statify. Choose manually to stop.",14,MUTED,10);
         if(prefs.getBoolean("automatic",false))option("Keep this city manually",prefs.getString("city",""),()->{
+            cancelLocation();
             prefs.edit().putBoolean("automatic",false).apply();live.automatic=false;back();
         });
         divider(22);
@@ -407,9 +459,22 @@ public class MainActivity extends Surface {
         input.setMinHeight(dp(48));input.setHint("City name");input.setText(live.query);input.setTypeface(regular);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(100)});
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        input.addTextChangedListener(new TextWatcher(){
+            @Override public void beforeTextChanged(CharSequence text,int start,int count,int after){}
+            @Override public void onTextChanged(CharSequence text,int start,int before,int count){}
+            @Override public void afterTextChanged(Editable text){
+                if(!CITY.equals(page)||!input.isAttachedToWindow())return;
+                live.query=text.toString();
+                if(!live.locating)return;
+                cancelLocation();
+                locateButton.setText(locateLabel);
+                locateButton.setEnabled(true);
+            }
+        });
         LinearLayout line=row(10);flex(line,input);
         Runnable search=()->{
             getSystemService(InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(),0);
+            cancelLocation();
             live.automatic=false;
             live.search(input.getText().toString().trim(),"",false);
         };
@@ -418,12 +483,7 @@ public class MainActivity extends Surface {
             search.run();return true;
         });
         TextView go=type("Search",16,INK,true);go.setMinWidth(dp(75));go.setMinHeight(dp(52));line.addView(go,-2,-2);go.setGravity(Gravity.CENTER);click(go,search);
-        for(City city:live.results){
-            option(city.display(),city.zone.replace('_',' '),()->{
-                live.chosen=city;
-                open(City.restore(prefs)==null?TOPICS:INTRO);
-            });
-        }
+        if(!live.automatic)cityChoices();
         space();
         TextView credit=center("City data by GeoNames · CC BY 4.0",13,MUTED,24);
         credit.setMinHeight(dp(48));click(credit,()->openSource("https://www.geonames.org/"));
@@ -506,7 +566,9 @@ public class MainActivity extends Surface {
         if(started)live.countOpening(shownWindow,false);
         EditionThought shown=live.get(shownWindow);
         LinearLayout top=pinHeader(null,null);
-        icon(top,"Profile",Glyph.USER,()->open(PROFILE));
+        ProfileAvatar profile=new ProfileAvatar(this,true);
+        click(profile,()->open(PROFILE));
+        top.addView(profile,dp(48),dp(48));
         icon(top,"Settings",Glyph.SETTINGS,()->open(OPTIONS));
         if(shown==null&&(live.waiting||live.busy)){
             space();center("One moment…",18,MUTED,12);space();body=root;return;
@@ -548,6 +610,7 @@ public class MainActivity extends Surface {
         if(SAVED.equals(page))savedPage.changed=true;
     }
     void readingClosed(){
+        checkCityWhenReady();
         if(SAVED.equals(page)&&savedPage.changed){
             savedPage.offset=scroll.getScrollY();
             draw(0);
@@ -593,8 +656,17 @@ public class MainActivity extends Surface {
         click(item,action);
         return item;
     }
-    void startWriting(PauseBook.Item item){
-        if(live.busy)return;
+    private boolean readingWriting;
+    void readWriting(PauseBook.Item item){
+        if(!SAVED.equals(page)||!live.client.active()||live.busy||reading!=null)return;
+        PauseBook.Item current=pauses.item(item.edition,item.thoughtId,item.text);
+        if(current.line.isEmpty()){draw(0);return;}
+        showWriting(current.bookmark(item.saved),true);
+    }
+    void startWriting(PauseBook.Item item){showWriting(item,false);}
+    private void showWriting(PauseBook.Item item,boolean readOnly){
+        if(live.busy||!live.client.active())return;
+        readingWriting=readOnly;
         live.client.forgetWriting();live.writing=item;live.draft=null;open(LINE);
     }
     void savedVote(LinearLayout row){
@@ -607,7 +679,7 @@ public class MainActivity extends Surface {
         Glyph mark=icon(row,item.saved?"Remove saved thought":"Save thought",Glyph.SAVE,()->{
             if(bound!=null&&!bound.current()){reset(HOME);return;}
             boolean save=!item.saved;
-            pauses.store(item.bookmark(save));
+            PauseBook.Item updated=pauses.setBookmark(item,save);
             if (save) live.goods.paused(item.edition,false);
             if(item.issued()){
                 if(!save)live.syncedSaves.remove(item.edition);
@@ -618,7 +690,7 @@ public class MainActivity extends Surface {
                 row.removeAllViews();
                 if(SAVED.equals(page)){
                     bookmarkChanged();
-                    reading.savedActions(row,item.bookmark(save));
+                    reading.savedActions(row,updated);
                 }else reflectionActions(row);
             }else liveChanged();
         });
@@ -785,14 +857,44 @@ public class MainActivity extends Surface {
         }
         for(PauseBook.Item item:device){
             if(item.title(this)==null&&item.line.isEmpty())continue;
-            items.put(item.key(),item);
+            // A matching cloud bookmark and a device-only note are independent.
+            // Keep the local words and their time even when only the cloud has the bookmark.
+            items.put(item.key(),items.containsKey(item.key())?item.bookmark(true):item);
         }
         return items.values();
+    }
+
+    private void readKeptWriting(PauseBook.Item item,String title){
+        String date=DateTimeFormatter.ofPattern("d MMMM uuuu",Locale.ENGLISH).format(item.writingDate());
+        String time=item.keptAt==null?period[Integer.parseInt(item.edition.substring(11))]+" edition":
+                DateTimeFormatter.ofPattern("h:mm a",Locale.ENGLISH).format(item.keptAt);
+        label(date+"  ·  "+time,15,MUTED,22);
+        // LINE already blocks screenshots and recents. No text, view state or gestures
+        // from this reader should enter system suggestions, Saved or a share image.
+        TextView words=label(item.line,19,INK,22);
+        words.setLineSpacing(0,1.38f);
+        words.setSaveEnabled(false);
+        words.setSaveFromParentEnabled(false);
+        words.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        if(Build.VERSION.SDK_INT>=30)
+            words.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
+        words.setTextClassifier(android.view.textclassifier.TextClassifier.NO_OP);
+        if(title!=null){
+            divider(24);
+            label("The thought you wrote about",14,MUTED,18);
+            label(title,20,INK,10);
+        }
+        button("Edit writing",true,24,()->{
+            if(live.writing!=item||!live.client.active())return;
+            readingWriting=false;
+            draw(0);
+        });
     }
 
     void writeLine(){
         PauseBook.Item item=live.writing;
         String title=item.title(this);
+        if(readingWriting&&!item.line.isEmpty()){readKeptWriting(item,title);return;}
         label(title==null?"Private writing":title,23,INK,20);
         label("Only words you keep are saved. They stay on this phone until you sign out, delete device saves or remove Statify.",14,MUTED,14);
         if(live.client.history.enabled()&&item.issued())
@@ -823,9 +925,10 @@ public class MainActivity extends Surface {
         warning.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE);
         LinearLayout choices=row(18);
         TextView save=pill("Keep it",true,()->{
-            PauseBook.Item updated=item.write(line.getText().toString());
+            PauseBook.Item updated=item.write(line.getText().toString(),LocalDateTime.now(zone()));
             if(updated.line.isEmpty())return;
             if(!storeWriting(updated,warning))return;
+            if(item.line.isEmpty()&&stack.contains(SAVED))savedPage.writingKept(updated);
             recordPause(item,true);
             back();
         });
@@ -893,34 +996,25 @@ public class MainActivity extends Surface {
                 }).show();
     }
     void profile(){
-        center(live.client.name(),32,INK,42);
+        LinearLayout.LayoutParams portrait=new LinearLayout.LayoutParams(dp(80),dp(80));
+        portrait.gravity=Gravity.CENTER_HORIZONTAL;
+        portrait.topMargin=dp(20);
+        body.addView(new ProfileAvatar(this,false),portrait);
+        center(live.client.name(),29,INK,12);
         long created=live.client.createdAt();
         if(created>0)center("With Statify since "+DateTimeFormatter.ofPattern("MMMM uuuu",Locale.ENGLISH)
-                .format(Instant.ofEpochMilli(created).atZone(zone())),15,MUTED,14);
+                .format(Instant.ofEpochMilli(created).atZone(zone())),15,MUTED,8);
         int count=Visits.count(prefs);
-        center(count+(count==1?" day here":" days here"),18,INK,8);
+        center(count+(count==1?" day here":" days here"),17,INK,10);
         City current=City.restore(prefs);
-        center(current==null?"":current.display(),16,MUTED,12);
-        artwork(1,144,false).useButterfly(dark,count,false);
-        option(CITY,prefs.getBoolean("automatic",false)?"Automatic":"Manual",()->open(CITY));
-        shownWindow=currentWindow();
-        String id=VisibleThought.id(prefs,shownWindow);
-        EditionThought issued=live.current;
-        if(issued==null&&!VisibleThought.local(prefs,shownWindow))issued=EditionThought.cached(prefs,shownWindow);
-        boolean local=VisibleThought.local(prefs,shownWindow);
-        homeEdition=id!=null&&!OnlineLibrary.hidden("thought",id)&&(local||issued!=null&&id.equals(issued.thoughtId)
-                &&issued.matches(current)&&issued.window==shownWindow&&issued.expiresMs>System.currentTimeMillis())?
-                new HomeEdition(this,local?null:issued):null;
-        if(homeEdition!=null&&homeEdition.current()){
-            label("Today’s thought",17,INK,16);
-            reflectionActions(row(4));
-            divider(8);
-        }
-        option(SAVED,"",()->{
+        if(current!=null)center(current.display(),15,MUTED,6);
+        divider(24);
+        option(SAVED,"Includes writing",()->{
             savedPage.reset();
             open(SAVED);
             if(live.client.history.enabled())live.refreshBookmarks();
         });
+        option(CITY,prefs.getBoolean("automatic",false)?"Automatic":"Manual",()->open(CITY));
         option(CUSTOM,"",()->open(CUSTOM));
         button("Sign out",false,24,()->confirmAccount(false));
         center("Signing out erases device saves, private writing, local history and days visited. Reminders stop on this device.",14,MUTED,16);

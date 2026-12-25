@@ -24,6 +24,7 @@ class LiveClient {
     static final String STORE = "statify-account";
     final Context app;
     final SharedPreferences prefs;
+    private final ProfilePhoto avatar = new ProfilePhoto();
     private FirebaseAuth auth;
     private FirebaseFunctions functions;
     private Task<?> tail = Tasks.forResult(null);
@@ -106,7 +107,26 @@ class LiveClient {
     }
     String name() {
         FirebaseUser user = auth == null ? null : auth.getCurrentUser();
-        return user == null || user.getDisplayName() == null ? "Your account" : user.getDisplayName();
+        String display = user == null ? null : user.getDisplayName();
+        return display == null || display.trim().isEmpty() ? "Your account" : display.trim();
+    }
+
+    Task<android.graphics.Bitmap> profilePhoto() {
+        FirebaseUser user = auth == null ? null : auth.getCurrentUser();
+        if (user == null || !Agreement.current(prefs) || !active() || !user.getUid().equals(uid())) {
+            avatar.clear();
+            return Tasks.forResult(null);
+        }
+        // Prefer the linked Google identity. Do not fetch arbitrary profile URLs.
+        for (com.google.firebase.auth.UserInfo profile : user.getProviderData()) {
+            if (GoogleAuthProvider.PROVIDER_ID.equals(profile.getProviderId())) {
+                android.net.Uri uri = profile.getPhotoUrl();
+                if (uri == null) uri = user.getPhotoUrl();
+                return avatar.get(user.getUid(),ProfilePhoto.trusted(uri == null ? null : uri.toString()));
+            }
+        }
+        avatar.clear();
+        return Tasks.forResult(null);
     }
 
     private void initialize() {
@@ -418,6 +438,7 @@ class LiveClient {
     void clearReader() { clearReader(prefs.edit().clear()); }
 
     private synchronized void clearReader(SharedPreferences.Editor boundary) {
+        avatar.clear();
         forgetWriting();
         // Finish the account boundary before showing sign-in, even on immediate process exit.
         boolean erased = boundary.commit();

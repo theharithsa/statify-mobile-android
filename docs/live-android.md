@@ -1,5 +1,33 @@
 # Statify on Android
 
+## Android 0.8.1 · build 17 testing candidate
+
+See [issue #50](https://github.com/theharithsa/statify-mobile-android/issues/50) for availability. Update in place and stay signed in. Signing out clears writing and other device saves.
+
+### Open a reflection
+
+The 160 thoughts in this build have matching explanations stored on the phone. You’ll still see the thought alone if the edition is sensitive or its explanation has been withdrawn. On Today, tap the words or **Stay with this thought**. The butterfly moves beside the heading and the explanation rises underneath. Scroll to read, then tap Close or use Back. On shorter screens you can start scrolling on the heading itself. With animations off, the same text appears immediately. **Open thought** means you can read the line on its own. **Share** appears separately on eligible thoughts.
+
+The background extends behind the status bar in both themes. Tap the picture in the header to reach Profile, Saved and your city. Statify loads the linked Google account photo from Google when available and keeps the thumbnail in memory for that account. Your initial or the butterfly stands in when the picture is unavailable. The thought and its controls stay on Today.
+
+### Read your writing
+
+1. Choose **Write**, enter your words and choose **Keep it**. You can keep writing without bookmarking the thought.
+2. Open **Profile → Saved → Writing**. Choose **Timeline** to browse or **Calendar** to pick a date. **All** also includes writing. The list keeps your words hidden.
+3. Tap **Read writing** to read the whole note privately. Choose **Edit writing** to make changes and **Keep it** to save them. A blank edit cannot replace a kept note. Deleting writing requires confirmation and leaves any thought bookmark intact.
+
+New notes use the selected city’s date and time when you first choose **Keep it**. A note kept at 2 am on Tuesday appears on Tuesday under **Writing**, even though Monday’s evening thought is still showing. Find the original edition under **Thoughts** on Monday. Editing or travelling leaves the first save time unchanged. Notes from older builds show the edition date and period because their exact save time is unknown.
+
+[Cloud history](#bookmarks-lines-and-cloud-history) cannot restore writing or its save time. Update without uninstalling. Use [Saved](#find-a-saved-reading) for thought, story and wisdom bookmarks.
+
+### Choose your city
+
+On first use or in **Profile → Your city**, tap **Use approximate location**. Give foreground access, then choose the nearby place with the right region and time zone. The closest listed place appears first. Your phone compares the approximate position with a built-in directory. Statify registers the chosen city ID. The coordinates stay on your phone.
+
+Once you confirm an automatic choice, Today can follow a clear move while open. If two places are plausible, Statify keeps the current match or asks you to choose. To stop automatic changes, select **Keep this city manually**. If no recent location is available, check that Location is on and try again, or search by name. A closed app uses the last confirmed city.
+
+The sections below describe earlier versions and setup.
+
 ## Android 0.8.0 · build 16 testing candidate
 
 Check [issue #48](https://github.com/theharithsa/statify-mobile-android/issues/48) for availability. Update in place and stay signed in to preserve device saves. Today keeps the same [thought and sharing controls](#open-and-share-a-thought) in both themes. Agreement version 3 and your analytics choice carry over from build 15.
@@ -173,7 +201,17 @@ If sign-in fails, keep wider distribution on hold and leave enforcement enabled.
 
 ## Read an edition
 
-Choose approximate foreground location or search manually. The city resolver rejects stale fixes, looks up nearby populated places on the phone and sends a city name and country for matching. It discards the coordinates. Confirm the result or correct it manually, particularly near borders. Automatic mode checks again while using the app. A closed app uses the last selected city. No background tracking. The public directory is adapted from [GeoNames cities500](https://download.geonames.org/export/dump/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rebuild the compact name, country, population and centre file with python3 scripts/prepare_city_centres.py cities500.zip and coordinate directory revisions with the backend.
+Follow [Choose your city](#choose-your-city) for foreground lookup or manual search. The app discards the fix after matching. Manual name search and registration use the service. There is no background location request.
+
+### Refresh the city directory
+
+Use the same [GeoNames](https://download.geonames.org/export/dump/) snapshot as the backend, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Place `cities500.zip` containing `cities500.txt` beside `admin1.txt`, a copy of `admin1CodesASCII.txt`. Preserve its tab-separated country and region key in column one and region name in column two. The generator reads both files locally.
+
+```sh
+python3 scripts/prepare_city_centres.py /path/to/cities500.zip
+```
+
+Review [the generator](../scripts/prepare_city_centres.py) and its output `app/src/main/res/raw/city_centres.gz` together. It packs the public place ID, coordinates, population and name with a country, time zone and region table. Check IDs and zones against the backend directory and run the [city checks](testing.md#build-17-reader-checks) before shipping a new snapshot.
 
 The city sets the edition clock. Choose categories with active thoughts, or skip this step. A category appears in the picker only when the installed library has an active morning or evening thought for it. **Settings → Personalisation** controls whether categories and style sync. New selections guide future editions. The old topic list does not opt anyone into a category, even when the name matches.
 
@@ -210,7 +248,7 @@ A locally chosen thought stays in place after reconnection or restart unless cor
 ### Bookmarks, lines and cloud history
 
 - **Keep it** stores up to 12,000 UTF-16 units per note with paragraph breaks intact. Earlier single lines remain editable. **Let it go** clears the text immediately. The empty editor fades away when motion is enabled. When replacing kept writing, deletion requires confirmation. **Back** asks before discarding edits. A same-process interruption can restore unfinished writing on this screen. Closing the process loses unkept words. Only a successful local save dismisses the editor and marks writing as kept. If the edition changes while you write, your note belongs to the edition you started with. Both explicit choices count as a pause. No draft is written to saved instance state or disk.
-- **Profile → Saved → Thoughts** in build 16, previously **Profile → Saved thoughts**, contains thought bookmarks and kept writing. Removing a bookmark leaves writing intact. **Delete writing** leaves an existing bookmark intact.
+- In build 17, use [Profile → Saved → Writing](#read-your-writing) for notes by save date or **Thoughts** for the associated editions. Build 16 grouped writing with thoughts in **Profile → Saved → Thoughts**. Earlier builds used **Profile → Saved thoughts**. Removing a bookmark leaves writing intact. **Delete writing** leaves an existing bookmark intact.
 - Private writing stays in this installation’s account storage. It is excluded from Android backups and device transfers. Statify sends none of the words to Firebase, AI, feedback, notifications or share cards. Signing out, removing the app or choosing **Delete device saves** erases these local copies. Sign-out also dismisses posted notifications, clears the pending history queue and removes temporary share images. Images you saved to your photo library are yours to keep. A synced thought bookmark can still appear on the phone until you remove it or clear cloud history. The words cannot be recovered from the cloud.
 - In **Settings → Privacy & history**, **Remember editions** controls cached thoughts and the local rotation of recent IDs. Turning it off clears the recent archive. The single visible marker remains until a new edition replaces it or you sign out. Explicit bookmarks and lines have separate storage.
 - **Cloud history** starts off. When enabled, the service stores daily records for up to 365 days. These include edition and thought IDs, reactions, bookmark state and whether you kept writing. Letting go clears any earlier writing flag for that note. Rating, saving or writing marks the edition’s local day once. Simply opening it does not. Profile can show thought bookmarks from the latest 31 recorded days alongside device saves. Only actions on issued library thoughts can sync.
@@ -232,7 +270,7 @@ On an enrolled installation verify the natural 6 am and 6 pm changes using city 
 
 ## Policy and measurement review
 
-Check [Policy notes](https://statify.today/docs/privacy.html) against the candidate. Builds 14–16 use agreement version 3. Build 13 used version 2. Build 16 adds no analytics events for the Saved views, filters, dates, reopening saved readings or changing bookmarks. Keep reading IDs and traditions out of usage events. The agreement precedes Google sign-in on upgrade and fresh install. Persist the meaning version and acceptance timestamp on this device. A copy edit alone does not renew the agreement. An unconfirmed exit never deletes a reader. A mismatch after a session expires leaves private writing locked. The original account can return or the reader can request deletion verification through the policy contact.
+Check [Policy notes](https://statify.today/docs/privacy.html) against the candidate. Builds 14–17 use agreement version 3. Build 13 used version 2. Builds 16 and 17 add no analytics events for the Saved views, filters, dates, reopening saved readings or changing bookmarks. Review the Google thumbnail request separately in build 17. Keep its address, image, location fixes, writing and local save times out of logs and analytics. Keep reading IDs and traditions out of usage events. The agreement precedes Google sign-in on upgrade and fresh install. Persist the meaning version and acceptance timestamp on this device. A copy edit alone does not renew the agreement. An unconfirmed exit never deletes a reader. A mismatch after a session expires leaves private writing locked. The original account can return or the reader can request deletion verification through the policy contact.
 
 The startup provider for Firebase is removed. Application startup checks local agreement before restoring a session. The policy link opens the public site on demand. The messaging handlers check agreement before invoking reader operations. Existing server notifications may still be displayed by Android on upgraded devices.
 

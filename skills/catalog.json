@@ -141,7 +141,8 @@
         "scripts/check_docs_impact.py",
         "scripts/build_public_docs.py",
         "scripts/add_service_skill.py",
-        "scripts/repository_ruleset.py"
+        "scripts/repository_ruleset.py",
+        "scripts/prepare_city_centres.py"
       ],
       "owner": null,
       "status": "planned",
@@ -156,7 +157,7 @@
         "sh scripts/check.sh"
       ],
       "continuation": "skills/service-foundation-tooling/continuation.md",
-      "lastReviewedRevision": null
+      "lastReviewedRevision": "7be1d35a3e7d7a244a9ef39d57ccd7a7fa87ffe4"
     },
     {
       "id": "android",
@@ -196,7 +197,10 @@
         "app/src/main/java/com/statify/app/EditionMessagingService.java",
         "app/src/main/java/com/statify/app/GoogleLogin.java",
         "app/src/main/java/com/statify/app/CityLocator.java",
-        "app/src/main/java/com/statify/app/NearbyCity.java"
+        "app/src/main/java/com/statify/app/NearbyCity.java",
+        "app/src/main/java/com/statify/app/ReaderSky.java",
+        "app/src/main/java/com/statify/app/ProfileAvatar.java",
+        "app/src/main/java/com/statify/app/ProfilePhoto.java"
       ],
       "owner": "theharithsa",
       "status": "active",
@@ -212,7 +216,7 @@
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "333cc530dcaa7cabed56c3a9bed1bb163df513b9"
+      "lastReviewedRevision": "7be1d35a3e7d7a244a9ef39d57ccd7a7fa87ffe4"
     },
     {
       "id": "functions",

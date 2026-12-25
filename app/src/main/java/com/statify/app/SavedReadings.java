@@ -31,7 +31,9 @@ final class SavedReadings {
     private static final DateTimeFormatter MONTH=DateTimeFormatter.ofPattern("MMMM uuuu",Locale.ENGLISH);
     private static final DateTimeFormatter DAY=DateTimeFormatter.ofPattern("EEEE, d MMMM",Locale.ENGLISH);
     private static final DateTimeFormatter FULL=DateTimeFormatter.ofPattern("d MMMM uuuu",Locale.ENGLISH);
-    private static final String[] TABS={"All","Thoughts","Good things","Wisdom"};
+    private static final DateTimeFormatter TIME=DateTimeFormatter.ofPattern("h:mm a",Locale.ENGLISH);
+    private static final int ALL=0, WRITING=1, THOUGHTS=2, GOOD=3, WISDOM=4;
+    private static final String[] TABS={"All","Writing","Thoughts","Good things","Wisdom"};
     private static final int PAGE_SIZE=20, CHANGE_MS=260;
     private final MainActivity a;
     private boolean calendar,transition;
@@ -47,6 +49,13 @@ final class SavedReadings {
         focus=null;
         filter=offset=0;
         limit=PAGE_SIZE;
+    }
+
+    void writingKept(PauseBook.Item item){
+        // A new note may have been kept from a much older thought in Calendar.
+        if(filter==THOUGHTS)filter=ALL;
+        focus=item.writingDate();
+        offset=0;
     }
     void save(Bundle out){
         out.putBoolean("saved.calendar",calendar);
@@ -99,7 +108,7 @@ final class SavedReadings {
         bar.addView(toggle,-2,dp(48));
     }
 
-    // A stable day belongs to the edition for thoughts and to the local save for readings.
+    // A thought belongs to its edition. Kept writing belongs to its first local save.
     // Legacy stories predate the date field. Never put those on a made-up calendar day.
     private static final class Entry {
         final GoodThing story;
@@ -116,25 +125,37 @@ final class SavedReadings {
         changed=false;
         NavigableMap<LocalDate,List<Entry>> days=new TreeMap<>(Comparator.reverseOrder());
         List<Entry> earlier=new ArrayList<>();
-        if(filter==0||filter==3){
+        if(filter==ALL||filter==WISDOM){
             for(DailyCard.Wisdom book:a.live.goods.savedWisdom()){
                 LocalDate date=a.live.goods.savedDay(book);
                 Entry entry=new Entry(null,book,null);
                 if(date==null)earlier.add(entry);else add(days,date,entry);
             }
         }
-        if(filter==0||filter==2){
+        if(filter==ALL||filter==GOOD){
             for(GoodThing story:a.live.goods.savedItems()){
                 LocalDate date=a.live.goods.savedDay(story);
                 Entry entry=new Entry(story,null,null);
                 if(date==null)earlier.add(entry);else add(days,date,entry);
             }
         }
-        if(filter==0||filter==1){
+        if(filter==ALL||filter==WRITING||filter==THOUGHTS){
             for(PauseBook.Item item:thoughts){
-                if(PauseBook.validEdition(item.edition))
-                    add(days,LocalDate.parse(item.edition.substring(0,10)),new Entry(null,null,item));
+                if(!PauseBook.validEdition(item.edition))continue;
+                boolean note=!item.line.isEmpty();
+                if(filter==WRITING&&!note)continue;
+                Entry entry=new Entry(null,null,item);
+                LocalDate edition=item.editionDate();
+                if(note&&filter!=THOUGHTS){
+                    add(days,item.writingDate(),entry);
+                    // At 2 am a person can keep a note about yesterday evening’s
+                    // thought. A separate bookmark still belongs to yesterday.
+                    if(filter==ALL&&item.saved&&!edition.equals(item.writingDate())&&item.title(a)!=null)
+                        add(days,edition,entry);
+                }else add(days,edition,entry);
             }
+            for(List<Entry> entries:days.values())entries.sort(Comparator.comparing(
+                    (Entry e)->e.thought==null?null:e.thought.keptAt,Comparator.nullsLast(Comparator.reverseOrder())));
         }
         LocalDate today=LocalDate.now(a.zone());
         if(focus==null)focus=days.isEmpty()?today:days.firstKey();
@@ -180,7 +201,7 @@ final class SavedReadings {
             a.divider(20);
             a.label("Stories and wisdom stay on this phone. Your writing is visible only when you open it.",14,a.MUTED,16);
         }
-        if(filter<2&&a.live.client.history.enabled())
+        if((filter==ALL||filter==THOUGHTS)&&a.live.client.history.enabled())
             a.label("Cloud history includes up to 31 days of saved thoughts.",14,a.MUTED,10);
         if(a.live.listFailed)a.label("Your cloud saves couldn’t load. Reopen Saved when connected.",14,a.MUTED,14);
         if(a.live.client.history.next()!=null)
@@ -193,7 +214,7 @@ final class SavedReadings {
         strip.setHorizontalScrollBarEnabled(false);
         strip.setFillViewport(true);
         LinearLayout tabs=new LinearLayout(a);
-        tabs.setPadding(dp(13),0,dp(13),0);
+        tabs.setPadding(dp(8),0,dp(8),0);
         strip.addView(tabs);
         a.body.addView(strip,-1,-2);
         for(int i=0;i<TABS.length;i++){
@@ -202,11 +223,11 @@ final class SavedReadings {
             LinearLayout cell=a.column();
             cell.setGravity(Gravity.CENTER);
             cell.setSelected(active);
-            TextView title=a.type(TABS[i],15,active?a.INK:a.MUTED,active);
+            TextView title=a.type(TABS[i],14,active?a.INK:a.MUTED,active);
             title.setGravity(Gravity.CENTER);
             title.setMinHeight(dp(48));
             title.setMinWidth(dp(48));
-            title.setPadding(dp(11),dp(6),dp(11),dp(6));
+            title.setPadding(dp(7),dp(6),dp(7),dp(6));
             title.setSingleLine();
             cell.addView(title,-2,-2);
             View underline=new View(a);
@@ -249,8 +270,9 @@ final class SavedReadings {
         LinearLayout holder=a.row(10);
         holder.setGravity(Gravity.CENTER);
         holder.addView(new Emblem(),dp(180),dp(122));
-        String[] titles={"A place to return to","Your thoughts","Good things","One wise line"};
+        String[] titles={"A place to return to","Your writing","Your thoughts","Good things","One wise line"};
         String[] hints={"Tap Save in a story or an evening reading. Your bookmarks and writing will be here.",
+            "Choose Write and then Keep it. Only the words you keep will appear here on this phone.",
             "Save a thought or keep your writing to find it here.","Good things you save will stay on this phone.",
             "Tap Save on an evening reading to keep it on this phone."};
         a.center(titles[filter],25,a.INK,14);
@@ -275,7 +297,7 @@ final class SavedReadings {
         a.body.addView(block,-1,-2);
         for(Entry entry:entries){
             if(entry.thought==null)reading(content,entry);
-            else thought(content,entry.thought);
+            else thought(content,entry.thought,date);
             if(entry!=entries.get(entries.size()-1)){
                 View rule=new View(a);rule.setBackgroundColor(a.SOFT);content.addView(rule,-1,1);
             }
@@ -355,12 +377,19 @@ final class SavedReadings {
         });
     }
 
-    private void thought(LinearLayout parent,PauseBook.Item item){
+    private void thought(LinearLayout parent,PauseBook.Item item,LocalDate date){
         String title=item.title(a),id=item.publicId(a);
+        boolean hasWriting=!item.line.isEmpty();
+        boolean showWriting=hasWriting&&(filter==THOUGHTS||item.writingDate().equals(date));
         LinearLayout row=new LinearLayout(a);
         row.setPadding(0,dp(15),0,0);
-        details(row,Edition.period[Integer.parseInt(item.edition.substring(11))]+" thought",
-                title==null?"Private writing":title);
+        String kind=Edition.period[Integer.parseInt(item.edition.substring(11))]+" thought";
+        if(showWriting&&item.keptAt!=null){
+            String stamp=TIME.format(item.keptAt);
+            if(!date.equals(item.writingDate()))stamp=FULL.format(item.writingDate())+" · "+stamp;
+            kind="Your writing · "+stamp;
+        }
+        details(row,kind,title==null?"Private writing":title);
         if(title!=null){
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.addView(new Glyph(a,Surface.RIGHT,a.MUTED,16),dp(18),dp(36));
@@ -372,10 +401,21 @@ final class SavedReadings {
             });
         }
         parent.addView(row,-1,-2);
+        if(showWriting){
+            TextView read=a.type("Read writing",15,accent(),true);
+            read.setMinHeight(dp(48));read.setGravity(Gravity.CENTER);
+            read.setPadding(dp(12),dp(6),dp(12),dp(6));
+            read.setBackground(a.capsule(a.dark?0x2affcf6b:0x20d2930f,0));
+            read.setClipToOutline(true);
+            button(read,()->a.readWriting(item));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+            lp.topMargin=dp(12);
+            parent.addView(read,lp);
+        }
         LinearLayout actions=new LinearLayout(a);
         actions.setGravity(Gravity.CENTER_VERTICAL);
         actions.setPadding(0,0,0,dp(5));
-        TextView write=a.type(item.line.isEmpty()?"Write privately":"Edit writing",14,a.MUTED,false);
+        TextView write=a.type(hasWriting?"Edit writing":"Write privately",14,a.MUTED,false);
         write.setMinHeight(dp(48));write.setGravity(Gravity.CENTER_VERTICAL);
         button(write,()->a.startWriting(item));a.flex(actions,write);
         if(title!=null&&!id.isEmpty())

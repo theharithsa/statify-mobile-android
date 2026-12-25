@@ -15,7 +15,7 @@ import org.json.*;
 
 /** A public, immutable edition of the reader. Publication and temporary holds have independent clocks. */
 final class OnlineLibrary {
-    static final int BUNDLED_VERSION=3;
+    static final int BUNDLED_VERSION=4;
     static final int MAX_BYTES=1048576;
     private static final ExecutorService worker=Executors.newSingleThreadExecutor();
     private static volatile OnlineLibrary live;

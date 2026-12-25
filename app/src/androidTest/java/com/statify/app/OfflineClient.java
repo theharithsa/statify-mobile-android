@@ -11,6 +11,7 @@ import java.util.*;
 final class OfflineClient extends LiveClient {
     final List<String> historyActions = new ArrayList<>();
     String historyGrant;
+    TaskCompletionSource<Map<String,Object>> pendingHistoryList;
     boolean failHistory;
     final List<Boolean> presenceRequests = new ArrayList<>();
     boolean cancelled, empty, sensitive, unregistered, returning, failReport, failEdition, full;
@@ -46,6 +47,10 @@ final class OfflineClient extends LiveClient {
     @Override boolean configured() { return true; }
     @Override String uid() { return simulatedCredential == null ? prefs.getString("uid", "") : simulatedCredential; }
     @Override String name() { return "Alex"; }
+    Task<android.graphics.Bitmap> syntheticPhoto;
+    @Override Task<android.graphics.Bitmap> profilePhoto() {
+        return syntheticPhoto == null ? super.profilePhoto() : syntheticPhoto;
+    }
     @Override Task<Map<String,Object>> signIn(Activity activity) {
         if (cancelled) return Tasks.forException(new androidx.credentials.exceptions.GetCredentialCancellationException());
         if (simulatedCredential != null) {
@@ -117,6 +122,7 @@ final class OfflineClient extends LiveClient {
                     if("clear".equals(op)||"enable".equals(op))historyGrant=UUID.randomUUID().toString();
                     else if("disable".equals(op))historyGrant=null;
                     else if(!"list".equals(op))throw new AssertionError("Unknown operation");
+                    if("list".equals(op)&&pendingHistoryList!=null)return pendingHistoryList.getTask();
                     reply.put("days",Collections.emptyList());
                 }
                 reply.put("enabled",historyGrant!=null);

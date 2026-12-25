@@ -1,5 +1,15 @@
 # Changelog
 
+## Android 0.8.1 · build 17 testing candidate · 25 December 2026
+
+[Issue #50](https://github.com/theharithsa/statify-mobile-android/issues/50) · [Upgrade plan](docs/release-plan.md#build-17-rollout)
+
+- Library version 4 pairs each of the 160 active thoughts with its own reviewed explanation. All 59 earlier pairs are unchanged. The 101 additions passed a separate editorial review. Sensitive editions and withdrawn reflections still omit the explanation.
+- Tap the thought or **Stay with this thought** to expand a matching reflection. The butterfly and heading move together. The sky extends underneath the status bar, including in dark mode.
+- Open **Profile → Saved → Writing** to read or edit kept notes in Timeline and Calendar. New notes keep their first save date and time, even after midnight or a change of city. Older notes retain the edition date. Refreshing a cloud bookmark preserves the private words on this phone.
+- Find the nearest listed city with approximate foreground location. Confirm the first choice and review uncertain matches when travelling. You can still choose a city manually.
+- Profile shows your Google picture when available and keeps account settings and Saved together. Thought actions now stay with the reading.
+
 ## Android 0.8.0 · build 16 testing candidate · 25 December 2026
 
 [Issue #48](https://github.com/theharithsa/statify-mobile-android/issues/48) · [Upgrade plan](docs/release-plan.md#build-16-rollout)

@@ -17,3 +17,7 @@ Applied App Launchpad candidate f074435 to the service check and Git fixtures. L
 ## January reader checks · 25 December 2026
 
 Issue #35 adds two editorial tests through standard unittest discovery. The new verifier matched eleven entries and detected all 64 mutations. All 68 repository tests passed locally. The entrypoint contract caught an extra shell invocation during development. The verifier now runs inside the discovered suite on each platform. Check the Windows jobs for encoding issues and compare any future fixture edits with their named sources.
+
+## City directory · 25 December 2026
+
+[Issue #50](https://github.com/theharithsa/statify-mobile-android/issues/50) changes the Android directory format after [build 16](https://github.com/theharithsa/statify-mobile-android/commit/7be1d35a3e7d7a244a9ef39d57ccd7a7fa87ffe4). [Regenerate](../../docs/live-android.md#refresh-the-city-directory) with both `cities500.zip` and the corresponding `admin1.txt`. Keep the packed asset and decoder in the same revision. A local read of the packed table passed the record-length check and resolved ID 1277333 to Bengaluru, Karnataka, IN, Asia/Kolkata. Verify repeatable output, current server IDs and ambiguous border cases separately. Attach actual results to the issue. The existing Foundation entrypoint remains unchanged.

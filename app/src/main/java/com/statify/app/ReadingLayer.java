@@ -2,7 +2,6 @@ package com.statify.app;
 
 import android.animation.*;
 import android.graphics.*;
-import android.graphics.drawable.GradientDrawable;
 import android.view.*;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.animation.LinearInterpolator;
@@ -25,12 +24,15 @@ final class ReadingLayer {
     private final ArrayList<View> appearing=new ArrayList<>();
     private ValueAnimator clock;
     private float time,returnFrom;
-    private int closeMs=1050;
+    private static final int TITLE_MS=1050, WINGS_MS=1250, SKY_MS=1300;
+    private static final int WORDS_DELAY=420, PARAGRAPH_DELAY=170, RISE_MS=1100;
+    private static final float TITLE_SCALE=.74f;
+    private int closeMs=TITLE_MS;
     private int returnScroll;
     private float flight(float ms,int duration){
         if(!closing || returnFrom==0)return ease(ms,0,duration);
-        float t=ms/returnFrom;
-        return ease(returnFrom,0,duration)*t*t*(3-2*t);
+        // Reverse immediately from the actual progress of each element, even mid-flight.
+        return ease(returnFrom,0,duration)*(1-Surface.EASE.getInterpolation(1-ms/returnFrom));
     }
     private boolean closing,disposed;
     private Runnable restore=()->{};
@@ -239,6 +241,7 @@ final class ReadingLayer {
         }
         start(OPEN_MS,ms->{
             float p=flight(ms,OPEN_MS);
+            if(host.sky!=null)host.sky.reader(0,flight(ms,280));
             panel.setPivotY(originY);
             panel.setScaleX(.94f+.06f*p);
             panel.setScaleY(.94f+.06f*p);
@@ -256,7 +259,9 @@ final class ReadingLayer {
         String[] paragraphs=entry[1].split("\n\n");
         for(int i=0;i<paragraphs.length;i++){
             boolean ask=i==paragraphs.length-1;
-            paragraph(paragraphs[i],ask?21:18,ask?(host.dark?0xffefc683:0xff765018):host.INK,ask);
+            TextView body=paragraph(paragraphs[i],17,ask?accent():host.INK,ask);
+            body.setPadding(host.dp(26),host.dp(i==0?16:17),host.dp(26),0);
+            body.setLineSpacing(0,1.38f);
         }
         credit("reflection",entry[0],"Reflection · "+entry[0]+" · "+title);
     }
@@ -273,47 +278,76 @@ final class ReadingLayer {
         ViewCompat.replaceAccessibilityAction(quote,
             androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
             "Close reflection",(v,args)->v.performClick());
-        // Keep the lifted heading and butterfly in sync with the scrolling page.
-        int target=host.dp(68);
-        int space=(int)Math.ceil(h*.72f);
-        View glow=new View(host);
-        GradientDrawable light=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{host.dark?0x62d8a75e:0x28e9b65b,0x00e9b65b});
-        light.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        light.setGradientRadius(host.dp(225));glow.setBackground(light);
-        panel.addView(glow,0,new FrameLayout.LayoutParams(-1,host.dp(450)));
-        page.setPadding(0,target+space+host.dp(8),0,host.dp(36));
+        // Keep the original quote and butterfly. The surrounding chrome leaves the
+        // canvas first, then the body rises into the space below the compact heading.
+        HomeEdition home=host.homeEdition;
+        ReaderSky sky=host.sky;
+        View chrome=host.navigation;
+        ScrollView under=host.scroll;
+        List<View> lower=new ArrayList<>();
+        for(int i=0;i<host.content.getChildCount();i++){
+            View child=host.content.getChildAt(i);
+            if(child!=chrome&&child!=under)lower.add(child);
+        }
+        panel.setBackgroundColor(Color.TRANSPARENT);
+        int target=host.dp(62);
+        int header=target+(int)Math.ceil(h*TITLE_SCALE)+host.dp(8);
+        int available=host.content.getHeight()-host.dp(150);
+        // On a short display or a long line the title scrolls with the paragraphs.
+        boolean pinned=available-header>=host.dp(218);
+        if(pinned)((FrameLayout.LayoutParams)scroll.getLayoutParams()).topMargin=header;
+        else {
+            // The transparent scroll surface must also receive drags that start on
+            // the lifted title. Leave Close and the action bar above it.
+            scroll.bringToFront();
+            close.bringToFront();
+        }
+        scroll.setFadingEdgeLength(host.dp(24));
+        scroll.setVerticalFadingEdgeEnabled(true);
+        page.setPadding(0,pinned?0:header,0,host.dp(36));
         reflectionText(entry,quote.getText());
         LinearLayout footer=thoughtFooter(write);
         float shift=target-y;
-        scroll.setOnScrollChangeListener((v,x,sy,oldX,oldY)->{
-            quote.setTranslationY(shift*ease(time,0,1050)-sy);
-            art.setTranslationY((host.dp(31)-oy-art.getHeight()/2f)*ease(time,0,1250)-sy);
+        float wingShift=host.dp(41)-oy-art.getHeight()/2f;
+        float wingX=Math.max(0,Math.min(host.dp(96),host.content.getWidth()/2f-host.dp(108)));
+        if(!pinned)scroll.setOnScrollChangeListener((v,x,sy,oldX,oldY)->{
+            quote.setTranslationY(shift*flight(time,TITLE_MS)-sy);
+            art.setTranslationY(wingShift*flight(time,WINGS_MS)-sy);
         });
+        // The lifted quote can receive a second tap. Its original ripple must not
+        // grow into an opaque block during the move.
+        android.graphics.drawable.Drawable feedback=quote.getForeground();
+        quote.setForeground(null);
         restore=()->{
             scroll.setOnScrollChangeListener(null);
             putText.run();putArt.run();
-            if(host.goodPanel!=null){host.goodPanel.setTranslationY(0);host.goodPanel.setAlpha(1);}
+            quote.setForeground(feedback);
+            home.horizon(0);
+            chrome.setTranslationY(0);chrome.setAlpha(1);
+            under.setAlpha(1);
+            for(View v:lower){v.setTranslationY(0);v.setAlpha(1);}
             host.bindReflection(quote,art,entry);
         };
-        start(420+170*(appearing.size()-1)+1100,ms->{
-            float q=flight(ms,1050),b=flight(ms,1250),g=flight(ms,1300);
-            if(host.goodPanel!=null){
-                float drop=flight(ms,800);
-                host.goodPanel.setTranslationY(host.dp(190)*drop);
-                host.goodPanel.setAlpha(1-drop);
-            }
-            panel.getBackground().setAlpha((int)(255*flight(ms,600)));
-            glow.setScaleX(1-.28f*g);glow.setScaleY(1-.28f*g);glow.setTranslationY(-host.dp(150)*g);
-            glow.setAlpha(g);
-            quote.setTranslationY(shift*q-scroll.getScrollY());quote.setTranslationX(host.dp(7)*q);
-            quote.setScaleX(1-.28f*q);quote.setScaleY(1-.28f*q);
-            art.setTranslationX(Math.max(0,Math.min(host.dp(96),panel.getWidth()/2f-host.dp(106)))*b);
-            art.setTranslationY((host.dp(31)-oy-art.getHeight()/2f)*b-scroll.getScrollY());
-            art.setScaleX(1-.80f*b);art.setScaleY(1-.80f*b);
-            close.setAlpha(q);
-            footer.setAlpha(flight(ms,650));
-            reveal(ms,420);
+        start(WORDS_DELAY+PARAGRAPH_DELAY*(appearing.size()-1)+RISE_MS,ms->{
+            float q=flight(ms,TITLE_MS),b=flight(ms,WINGS_MS);
+            float fade=flight(ms,480),drop=flight(ms,850);
+            chrome.setTranslationY(-host.dp(20)*flight(ms,700));
+            chrome.setAlpha(1-fade);
+            under.setAlpha(1-fade);
+            home.horizon(drop);
+            for(View v:lower){v.setTranslationY(host.dp(64)*drop);v.setAlpha(1-fade);}
+            if(sky!=null)sky.reader(flight(ms,SKY_MS),0);
+            int scrollY=pinned?0:scroll.getScrollY();
+            quote.setTranslationY(shift*q-scrollY);
+            quote.setTranslationX(quote.getPaddingLeft()*(1-TITLE_SCALE)*q);
+            quote.setScaleX(1-(1-TITLE_SCALE)*q);quote.setScaleY(quote.getScaleX());
+            art.setTranslationX(wingX*b);
+            art.setTranslationY(wingShift*b-scrollY);
+            art.setScaleX(1-.80f*b);art.setScaleY(art.getScaleX());
+            close.setAlpha(flight(ms,520));
+            float tools=closing&&returnFrom>0?ease(returnFrom,220,530)*(1-Surface.EASE.getInterpolation(1-ms/returnFrom)):ease(ms,220,530);
+            footer.setTranslationY(host.dp(24)*(1-tools));footer.setAlpha(tools);
+            reveal(ms,WORDS_DELAY);
         });
     }
 
@@ -500,6 +534,7 @@ final class ReadingLayer {
             }
         });
         start(Math.max(WisdomArt.DURATION_MS,930+170*(appearing.size()-1)+1100),ms->{
+            if(host.sky!=null)host.sky.reader(0,flight(ms,OPEN_MS));
             panel.invalidateOutline();
             panel.setAlpha(closing&&returnFrom>0?
                     Math.min(ease(returnFrom,0,150),ms/returnFrom*CLOSE_MS/300f):ease(ms,0,150));
@@ -516,7 +551,9 @@ final class ReadingLayer {
     }
     private void reveal(float ms,int delay){
         for(int i=0;i<appearing.size();i++){
-            float f=ease(ms,delay+170*i,1100);
+            int start=delay+PARAGRAPH_DELAY*i;
+            float f=closing&&returnFrom>0?ease(returnFrom,start,RISE_MS)*
+                    (1-ease((1-ms/returnFrom)*Math.min(closeMs,returnFrom),0,330)):ease(ms,start,RISE_MS);
             View v=appearing.get(i);
             v.setAlpha(f);
             v.setTranslationY(host.dp(26)*(1-f));
@@ -545,7 +582,7 @@ final class ReadingLayer {
         clock.setInterpolator(new LinearInterpolator());
         clock.addUpdateListener(a->{
             time=(float)a.getAnimatedValue();
-            if(closing && returnFrom>0)scroll.scrollTo(0,Math.round(returnScroll*time/returnFrom));
+            if(closing && returnFrom>0)scroll.scrollTo(0,Math.round(returnScroll*(1-Surface.EASE.getInterpolation(1-time/returnFrom))));
             timeline.seek(time);
             if(closing&&time<=0)dispose();
         });
@@ -564,6 +601,7 @@ final class ReadingLayer {
         restore.run();
         host.content.removeView(panel);
         for(Runnable undo:hidden)undo.run();
+        if(host.sky!=null)host.sky.reader(0,0);
         host.reading=null;
         if(closing)host.readingClosed();
         anchor.requestFocus();

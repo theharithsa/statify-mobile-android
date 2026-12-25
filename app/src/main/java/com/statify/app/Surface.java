@@ -20,6 +20,7 @@ abstract class Surface extends androidx.activity.ComponentActivity {
     SharedPreferences prefs;
     FrameLayout stage, content;
     PinnedNavigation navigation;
+    ReaderSky sky;
     ScrollView scroll;
     LinearLayout body;
     Typeface display, regular;
@@ -36,6 +37,15 @@ abstract class Surface extends androidx.activity.ComponentActivity {
         display=getResources().getFont(R.font.display);
         regular=getResources().getFont(R.font.body);
         WindowCompat.setDecorFitsSystemWindows(getWindow(),false);
+        // The content respects cutouts and touch insets. The sky extends underneath them.
+        if(android.os.Build.VERSION.SDK_INT<35){
+            getWindow().setStatusBarColor(Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        }
+        if(android.os.Build.VERSION.SDK_INT>=29){
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
         stage=new FrameLayout(this);
         setContentView(stage);
         ViewCompat.setOnApplyWindowInsetsListener(stage,(v,ins)->{
@@ -54,6 +64,7 @@ abstract class Surface extends androidx.activity.ComponentActivity {
         MUTED=dark?0xffaeaeae:0xff636363;
         SOFT=dark?0xff3b3b3b:0xffdddddd;
         GRAY=dark?0xff171717:0xfff3f3f4;
+        sky=null;
         stage.setBackgroundColor(PAPER);
         WindowInsetsControllerCompat controller=WindowCompat.getInsetsController(getWindow(),stage);
         controller.setAppearanceLightStatusBars(!dark);
