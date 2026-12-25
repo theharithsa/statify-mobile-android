@@ -233,6 +233,7 @@ final class HomeEdition {
         String edition=Edition.id(window);
         PauseBook.Item local=shown==null?a.pauses.offline(edition,VisibleThought.id(a.prefs,window),thought,a)
                 :a.pauses.item(edition,shown.thoughtId,thought);
+        if(shown!=null&&shown.sensitive)local=local.restrict();
         return a.live.client.history.enabled()&&local.thoughtId.equals(a.live.syncedSaves.get(edition))
                 ?local.bookmark(true):local;
     }

@@ -134,6 +134,78 @@ public class ReaderWindowTest {
         assertNull(VisibleThought.id(client.prefs,current));
         assertNotEquals(selected,ThoughtLibrary.forWindow(client.app,current,client));
     }
+    private void previousLocal(String id) {
+        assertTrue(VisibleThought.claim(client.prefs,current-2,id,VisibleThought.Source.LOCAL));
+        ThoughtLibrary.record(client.app,client.prefs,current-2,id);
+    }
+
+    @Test public void unpinnedRepeatFromCacheAndServiceUsesANewLocalChoice() throws Exception {
+        previousLocal("life-001");
+        new EditionResult(response(current,"life-001"),first,current).thought.cache(client.prefs);
+        client.pending=new TaskCompletionSource<>();
+        main(()->assertNull(live.get(current)));
+        assertNull(VisibleThought.id(client.prefs,current));
+        main(()->client.pending.setResult(response(current,"life-001")));
+        assertNull(live.current);
+        assertFalse(client.prefs.contains(EditionThought.CACHE+current));
+        String line=ThoughtLibrary.forWindow(client.app,current,client);
+        assertNotEquals(ThoughtLibrary.text(client.app,"life-001"),line);
+        assertTrue(VisibleThought.local(client.prefs,current));
+        assertEquals(line,ThoughtLibrary.forWindow(client.app,current,client));
+        assertNull(EditionMessagingService.firstAlert(client,Edition.id(current),"life-001"));
+    }
+
+    @Test public void lastRememberedLocalChoiceAlsoWorksWithoutAPin() {
+        ThoughtLibrary.record(client.app,client.prefs,current-2,"life-001");
+        main(()->live.get(current));
+        assertNull(live.current);
+        String local=ThoughtLibrary.forWindow(client.app,current,client);
+        assertNotEquals(ThoughtLibrary.text(client.app,"life-001"),local);
+        assertTrue(VisibleThought.local(client.prefs,current));
+    }
+
+    @Test public void sensitiveIssueIsNeverSubstitutedWithOrdinaryContent() {
+        previousLocal("gentle-003");
+        client.sensitive=true;
+        main(()->live.get(current));
+        assertNotNull(live.current);
+        assertTrue(live.current.sensitive);
+        assertEquals("gentle-003",live.current.thoughtId);
+    }
+
+    @Test public void issuedChoiceDifferentFromThePriorLocalChoiceStillWins() {
+        previousLocal("growth-003");
+        main(()->live.get(current));
+        assertNotNull(live.current);
+        assertEquals("life-001",live.current.thoughtId);
+        assertFalse(VisibleThought.local(client.prefs,current));
+        assertTrue(client.prefs.contains(EditionThought.CACHE+current));
+    }
+
+    @Test public void previouslyClaimedAlertKeepsItsExactIssuedLineEvenOnRepeat() {
+        previousLocal("life-001");
+        String alert=EditionMessagingService.firstAlert(client,Edition.id(current),"life-001");
+        assertNotNull(alert);
+        main(()->live.get(current));
+        assertNotNull(live.current);
+        assertEquals(alert,live.current.thought);
+        assertEquals("life-001",VisibleThought.id(client.prefs,current));
+    }
+
+    @Test public void archiveOffAvoidsAnIssuedRepeatWithoutStartingHistory() {
+        client.prefs.edit().putBoolean("remember",false).commit();
+        previousLocal("life-001");
+        main(()->live.get(current));
+        assertNull(live.current);
+        String line=ThoughtLibrary.forWindow(client.app,current,client);
+        assertNotEquals(ThoughtLibrary.text(client.app,"life-001"),line);
+        assertTrue(VisibleThought.local(client.prefs,current));
+        for (String key:client.prefs.getAll().keySet()) {
+            assertFalse(key.startsWith("rotation."));
+            assertFalse(key.startsWith(EditionThought.CACHE));
+        }
+    }
+
     @Test public void noArchiveRetainsOnlySingleMarker(){
         client.prefs.edit().putBoolean("remember",false).commit();
         String firstLine=ThoughtLibrary.forWindow(client.app,current,client);
@@ -141,7 +213,7 @@ public class ReaderWindowTest {
         assertFalse(client.prefs.contains("rotation.seen"));
         assertFalse(client.prefs.contains("rotation.window"));
         assertNotNull(VisibleThought.id(client.prefs,current));
-        ThoughtLibrary.forWindow(client.app,current+2,client);
+        assertNotEquals(firstLine,ThoughtLibrary.forWindow(client.app,current+2,client));
         assertNull(VisibleThought.id(client.prefs,current));
         assertNotNull(VisibleThought.id(client.prefs,current+2));
     }

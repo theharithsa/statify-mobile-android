@@ -1,5 +1,11 @@
 # Statify
 
+## Android 0.10.2 · build 21
+
+Open **Settings → Reading library → From books** to read a published explanation immediately. Tap **Check for updates** for the latest copy. Today keeps its line until the next 6 am or 6 pm in your city. Open **Profile → Saved** and tap an earlier thought to read its explanation and source when available.
+
+**Settings → Your city → Use approximate location** now combines Android and Google Play services. Confirm a nearby match to follow your city. [Reader and city guide](docs/live-android.md#build-21) · [Rollout](docs/release-plan.md#build-21-rollout) · [Issue #58](https://github.com/theharithsa/statify-mobile-android/issues/58)
+
 A thought each morning and evening, with a private space to write.
 
 [Statify website and guides](https://statify.today/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Butterfly logo](assets/brand/statify-master.svg) · [Play icon](assets/brand/statify-play-512.png) · [Project board](https://github.com/users/theharithsa/projects/10)

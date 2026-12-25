@@ -1,5 +1,11 @@
 # Release impact and verification plan
 
+## Build 21 rollout
+
+[Issue #58](https://github.com/theharithsa/statify-mobile-android/issues/58) · Verify [the reader and city matrix](testing.md#build-21-checks), the upload certificate and Play signing certificate. Distribute the same 0.10.2 bundle to internal testing and closed Alpha. Do not promote to production. Update in place so existing bookmarks and local writing stay on the device.
+
+This supersedes the split between internal build 19 and closed build 20. Both tracks keep new backup setup unavailable without the existing server signal. Preserve restore and deletion for current key holders. Keep the separate signed-in test requirement below. No backend, publication, data collection or analytics change is required for this release.
+
 ## Build 20 rollout
 
 [Issue #56](https://github.com/theharithsa/statify-mobile-android/issues/56) keeps internal build 19 available for a real, authorized Google Play restore. Closed testers get build 20 with new enrollment unavailable. [Check](testing.md#build-20-checks) the separate Play certificate and hosted availability signal. Build 20 supersedes the earlier same-bundle rollout plan.

@@ -16,7 +16,7 @@ import org.json.*;
 
 /** A public, immutable edition of the reader. Publication and temporary holds have independent clocks. */
 final class OnlineLibrary {
-    static final int BUNDLED_VERSION=4;
+    static final int BUNDLED_VERSION=5;
     static final int MAX_BYTES=1048576;
     private static final ExecutorService worker=Executors.newSingleThreadExecutor();
     private static volatile OnlineLibrary live;
@@ -143,9 +143,14 @@ final class OnlineLibrary {
             tag=disk==null?null:p.getString("etag",null);
         }catch(JSONException|RuntimeException invalid){disk=null;tag=null;}
         try{
+            // Start offline with the exact reviewed source links from the public release.
+            // A newer validated Firestore revision (including removals) always wins.
+            pendingNotes=reviewed(app,Reflection.asset(app,"published-reflections.json"));
+        }catch(IOException|JSONException|RuntimeException invalid){pendingNotes=null;}
+        try{
             String saved=p.getString(PublishedReflections.KEY,null);
             if(saved!=null)pendingNotes=reviewed(app,new JSONObject(saved));
-        }catch(IOException|JSONException|RuntimeException invalid){pendingNotes=null;}
+        }catch(IOException|JSONException|RuntimeException invalid){ /* Keep the verified bundled revision. */ }
         use(disk,p.getStringSet("holds",Collections.emptySet()));
     }
     private static String read(HttpsURLConnection conn) throws IOException {
@@ -176,10 +181,10 @@ final class OnlineLibrary {
         return backupUntil>android.os.SystemClock.elapsedRealtime();
     }
     private static final Object fetchLock=new Object();
-    static void fetch(Context app){
-        synchronized(fetchLock){download(app);}
+    static boolean fetch(Context app){
+        synchronized(fetchLock){return download(app);}
     }
-    private static void download(Context app){
+    private static boolean download(Context app){
         restore(app);
         HttpsURLConnection conn=null;
         try{
@@ -192,20 +197,26 @@ final class OnlineLibrary {
             int status=conn.getResponseCode();
             if(status==304&&disk!=null&&tag!=null){
                 backupHeader(conn.getHeaderField("X-Statify-Backup"));
-                return;
+                return true;
             }
-            if(status!=200)return;
+            if(status!=200)return false;
             String json=read(conn);
             OnlineLibrary next=new OnlineLibrary(json,disk);
-            if(next.version<BUNDLED_VERSION)return;
+            if(next.version<BUNDLED_VERSION)return false;
             String nextTag=conn.getHeaderField("ETag");
+            if(disk!=null&&next.version==disk.version&&Objects.equals(tag,nextTag)){
+                backupHeader(conn.getHeaderField("X-Statify-Backup"));
+                return true;
+            }
             if(store(app).edit().putString("copy",json).putString("etag",nextTag).commit()){
                 synchronized(OnlineLibrary.class){disk=next;tag=nextTag;}
                 backupHeader(conn.getHeaderField("X-Statify-Backup"));
                 StatifyWidgets.refresh(app);
+                return true;
             }
         }catch(IOException|JSONException|RuntimeException invalid){ /* Keep the last complete revision. */ }
         finally{if(conn!=null)conn.disconnect();}
+        return false;
     }
     static synchronized boolean apply(Context app){
         Set<String> now=store(app).getStringSet("holds",Collections.emptySet());
@@ -221,7 +232,7 @@ final class OnlineLibrary {
         return new PublishedReflections(payload,pairs,disk==null?BUNDLED_VERSION:disk.version,pendingNotes);
     }
     // The public explanation set has its own revision clock. A bad set never blocks safety holds.
-    static synchronized void acceptCheck(Context app,Set<String> block,Object payload){
+    static synchronized boolean acceptCheck(Context app,Set<String> block,Object payload){
         SharedPreferences.Editor edit=store(app).edit().putStringSet("holds",block);
         PublishedReflections next=pendingNotes;
         if(payload instanceof Map)try{
@@ -229,7 +240,10 @@ final class OnlineLibrary {
             next=reviewed(app,json);
             edit.putString(PublishedReflections.KEY,json.toString());
         }catch(IOException|JSONException|RuntimeException invalid){ /* Keep the last verified set. */ }
-        if(edit.commit())pendingNotes=next;
+        if(!edit.commit())return false;
+        if(payload!=null&&next==pendingNotes)return false;
+        pendingNotes=next;
+        return true;
     }
     private static Map<String,Object> check(LiveClient client)
             throws InterruptedException,ExecutionException,TimeoutException {
@@ -248,26 +262,44 @@ final class OnlineLibrary {
                     Collections.singletonMap("checkHidden",true)),4,TimeUnit.SECONDS);
         }
     }
-    static void refresh(LiveClient client,Runnable done){
-        if(!client.configured()||!client.active()||!Agreement.current(client.prefs))return;
+    // Resuming or tapping Check while the first request is slow joins the in-flight job.
+    private static com.google.android.gms.tasks.Task<Boolean> checking;
+    private static String checkingUser;
+    static synchronized void refresh(LiveClient client,java.util.function.Consumer<Boolean> done){
+        if(!client.configured()||!client.active()||!Agreement.current(client.prefs)){
+            done.accept(false);return;
+        }
         String user=client.uid();
-        Tasks.call(worker,()->{
-            fetch(client.app);
-            try{
-                Map<String,Object> reply=check(client);
-                Object raw=reply.get("hidden");
-                if(raw instanceof List && ((List<?>)raw).size()<=10000){
-                    Set<String> next=new HashSet<>();
-                    for(Object key:(List<?>)raw){
-                        if(!(key instanceof String)||!((String)key).matches("(thought|reflection|wisdom|news):[a-z0-9-]{1,80}"))
-                            return false;
-                        next.add((String)key);
-                    }
-                    acceptCheck(client.app,next,reply.get(PublishedReflections.KEY));
+        if(checking==null||checking.isComplete()||!user.equals(checkingUser)){
+            checkingUser=user;
+            checking=Tasks.call(worker,()->synchronize(client,user));
+        }
+        checking.addOnCompleteListener(task->{
+            synchronized(OnlineLibrary.class){
+                if(checking==task){checking=null;checkingUser=null;}
+            }
+            if(user.equals(client.uid())&&client.active()&&Agreement.current(client.prefs))
+                done.accept(task.isSuccessful()&&Boolean.TRUE.equals(task.getResult()));
+        });
+    }
+    private static boolean synchronize(LiveClient client,String user){
+        boolean downloaded=fetch(client.app);
+        if(!user.equals(client.uid())||!client.active()||!Agreement.current(client.prefs))return false;
+        try{
+            Map<String,Object> reply=check(client);
+            if(!user.equals(client.uid())||!client.active()||!Agreement.current(client.prefs))return false;
+            Object raw=reply.get("hidden");
+            if(raw instanceof List && ((List<?>)raw).size()<=10000){
+                Set<String> next=new HashSet<>();
+                for(Object key:(List<?>)raw){
+                    if(!(key instanceof String)||!((String)key).matches("(thought|reflection|wisdom|news):[a-z0-9-]{1,80}"))
+                        return false;
+                    next.add((String)key);
                 }
-            }catch(InterruptedException e){Thread.currentThread().interrupt();}
-            catch(ExecutionException|TimeoutException|RuntimeException unavailable){ /* Offline. */ }
-            return true;
-        }).addOnCompleteListener(task->{if(user.equals(client.uid())&&client.active())done.run();});
+                return acceptCheck(client.app,next,reply.get(PublishedReflections.KEY))&&downloaded;
+            }
+        }catch(InterruptedException e){Thread.currentThread().interrupt();}
+        catch(ExecutionException|TimeoutException|RuntimeException unavailable){ /* Offline. */ }
+        return false;
     }
 }

@@ -23,10 +23,10 @@ import static com.statify.app.Edition.*;
 /** One native edition per local slot for the signed-in reader's confirmed city. */
 public class MainActivity extends Surface {
     static final String WELCOME="Welcome", CITY="Your city", TOPICS="Thought categories", INTRO="Your day",
-            HOME="Today", PROFILE="Profile", OPTIONS="Settings", REPORT="Report an edition",
+            LIBRARY="Reading library", HOME="Today", PROFILE="Profile", OPTIONS="Settings", REPORT="Report an edition",
             SAVED="Saved", LINE="Private writing", LOOK="Appearance", PRIVACY="Privacy & history", ALERTS="Notifications", CUSTOM="Personalisation";
     final Handler clock=new Handler(Looper.getMainLooper());
-    final Runnable tick=()->{if(HOME.equals(this.page))draw(0);schedule();};
+    final Runnable tick=this::editionBoundary;
     final ArrayList<String> stack=new ArrayList<>();
     LiveState live;
     Usage usage;
@@ -174,15 +174,11 @@ public class MainActivity extends Surface {
             live.visit(currentWindow());
             live.countOpening(currentWindow(),live.backgroundAt>0);
         }
-        long now=SystemClock.elapsedRealtime();
-        boolean refresh=live.backgroundAt<0||live.backgroundAt>0&&now-live.backgroundAt>=900000;
+        boolean cold=live.backgroundAt<0;
         live.backgroundAt=0;
-        if(refresh&&live.client.networkLibrary()){
-            boolean applyNow=HOME.equals(page)&&reading==null&&!live.busy;
-            if(applyNow&&OnlineLibrary.apply(this)){live.libraryChanged();draw(0);}
-            int check=applyNow?beginWordCheck():-1;
-            OnlineLibrary.refresh(live.client,()->finishWords(check,true));
-        }
+        // A completed request may have raced onStop. Apply it even on a short return.
+        applyWhenReady();
+        checkLibrary(cold,false);
         live.goods.foreground(this::updateGoodThing);
         updateGoodThing();
         if(live.client.active())live.client.flush();
@@ -192,7 +188,53 @@ public class MainActivity extends Surface {
             checkCityWhenReady();
         }
     }
-    private boolean checkingWords;
+    private boolean checkingWords,fetchingWords,refreshLibraryPage;
+    private long checkedAt=-1,checkedWindow=-1;
+    private String checkedReader,libraryStatus="";
+    private void editionBoundary(){
+        if(idleToday())draw(0);
+        checkLibrary(false,false);
+        schedule();
+    }
+    private void checkLibrary(boolean cold,boolean manual){
+        if(!started||live.ending||!live.client.active()||!Agreement.current(prefs)||!usage.answered())return;
+        String user=live.client.uid();
+        long window=currentWindow();
+        if(!manual&&checkedAt>=0&&user.equals(checkedReader)&&window==checkedWindow
+                &&SystemClock.elapsedRealtime()-checkedAt<60_000)return;
+        if(!live.client.networkLibrary()){
+            if(manual){libraryStatus="Offline. Your downloaded readings are available.";draw(0);}
+            return;
+        }
+        if(fetchingWords&&user.equals(checkedReader)&&window==checkedWindow)return;
+        fetchingWords=true;
+        checkedReader=user;
+        checkedWindow=window;
+        libraryStatus="";
+        int check=cold&&idleToday()?beginWordCheck():++checkNumber;
+        if(manual)draw(0);
+        OnlineLibrary.refresh(live.client,complete->{
+            if(check!=checkNumber||isDestroyed()||isFinishing())return;
+            fetchingWords=false;
+            checkedAt=complete?SystemClock.elapsedRealtime():-1;
+            libraryStatus=complete?"Your library is up to date.":"Couldn’t check all updates. Try again when connected.";
+            finishWords(check,true);
+        });
+    }
+    private boolean readingPage(){
+        return HOME.equals(page)||SAVED.equals(page)||LIBRARY.equals(page);
+    }
+    private boolean applyWhenReady(){
+        if(!started||live.busy||live.ending||reading!=null||!readingPage()||!OnlineLibrary.apply(this))return false;
+        live.libraryChanged();
+        redrawReader();
+        return true;
+    }
+    private void redrawReader(){
+        if(HOME.equals(page))homeOffset=scroll.getScrollY();
+        if(SAVED.equals(page))savedPage.offset=scroll.getScrollY();
+        draw(0);
+    }
     int beginWordCheck(){
         final int check=++checkNumber;
         checkingWords=true;draw(0);
@@ -200,17 +242,20 @@ public class MainActivity extends Surface {
         return check;
     }
     void finishWords(int check,boolean loaded) {
-        if(check!=checkNumber||!checkingWords||isDestroyed()||isFinishing())return;
+        // The timer releases the placeholder. Only a new generation invalidates a result.
+        if(check!=checkNumber||(!loaded&&!checkingWords)||isDestroyed()||isFinishing())return;
+        boolean waiting=checkingWords;
         checkingWords=false;
-        if(reading==null&&HOME.equals(page)&&!live.busy){
-            if(loaded&&OnlineLibrary.apply(this))live.libraryChanged();
-            draw(0);
-        }
+        if(loaded&&LIBRARY.equals(page)&&reading!=null)refreshLibraryPage=true;
+        if(loaded&&applyWhenReady())return;
+        if(started&&reading==null&&!live.busy&&
+                ((waiting&&HOME.equals(page))||(loaded&&LIBRARY.equals(page))))redrawReader();
     }
     @Override protected void onStop(){
         widgetRoute.cancel();
         started=false;
         interruptedCheck=checkingWords;
+        fetchingWords=false;
         checkNumber++;
         checkingWords=false;
         if(!isChangingConfigurations())live.backgroundAt=SystemClock.elapsedRealtime();
@@ -229,6 +274,7 @@ public class MainActivity extends Surface {
                 case AUTHENTICATED:enterAccount();return;
                 case HOME:live.visit(currentWindow());reset(HOME);schedule();return;
                 case WELCOME:
+                    checkNumber++;checkingWords=fetchingWords=false;checkedReader=null;checkedAt=-1;libraryStatus="";
                     savedPage.reset();live.drawVisit=null;homeEdition=null;
                     getIntent().removeExtra("editionId");
                     reset(Agreement.INTRO);return;
@@ -254,13 +300,13 @@ public class MainActivity extends Surface {
         ZonedDateTime next=Edition.nextAt(now);
         long delay=Duration.between(now,next).toMillis();
         EditionThought shown=live.current;
-        if(HOME.equals(page)&&shown!=null)delay=Math.min(delay,shown.expiresMs-now.toInstant().toEpochMilli());
+        if(idleToday()&&shown!=null&&shown.window==currentWindow())delay=Math.min(delay,shown.expiresMs-now.toInstant().toEpochMilli());
         clock.postDelayed(tick,Math.max(100,delay+100));
     }
     @Override protected void onResume(){
         super.onResume();
         if(live.ending||!Agreement.current(prefs)||!live.client.active()||!usage.answered())return;
-        if(ALERTS.equals(page)||(HOME.equals(page)&&
+        if(ALERTS.equals(page)||(idleToday()&&
                 (shownWindow!=currentWindow()||live.needsRefresh(currentWindow()))))draw(0);
         pauses.migrate();
         ReleasedWriting.clean(this,prefs);
@@ -318,6 +364,7 @@ public class MainActivity extends Surface {
     void draw(int direction){
         if(reading!=null)reading.dispose();
         page=stack.get(stack.size()-1);
+        if(started&&readingPage()&&!live.busy&&!live.ending&&OnlineLibrary.apply(this))live.libraryChanged();
         boolean secure=LINE.equals(page)||WritingBackup.PAGE.equals(page);
         if(secure)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(!secure);
@@ -353,6 +400,7 @@ public class MainActivity extends Surface {
             case LINE:writeLine();break;
             case WritingBackup.PAGE:new WritingSettings(this).draw();break;
             case OPTIONS:settings();break;
+            case LIBRARY:refreshLibraryPage=false;ReadingUpdates.show(this,fetchingWords,libraryStatus,()->checkLibrary(false,true));break;
             case LOOK:appearance();break;
             case PRIVACY:privacy();break;
             case ALERTS:alerts();break;
@@ -477,13 +525,13 @@ public class MainActivity extends Surface {
     }
     void city(){
         rise(label("Where are you?",34,INK,24),25);
-        label("Choose the clock for your morning and evening pauses. Statify receives your city and country. Coordinates stay on this device.",16,MUTED,14);
+        label("Your city sets the clock for morning and evening. Statify receives the city you confirm and its country, never your coordinates.",16,MUTED,14);
         if(live.cityIssue!=null){
             boolean permission=live.cityIssue==CityLocator.Issue.PERMISSION;
             if(live.cityIssue==CityLocator.Issue.OLDER&&live.results.isEmpty())
                 label("No current position. Try again or search by name.",15,INK,14);
             else label(live.cityIssue.message,15,INK,14);
-            if(permission||live.cityIssue==CityLocator.Issue.DISABLED)
+            if(permission||live.cityIssue.openLocationSettings())
                 option(permission?"Open app permissions":"Open location settings","",()->openLocationSettings(permission));
         }
         if(live.automatic&&!live.results.isEmpty()){
@@ -493,7 +541,7 @@ public class MainActivity extends Surface {
         String locateLabel="Use approximate location";
         TextView locateButton=button(live.locating?"Finding your city…":locateLabel,true,24,()->locate(false));
         locateButton.setEnabled(!live.locating);
-        label("Your phone finds the closest listed place. Confirm it to follow clear matches when you open Statify. Choose manually to stop.",14,MUTED,10);
+        label("Android can use Google Location Accuracy, Wi-Fi and mobile networks. Statify matches nearby cities on your phone. Confirm one to follow clear matches when you open the app, or search to keep a fixed city.",14,MUTED,10);
         if(prefs.getBoolean("automatic",false))option("Keep this city manually",prefs.getString("city",""),()->{
             cancelLocation();
             prefs.edit().putBoolean("automatic",false).apply();live.automatic=false;live.cityIssue=null;back();
@@ -660,6 +708,9 @@ public class MainActivity extends Surface {
     }
     void readingClosed(){
         checkCityWhenReady();
+        if(applyWhenReady())return;
+        if(started&&((idleToday()&&shownWindow!=currentWindow())||
+                (LIBRARY.equals(page)&&refreshLibraryPage))){draw(0);return;}
         if(SAVED.equals(page)&&savedPage.changed){
             savedPage.offset=scroll.getScrollY();
             draw(0);
@@ -906,6 +957,13 @@ public class MainActivity extends Surface {
         }
         for(PauseBook.Item item:device){
             if(item.title(this)==null&&item.line.isEmpty())continue;
+            // Carry a known display restriction forward before an expired edition
+            // is evicted. Never copy a cloud-only row into the device note store.
+            String id=item.publicId(this);
+            if(!item.quoteOnly&&!id.isEmpty()&&SavedThought.knownSensitive(prefs,item,id)){
+                item=item.restrict();
+                pauses.store(item);
+            }
             // A matching cloud bookmark and a device-only note are independent.
             // Keep the local words and their time even when only the cloud has the bookmark.
             items.put(item.key(),items.containsKey(item.key())?item.bookmark(true):item);
@@ -1093,6 +1151,7 @@ public class MainActivity extends Surface {
         label("Your experience",23,INK,32);divider(16);
         option(CITY,prefs.getString("city",""),()->open(CITY));
         option(CUSTOM,"",()->open(CUSTOM));
+        option(LIBRARY,"Version "+OnlineLibrary.version(),()->open(LIBRARY));
         option("Daily card",live.goods.enabled()?"On":"Off",()->{
             chooseGoodThing(!live.goods.enabled());
             draw(0);

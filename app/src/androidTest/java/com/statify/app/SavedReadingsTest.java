@@ -121,6 +121,8 @@ public final class SavedReadingsTest {
         flow.screen.onActivity(a->{
             assertNotNull(flow.find(a.reading.panel,"Morning thought"));
             assertNotNull(flow.find(a.reading.panel,thought));
+            for(String paragraph:Reflection.find(a,thought)[1].split("\n\n"))
+                assertNotNull(flow.find(a.reading.panel,paragraph));
             assertNull(flow.find(a.reading.panel,"Share thought"));
             assertNull(flow.find(a.reading.panel,"Written and checked with AI"));
             assertNull(flow.find(a.content,secret));
@@ -135,7 +137,7 @@ public final class SavedReadingsTest {
         });
     }
 
-    @Test public void calendarThoughtRequiresMatchingNonSensitiveEditionForShareAndReflection() throws Exception{
+    @Test public void calendarThoughtKeepsShareRestrictedAndHidesSensitiveReflection() throws Exception{
         seed(true);
         LocalDate date=today.minusDays(1);
         java.util.Map<String,Object> data=flow.client.edition(false);
@@ -150,6 +152,8 @@ public final class SavedReadingsTest {
             flow.tap(thought);flow.see("Close thought");
             flow.screen.onActivity(a->{
                 assertEquals(!sensitive,flow.find(a.reading.panel,"Share thought")!=null);
+                for(String paragraph:Reflection.find(a,thought)[1].split("\n\n"))
+                    assertEquals(!sensitive,flow.find(a.reading.panel,paragraph)!=null);
                 assertNull(flow.find(a.reading.panel,"Written and checked with AI"));
             });
             flow.tap("Close thought");flow.see("Timeline");flow.see(thought);

@@ -413,14 +413,18 @@ public final class LiveState extends ViewModel {
                 && EditionThought.now(java.time.ZoneId.of(city.zone)) == window;
     }
 
+    private boolean claimEdition(EditionThought issued) {
+        return ThoughtLibrary.accepts(client.app,issued) && !ThoughtLibrary.repeatsPrevious(client,issued)
+                && VisibleThought.claimIssued(client,issued);
+    }
+
     EditionThought get(long window) {
         if (!client.active()) return null;
         if (needsRefresh(window) || (requested != -1 && requested != window)) clear();
         if (requested == window || busy) return current;
         requested = window;
         if (current == null) current = EditionThought.cached(prefs, window);
-        if (current != null && (!ThoughtLibrary.accepts(client.app,current)
-                || !VisibleThought.claimIssued(client,current))) {
+        if (current != null && !claimEdition(current)) {
             prefs.edit().remove(EditionThought.CACHE + window).apply();
             current = null;
         }
@@ -461,9 +465,8 @@ public final class LiveState extends ViewModel {
                 try {
                     EditionResult result = new EditionResult(task.getResult(), City.restore(prefs), window);
                     EditionThought received = result.thought;
-                    if (received != null && ThoughtLibrary.accepts(client.app,received)
-                            && (current == null || current.thought.equals(received.thought))
-                            && VisibleThought.claimIssued(client,received)) {
+                    if (received != null && (current == null || current.thought.equals(received.thought))
+                            && claimEdition(received)) {
                         current = received;
                         current.cache(prefs);
                         ThoughtLibrary.record(client.app,prefs,window,current.thoughtId);
