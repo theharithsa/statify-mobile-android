@@ -29,6 +29,7 @@ public class AppFlows {
         app=ApplicationProvider.getApplicationContext();
         client=(OfflineClient)LiveClient.get(app);
         client.prefs.edit().clear().commit();
+        client.companion=false;
         client.cancelled=client.empty=client.sensitive=client.unregistered=false;
         client.pending=null;client.pendingPresence=null;client.reader="offline-test";client.editionRequests=0;
         client.full=client.oldProfile=client.failPresence=false;
@@ -837,5 +838,46 @@ public class AppFlows {
             assertNull(find(a.content,DAILY));
         });
         assertEquals(0,client.goodRequests);
+    }
+
+    @Test public void reflectionUsesActualThoughtAndBackReturnsToIt() throws Exception {
+        client.companion=true;
+        client.prefs.edit().putBoolean("motion",false).commit();
+        begin();
+        String title=ThoughtLibrary.text(app,"life-004");
+        see("Tap the thought");
+        final View[] source={null};
+        screen.onActivity(a->source[0]=find(a.content,title));
+        tap(title);see("Write about it");see("Report a mistake");
+        screen.onActivity(a->{
+            assertSame(source[0],find(a.content,title));
+            assertEquals(.72f,source[0].getScaleX(),.01f);
+        });
+        if("true".equals(InstrumentationRegistry.getArguments().getString("captureJanuary")))shot("reflection");
+        screen.onActivity(a->a.getOnBackPressedDispatcher().onBackPressed());
+        see("Tap the thought");
+        screen.onActivity(a->{
+            assertSame(source[0],find(a.content,title));
+            assertEquals(1f,source[0].getScaleX(),0f);
+            assertNull(a.reading);
+        });
+        tap(title);tap("Write about it");see("What’s on your mind?");
+    }
+
+    @Test public void reflectionCanReverseDuringFlight(){
+        client.companion=true;begin();see("Tap the thought");
+        tap(ThoughtLibrary.text(app,"life-004"));
+        SystemClock.sleep(130);
+        screen.onActivity(a->a.getOnBackPressedDispatcher().onBackPressed());
+        SystemClock.sleep(350);
+        screen.onActivity(a->assertNull(a.reading));
+    }
+
+    @Test public void unknownOrUnreviewedReflectionDoesNotOpen(){
+        assertNull(Reflection.find(app,OfflineClient.REFLECTION));
+        assertFalse(Reflection.valid("Unfinished."));
+        assertFalse(Reflection.valid("Two?\n\nMore?"));
+        begin();see("Helpful");
+        screen.onActivity(a->assertNull(find(a.content,"Tap the thought")));
     }
 }

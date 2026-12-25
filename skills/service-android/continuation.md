@@ -1,3 +1,11 @@
+# Open a reflection · 25 December 2026
+
+[Issue #34](https://github.com/theharithsa/statify-mobile-android/issues/34). Tap a thought with a reviewed companion to read it offline. The butterfly and the same line of type travel together. Back reverses the transition. Write about it opens the private editor. Let it go clears the editor immediately and the remaining letters drift away. Only life-004 has a checked reflection. A missing companion or a sensitive edition stays still.
+
+On an isolated API 37 emulator in airplane mode, three focused AppFlows tests passed. They cover an exact evening match, reuse of the same view, Back during the animation, the writing link, reduced motion and a missing companion. An initial run used the wrong edition. The fixture now selects an evening zone. Debug assembly and JVM tests passed.
+
+Check a physical mid-range phone, TalkBack focus, enlarged type and two unassisted readers before release. Keep further writing out until review. No release or backend change is included.
+
 # One good thing · review branch · 25 December 2026
 
 [Issue #32](https://github.com/theharithsa/statify-mobile-android/issues/32) starts at `321dc8865d1439c0ef2142c2966e6be3c4c17290`. Reviewed project implementation, testing, documentation and handoff guidance. Updated the Android service skill and catalog. The [opt-in reader](../../docs/statify.md#one-good-thing) keeps its question, preference and saved summaries on the phone. The app reads only after consent. A disabled, unavailable or invalid batch shows no daily item. Reminders and cloud history stay separate. The approved 171-record thought asset matches backend revision `3adbe9d9a522fe2dc60b2ebc6fc0da9aa762b271` byte for byte in the project and unsigned AAB. Both rotation vectors come from the backend selector.

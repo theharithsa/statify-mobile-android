@@ -28,6 +28,12 @@ final class OfflineClient extends LiveClient {
     Integer count;
     Map<String,Object> report, registration;
     TaskCompletionSource<Map<String,Object>> pending;
+    boolean companion;
+    // life-004 is an evening thought. Keep the synthetic edition eligible on every CI clock.
+    static String zoneAtHour(int hour) {
+        int utc=ZonedDateTime.now(ZoneOffset.UTC).getHour();
+        return ZoneOffset.ofHours(Math.floorMod(hour-utc+12,24)-12).getId();
+    }
     static final String REFLECTION = "The quietest hour can hold a question without needing an answer.";
 
     OfflineClient(StatifyApp context) { super(context); }
@@ -68,7 +74,7 @@ final class OfflineClient extends LiveClient {
                     record.put("zone","Europe/London");record.put("id","london");
                 } else {
                     record.put("city","Bengaluru");record.put("country","IN");
-                    record.put("zone","Asia/Kolkata");record.put("id","bengaluru");
+                    record.put("zone",companion?zoneAtHour(20):"Asia/Kolkata");record.put("id","bengaluru");
                 }
                 reply.put("cities", Collections.singletonList(record)); break;
             case CURRENT_EDITION:
@@ -139,13 +145,13 @@ final class OfflineClient extends LiveClient {
         int slot = Edition.slot(now.getHour());
         item.put("localDate", Edition.dateAt(now).toString());
         item.put("slot", slot);
-        item.put("thoughtId", sensitive?"gentle-003":"life-001");
+        item.put("thoughtId", sensitive?"gentle-003":companion?"life-004":"life-001");
         item.put("editionId", Edition.dateAt(now)+"-"+slot);
         item.put("zone", now.getZone().getId());
         item.put("city", prefs.getString("city","Bengaluru"));
         item.put("country", prefs.getString("country","IN"));
         item.put("sensitive", sensitive);
-        item.put("thought", sensitive ? "This hour asks nothing of you." : REFLECTION);
+        item.put("thought", sensitive ? "This hour asks nothing of you." : companion?ThoughtLibrary.text(app,"life-004"):REFLECTION);
         item.put("expiresMs", System.currentTimeMillis() + 3600000);
         return item;
     }

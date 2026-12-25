@@ -202,10 +202,11 @@ abstract class Surface extends androidx.activity.ComponentActivity {
         word.setLetterSpacing(-.058f);word.setPadding(dp(6),0,0,dp(2));flex(l,word);
         return word;
     }
-    void artwork(int s,int size,boolean ribbon){
+    Orbit artwork(int s,int size,boolean ribbon){
         Orbit o=new Orbit(this,s,INK,ribbon);
         if(!prefs.getBoolean("motion",true))o.setFrozen(true);
         body.addView(o,-1,dp(size));
+        return o;
     }
     void toast(String msg){Toast.makeText(this,msg,Toast.LENGTH_SHORT).show();}
 }

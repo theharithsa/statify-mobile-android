@@ -165,6 +165,9 @@
       ],
       "entrypoints": [
         "app/src/main/java/com/statify/app/MainActivity.java",
+        "app/src/main/java/com/statify/app/ReadingLayer.java",
+        "app/src/main/java/com/statify/app/Reflection.java",
+        "app/src/main/java/com/statify/app/ReleaseLetters.java",
         "app/src/main/java/com/statify/app/Surface.java",
         "app/src/main/java/com/statify/app/PinnedNavigation.java",
         "app/src/main/java/com/statify/app/ThoughtShare.java",

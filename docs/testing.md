@@ -1,5 +1,11 @@
 # Foundation checks
 
+## Open a reflection · review candidate
+
+On an isolated API 37 emulator in airplane mode, three focused AppFlows tests passed. They cover an exact evening match, reuse of the same view, Back during the animation, the writing link, reduced motion and a missing companion. An initial run used the wrong edition. The fixture now selects an evening zone. Debug assembly and JVM tests passed.
+
+Check a physical mid-range phone, TalkBack focus, enlarged type and two unassisted readers before release. Keep further writing out until review. No release or backend change is included.
+
 ## Daily card checks
 
 Use a fresh disposable emulator and the unconfigured checkout. Run `./gradlew assembleDebug assembleDebugAndroidTest testDebugUnitTest bundleRelease lintRelease`, then `./gradlew connectedDebugAndroidTest` with only that emulator connected. The repository’s OfflineRunner supplies synthetic JSON, intercepts original-source navigation and never opens a real account. For the additional local screenshot walkthrough, pass `-Pandroid.testInstrumentationRunnerArguments.captureGoods=true` to the connected task. The screenshots stay in the test installation.

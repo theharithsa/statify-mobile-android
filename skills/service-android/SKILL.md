@@ -5,6 +5,12 @@ description: Maintain Statify Android sign-in, city clocks, statify.today routin
 
 # Android
 
+## Open a reflection
+
+Tap a thought with a reviewed companion to read it offline. The butterfly and the same line of type travel together. Back reverses the transition. Write about it opens the private editor. Let it go clears the editor immediately and the remaining letters drift away. Only life-004 has a checked reflection. A missing companion or a sensitive edition stays still.
+
+Check a physical mid-range phone, TalkBack focus, enlarged type and two unassisted readers before release. Keep further writing out until review. No release or backend change is included.
+
 When verifying [reader continuity](../../docs/testing.md#two-editions-and-privacy), preserve the original writing window. Resume drafts only in memory through a single-use handle bound to the same signed-in reader. Drop the handle on closure and sign-out. Never include the words in a bundle, log or request. On failed local persistence leave the editor open and send no history mark. Keep the editor outside Android undo and saved-state restoration. Verify enlarged type, keyboard support and TalkBack. Apply SDK timeouts in place on each URL reference and exercise every route with CallableTimeoutTest.
 
 Read the [experience contract](../../docs/statify.md) and [continuation](continuation.md). Use JDK 17+, SDK 37.0, build tools 36.0.0 and a disposable emulator. Minimum API is 26.
