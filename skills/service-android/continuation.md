@@ -1,3 +1,9 @@
+# Android 0.8.0 · build 16 candidate
+
+[Issue #48](https://github.com/theharithsa/statify-mobile-android/issues/48) starts from [build 15](https://github.com/theharithsa/statify-mobile-android/commit/333cc530dcaa7cabed56c3a9bed1bb163df513b9). The candidate brings the reference butterfly to the logo and adaptive icon, retains the full-page thought and Share actions, and adds [Profile → Saved](../../docs/live-android.md#find-a-saved-reading). Keep story and wisdom bookmarks on this device. Thoughts and notes retain their original edition dates. Older stories with no save date remain under Earlier saves in either view.
+
+Before promotion, record the PR and tested revision, [device checks](../../docs/testing.md#build-16-saved-checks), signed upgrade, privacy review and [track evidence](../../docs/release-plan.md#build-16-rollout) on the issue. Verify both views, all four filters, midnight and travel, offline corrections and holds, sign-out and deletion. Preserve agreement 3 and existing analytics choices. This is candidate guidance only.
+
 # Android 0.7.1 · build 15 candidate · 25 December 2026
 
 [Issue #46](https://github.com/theharithsa/statify-mobile-android/issues/46) follows [build 14](https://github.com/theharithsa/statify-mobile-android/commit/9f3616ce1826a54c0eb92756bcb2062258e66f65). The candidate opens an individual thought or its reviewed reflection, restores Share on Today and centres the morning, evening and writing actions. The standalone page must preserve the exact line without a reflection event. Keep the same library, agreement, privacy choices and recording exclusions.

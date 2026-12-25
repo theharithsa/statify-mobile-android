@@ -339,7 +339,7 @@ public class AppFlows {
             assertFalse(client.prefs.contains(EditionThought.CACHE+a.currentWindow()));
             assertNull(find(a.body,"Report this thought"));
         });
-        tap("Profile");see("Report this thought");tap("Saved thoughts");tap("Edit writing");see("A private draft");
+        tap("Profile");see("Report this thought");tap("Saved");tap("Edit writing");see("A private draft");
         assertTrue(client.historyActions.isEmpty());
     }
     @Test public void reflectionCanBeRatedSavedAndReportedWithoutTraining(){
@@ -347,7 +347,7 @@ public class AppFlows {
         tap("Save thought");see("Remove saved thought");
         assertTrue(client.historyActions.isEmpty());
         tap("Report this thought");tap("Something else");tap("Send report");see("Report received");tap("Done");
-        tap("Saved thoughts");see(OfflineClient.REFLECTION);
+        tap("Saved");see(OfflineClient.REFLECTION);
         tap("Remove saved thought");see("A place to return to");
     }
     @Test public void lettingGoDoesNotSaveDraftOrJoinAgain(){
@@ -511,7 +511,7 @@ public class AppFlows {
             assertFalse(input.isSaveEnabled());input.setText(words);
         });
         screen.recreate();see(words);tap("Keep it");see("Edit writing");
-        tap("Profile");tap("Saved thoughts");see(OfflineClient.REFLECTION);see("Edit writing");
+        tap("Profile");tap("Saved");see(OfflineClient.REFLECTION);see("Edit writing");
         screen.onActivity(a->{
             assertNull(find(a.content,words));
             assertEquals(java.util.Arrays.asList("heart","save","wrote"),client.historyActions);
@@ -778,7 +778,7 @@ public class AppFlows {
         screen.close();
         screen=ActivityScenario.launch(MainActivity.class);
         see("Write");
-        tap("Profile");tap("Saved thoughts");tap("Good things");see(GoodThingFileTest.TITLE);
+        tap("Profile");tap("Saved");tap("Good things");see(GoodThingFileTest.TITLE);tap(GoodThingFileTest.TITLE);
         see("Share good thing");see(GoodThing.DISCLAIMER);goodShot("saved");
         tap("Share good thing");
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
@@ -791,11 +791,11 @@ public class AppFlows {
             return new Instrumentation.ActivityResult(Activity.RESULT_CANCELED,null);
         });
         try {
-            tap("Original source · NASA ↗");
+            tap("Read at NASA");
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             assertEquals(java.util.Collections.singletonList(GoodThingFileTest.URL),sources);
         } finally { IntentStubberRegistry.reset(); }
-        tap("Remove saved good thing");see("Good things you save will stay on this phone.");
+        tap("Remove saved good thing");closeStory();see("Good things you save will stay on this phone.");
         assertEquals(1,client.goodRequests);
     }
 

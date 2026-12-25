@@ -79,11 +79,11 @@ abstract class Surface extends androidx.activity.ComponentActivity {
         boolean brand=back==null;
         LinearLayout controls=new LinearLayout(this);
         controls.setGravity(Gravity.CENTER_VERTICAL);
-        controls.setPadding(dp(brand?21:8),0,dp(brand?12:18),0);
+        controls.setPadding(dp(brand?26:8),0,dp(brand?12:18),0);
         View heading;
         TextView text;
         if(brand){
-            text=type("Statify",19,INK,true);
+            text=type("Statify",19,INK,true);text.setLetterSpacing(-.03f);
             heading=text;
         }else{
             icon(controls,"Back",Glyph.BACK,back);
@@ -95,7 +95,7 @@ abstract class Surface extends androidx.activity.ComponentActivity {
         text.setGravity(Gravity.CENTER_VERTICAL);
         text.setAutoSizeTextTypeUniformWithConfiguration(14,brand?19:21,1,TypedValue.COMPLEX_UNIT_SP);
         controls.addView(heading,new LinearLayout.LayoutParams(0,-1,1));
-        navigation=new PinnedNavigation(this,controls,heading,brand);
+        navigation=new PinnedNavigation(this,controls,heading,brand,brand||MainActivity.SAVED.equals(title));
         return controls;
     }
 

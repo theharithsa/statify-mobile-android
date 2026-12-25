@@ -18,7 +18,7 @@ final class PinnedNavigation extends FrameLayout {
     private int offset;
     private final boolean blendSky;
 
-    PinnedNavigation(Surface screen, LinearLayout controls, View heading, boolean brand) {
+    PinnedNavigation(Surface screen, LinearLayout controls, View heading, boolean brand, boolean overSky) {
         super(screen);
         this.controls = controls;
         this.heading = heading;
@@ -27,7 +27,7 @@ final class PinnedNavigation extends FrameLayout {
         titleTravel = screen.dp(44);
         reduction = brand ? .25f : .18f;
         boolean animate = screen.motion();
-        blendSky=brand;
+        blendSky=overSky;
         setBackgroundColor(screen.PAPER);
         addView(controls, -1, compact);
         separator = new View(screen);

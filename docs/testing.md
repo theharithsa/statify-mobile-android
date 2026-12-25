@@ -1,5 +1,18 @@
 # Foundation checks
 
+## Build 16 Saved checks
+
+Record the candidate revision and evidence on [issue #48](https://github.com/theharithsa/statify-mobile-android/issues/48). Start with the [offline runner](#daily-card-checks) and a synthetic account. Keep signed upgrades and service checks separate.
+
+- Compare the logo and adaptive icon with the reference butterfly, including round and rounded-square masks. Check morning and evening in light and dark themes at normal and large text sizes. Repeat the [build 15 tap checks](#build-15-reader-checks) on the thought, its hint, Share and both centred actions. With Daily card off, check the full-width Write action. Verify reduced motion, scrolling, TalkBack and focus return.
+- Open a story and a wisdom passage. Use **Save**, check the selected **Saved** state and reopen both from **Profile → Saved** after an offline restart. Use **Saved** to remove each bookmark. Verify removal in both views. Check attribution in Share, the source URL and the report kind and ID separately. Intercept external actions in fixtures.
+- Run `BrandArtworkTest` to check the installed adaptive icon, system mask, themed layer on Android 13 and later, both logo colours and the reduced-motion splash. Compare the launcher and in-app artwork at their actual sizes.
+- Tap a saved thought from both views. Verify the correct edition, text and bookmark. A sensitive, missing or mismatched edition cannot enable Share or a reflection. Opening a thought keeps local writing concealed.
+- Toggle **Timeline** and **Calendar** under **All**, **Thoughts**, **Good things** and **Wisdom**. Test empty dates and months, long lists, rotation and returning from an item. With synthetic kept writing, verify the list reveals no private text. Removing a thought bookmark must preserve the note.
+- Save a passage just after midnight and keep a note on the previous evening’s edition. The passage belongs to the new city date and the note to the earlier edition. Change city and check neither moves. On upgrade, an older story without a save date belongs under **Earlier saves** in either view and must never mark a calendar day.
+- Use `ReaderBookmarksTest` for account isolation, old records, correction and hold cases. Check story and wisdom saves with Daily card off. Confirm that disabling the card keeps bookmarks, a known hold hides the reading, and a corrected ID shows current text. **Delete device saves** and sign-out must each remove the local items and their dates.
+- Repeat with cloud history and optional analytics on and off. Inspect the synthetic history queue and event sink before and after browsing, filtering, saving, removing and reopening. No story or wisdom bookmark, date, tradition, preference change or Saved event may be sent. Check the evening rotation is independent of saves.
+
 ## Build 15 reader checks
 
 Use [issue #46](https://github.com/theharithsa/statify-mobile-android/issues/46) for candidate evidence. Follow the [local setup](../README.md#run-locally) on a disposable, unconfigured Android emulator with the offline runner. It resets the synthetic profile. The build 14 instructions below are historical.

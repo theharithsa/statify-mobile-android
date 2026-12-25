@@ -1,5 +1,14 @@
 # Release impact and verification plan
 
+## Build 16 rollout
+
+[Issue #48](https://github.com/theharithsa/statify-mobile-android/issues/48) tracks Android 0.8.0 (16) from [build 15](#build-15-rollout). This candidate updates the butterfly, adaptive icon, home layout and [Saved](live-android.md#find-a-saved-reading). The app adds local save dates for new stories and stores wisdom IDs with their save dates. Keep agreement version 3, the existing library contract and the analytics choice. No new permissions, usage events, server storage or deployment are needed.
+
+1. Follow the [build 16 checks](testing.md#build-16-saved-checks). Compare both editions and the masked launcher icon with the home reference. Verify full-page reading, centred targets, Save and Share separately. Use only synthetic data in captures.
+2. Install over build 15 without clearing app data. Preserve thought bookmarks, notes, visit days, existing agreement and analytics choices. Find an undated story under **Earlier saves**. Verify date grouping across midnight, offline access, corrections, withdrawals and removal. Stop promotion if writing is lost or another account can see a save.
+3. Verify the signed bundle, version, certificate, Firebase client, mapping and digest against the tested commit. Compare the policy and Play disclosures to observed traffic. Keep story and wisdom bookmarks out of cloud history, interest profiles, analytics and exports. Sharing the selected public reading remains a separate action.
+4. Record submission, review, availability and installation separately for each authorised test track. Verify the internal upgrade before any closed promotion of the same artifact. For recovery, preserve local records and ship a corrected build with a higher code. Never assign invented dates to older saves.
+
 ## Build 15 rollout
 
 [Issue #46](https://github.com/theharithsa/statify-mobile-android/issues/46) tracks Android 0.7.1 (15) from [build 14](#build-14-rollout). The changes cover opening a thought, sharing and the layout below the horizon. Keep the current package, library 3, policy 3, storage, service calls and analytics choices. No new permissions, server configuration or screen recording are part of this patch.

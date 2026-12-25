@@ -287,9 +287,9 @@ public final class ThoughtShare extends ComponentActivity {
         paint.setTextSize(48);
         float wordWidth = paint.measureText("Statify");
         float y = height * .851f;
-        float x = (WIDTH - wordWidth - 62) / 2f;
-        canvas.drawText("Statify", x + 62, y + 16, paint);
-        Mark.draw(canvas, x + 24, y, 48, color);
+        float x = (WIDTH - wordWidth - 88) / 2f;
+        canvas.drawText("Statify", x + 88, y + 16, paint);
+        Mark.draw(Mark.artwork(context, color), canvas, x + 36, y, 72);
         return card;
     }
 

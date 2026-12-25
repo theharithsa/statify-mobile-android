@@ -1,5 +1,14 @@
 # Changelog
 
+## Android 0.8.0 · build 16 testing candidate · 25 December 2026
+
+[Issue #48](https://github.com/theharithsa/statify-mobile-android/issues/48) · [Upgrade plan](docs/release-plan.md#build-16-rollout)
+
+- The butterfly on Today carries through to the logo and adaptive icon. Morning and evening keep the same layout, full-page reading, Share and centred actions.
+- **Profile → Saved** brings thoughts, private writing, stories and wisdom together. Choose Timeline or Calendar and filter by type.
+- Bookmark an evening passage for offline reading. Reopen a story or passage to remove the bookmark, share an image, report a mistake or visit its source. Story and wisdom bookmarks stay on this phone.
+- Older stories with no known save date remain in **Earlier saves** in either view. Agreement version 3 and the optional analytics controls stay unchanged.
+
 ## Android 0.7.1 · build 15 testing candidate · 25 December 2026
 
 [Issue #46](https://github.com/theharithsa/statify-mobile-android/issues/46) · [Upgrade plan](docs/release-plan.md#build-15-rollout)
@@ -13,7 +22,7 @@
 [Build 14 verification](https://github.com/theharithsa/statify-mobile-android/issues/44) · [Upgrade plan](docs/release-plan.md#build-14-rollout)
 
 - The butterfly adds a line for each day you open Statify. A missed day never takes a line away. A sun or moon follows the current edition.
-- Open **One good thing** in the morning or **One wise line** in the evening. The page keeps the source, bookmark, sharing and reporting together. Write stays within reach on Today.
+- Open **One good thing** in the morning or **One wise line** in the evening. Both pages include the source, sharing and reporting. Morning stories also have a bookmark. Write stays within reach on Today.
 - **Stay with this thought** appears only for a reviewed reflection. [Library 3](https://statify.today/library.json) includes 53 additions and all six earlier reflections, available offline.
 - After [agreement version 3](https://statify.today/docs/privacy.html), opening the app online counts a signed-in account once per dated edition. The manual button is gone. Optional analytics and cloud history stay separate. Screen recording stays off.
 

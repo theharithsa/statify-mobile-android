@@ -24,7 +24,7 @@ import static com.statify.app.Edition.*;
 public class MainActivity extends Surface {
     static final String WELCOME="Welcome", CITY="Your city", TOPICS="Thought categories", INTRO="Your day",
             HOME="Today", PROFILE="Profile", OPTIONS="Settings", REPORT="Report an edition",
-            SAVED="Saved thoughts", LINE="Private writing", LOOK="Appearance", PRIVACY="Privacy & history", ALERTS="Notifications", CUSTOM="Personalisation";
+            SAVED="Saved", LINE="Private writing", LOOK="Appearance", PRIVACY="Privacy & history", ALERTS="Notifications", CUSTOM="Personalisation";
     final Handler clock=new Handler(Looper.getMainLooper());
     final Runnable tick=()->{if(HOME.equals(this.page))draw(0);schedule();};
     final ArrayList<String> stack=new ArrayList<>();
@@ -40,8 +40,7 @@ public class MainActivity extends Surface {
     LinearLayout goodPanel;
     Orbit todayArt;
     ReadingLayer reading;
-    private boolean goodTab;
-    private int goodLimit = 20;
+    private final SavedReadings savedPage=new SavedReadings(this);
     long shownWindow;
     CityLocator locator;
     boolean locatedOnce;
@@ -86,6 +85,7 @@ public class MainActivity extends Surface {
             if(live.writing==null)stack.remove(LINE);
 
             if(live.chosen==null&&stack.contains(CITY)){stack.clear();stack.add(CITY);}
+            if(stack.contains(SAVED))savedPage.restore(saved);
             homeOffset=saved.getInt("offset");historyIndex=saved.getInt("history");
         }
         if(stack.isEmpty())stack.add(active&&City.restore(prefs)!=null?HOME:WELCOME);
@@ -137,6 +137,7 @@ public class MainActivity extends Surface {
         out.putStringArrayList("pages",new ArrayList<>(stack));
         out.putInt("offset",HOME.equals(page)?scroll.getScrollY():homeOffset);
         out.putInt("history",historyIndex);
+        if(stack.contains(SAVED))savedPage.save(out);
     }
     ZoneId zone(){
         City current=City.restore(prefs);
@@ -208,8 +209,8 @@ public class MainActivity extends Surface {
                 case AUTHENTICATED:enterAccount();return;
                 case HOME:live.visit(currentWindow());reset(HOME);schedule();return;
                 case WELCOME:
-                    goodTab=false;goodLimit=20;live.drawVisit=null;homeEdition=null;
-                    savedLimit=20;locatedOnce=false;getIntent().removeExtra("editionId");
+                    savedPage.reset();live.drawVisit=null;homeEdition=null;
+                    locatedOnce=false;getIntent().removeExtra("editionId");
                     reset(Agreement.INTRO);return;
                 case CITY:reset(CITY);return;
                 case TOPICS:open(TOPICS);return;
@@ -219,6 +220,10 @@ public class MainActivity extends Surface {
         }
         // Never replace private writing during background account requests.
         if(LINE.equals(page))return;
+        if(SAVED.equals(page)){
+            if(reading!=null&&live.client.active()){bookmarkChanged();return;}
+            savedPage.offset=scroll.getScrollY();
+        }
         if(reading!=null&&homeEdition!=null&&homeEdition.current())return;
         if(HOME.equals(page))homeOffset=scroll.getScrollY();
         draw(0);
@@ -244,6 +249,7 @@ public class MainActivity extends Surface {
         if(live.busy)return;
         live.message="";
         if(HOME.equals(page))homeOffset=scroll.getScrollY();
+        if(SAVED.equals(page))savedPage.offset=scroll.getScrollY();
         if(CITY.equals(target)||CUSTOM.equals(target)||ALERTS.equals(target))live.restore();
         stack.add(target);draw(1);
     }
@@ -288,8 +294,10 @@ public class MainActivity extends Surface {
         goodPanel=null;
         sharedCount=null;
         begin();
+        if(SAVED.equals(page))HomeEdition.sky(this);
         if(!HOME.equals(page)&&!WELCOME.equals(page)&&!Agreement.screen(page)){
             LinearLayout bar=pinHeader(page,stack.size()>1?this::requestBack:null);
+            if(SAVED.equals(page))savedPage.header(bar);
             if(City.restore(prefs)==null){
                 if(stack.size()==1){
                     TextView out=type("Sign out",15,INK,true);out.setGravity(Gravity.CENTER);
@@ -311,7 +319,7 @@ public class MainActivity extends Surface {
             case HOME:home();break;
             case REPORT:report();break;
             case PROFILE:profile();break;
-            case SAVED:savedThoughts();break;
+            case SAVED:savedPage.show(savedThoughts());break;
             case LINE:writeLine();break;
             case OPTIONS:settings();break;
             case LOOK:appearance();break;
@@ -321,14 +329,17 @@ public class MainActivity extends Surface {
             default:throw new IllegalStateException(page);
         }
         if(HOME.equals(page)||LINE.equals(page)||PROFILE.equals(page))pinSupport();
-        mount(direction,HOME.equals(page)?homeOffset:0);
+        mount(direction,HOME.equals(page)?homeOffset:SAVED.equals(page)?savedPage.offset:0);
         if(!LINE.equals(page))getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if(HOME.equals(page)&&getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
             schedule();
     }
     void welcome(){
+        HomeEdition.sky(this);
         mark(row(22),33);
-        space();artwork(1,Math.max(200,Math.min(310,height()/3)),false);space();
+        space();
+        artwork(1,Math.max(186,Math.min(262,height()/3)),false).useButterfly(dark,12,false);
+        space();
         rise(label("A moment\njust for you.",44,INK,12),50);
         label("A thought each morning and evening. A little space to write, just for you.",18,MUTED,14);
         space();
@@ -533,31 +544,16 @@ public class MainActivity extends Surface {
         deferredDoors=reading!=null;
         if(!deferredDoors&&homeEdition!=null)homeEdition.doors();
     }
-    void readingClosed(){
-        if(deferredDoors&&started&&HOME.equals(page))updateGoodThing();
+    void bookmarkChanged(){
+        if(SAVED.equals(page))savedPage.changed=true;
     }
-
-    private void goodDetails(GoodThing item) {
-        label(item.title,22,INK,6);
-        label(item.text,16,INK,10);
-        label(GoodThing.BYLINE,14,MUTED,14);
-        LinearLayout actions=row(0);
-        TextView source=type("Original source · "+item.source+" ↗",15,INK,true);
-        source.setMinHeight(dp(48));
-        source.setGravity(Gravity.CENTER_VERTICAL);
-        click(source,()->openSource(item.url));
-        flex(actions,source);
-        boolean saved=live.goods.saved(item);
-        Glyph mark=icon(actions,saved?"Remove saved good thing":"Save good thing",Glyph.SAVE,()->{
-            live.goods.toggle(item);
+    void readingClosed(){
+        if(SAVED.equals(page)&&savedPage.changed){
+            savedPage.offset=scroll.getScrollY();
             draw(0);
-            toast(saved?"Removed from good things":"Saved on this phone");
-        });
-        if (saved) mark.p.setStyle(android.graphics.Paint.Style.FILL_AND_STROKE);
-        icon(actions,"Share good thing",Glyph.SHARE,()->ThoughtShare.openGoodThing(this,item,dark));
-        if("NASA".equals(item.source))label(GoodThing.DISCLAIMER,13,MUTED,2);
-        option("Report a mistake","",()->reportReading("news",item.id,item.title+" · "+item.source));
-        body.addView(new View(this),-1,dp(12));
+            return;
+        }
+        if(deferredDoors&&started&&HOME.equals(page))updateGoodThing();
     }
 
     boolean reportable(EditionThought shown){
@@ -620,7 +616,10 @@ public class MainActivity extends Surface {
             toast(save?"Thought saved":"Removed from saved thoughts");
             if(reading!=null){
                 row.removeAllViews();
-                reflectionActions(row);
+                if(SAVED.equals(page)){
+                    bookmarkChanged();
+                    reading.savedActions(row,item.bookmark(save));
+                }else reflectionActions(row);
             }else liveChanged();
         });
         if(item.saved)mark.p.setStyle(android.graphics.Paint.Style.FILL_AND_STROKE);
@@ -767,28 +766,7 @@ public class MainActivity extends Surface {
             live.save();
         });
     }
-    void savedThoughts(){
-        if (goodTab || live.goods.enabled() || live.goods.hasSaves()) {
-            LinearLayout tabs=row(18);
-            flex(tabs,pill("Thoughts",!goodTab,()->{goodTab=false;draw(0);}));
-            tabs.addView(new View(this),dp(10),1);
-            flex(tabs,pill("Good things",goodTab,()->{goodTab=true;draw(0);}));
-            if (goodTab) {
-                List<GoodThing> items=live.goods.savedItems();
-                if (items.isEmpty()) center("Good things you save will stay on this phone.",16,MUTED,32);
-                int count=0;
-                for (GoodThing item:items) {
-                    if (++count>goodLimit) {
-                        button("Show earlier saves",false,12,()->{goodLimit+=20;draw(0);});
-                        break;
-                    }
-                    divider(18);
-                    label(item.day,14,MUTED,18);
-                    goodDetails(item);
-                }
-                return;
-            }
-        }
+    private Collection<PauseBook.Item> savedThoughts(){
         Map<String,PauseBook.Item> items=new TreeMap<>(Comparator.reverseOrder());
         List<PauseBook.Item> device=pauses.items();
         if(live.client.history.enabled()){
@@ -809,37 +787,9 @@ public class MainActivity extends Surface {
             if(item.title(this)==null&&item.line.isEmpty())continue;
             items.put(item.key(),item);
         }
-        if(items.isEmpty()){
-            space();artwork(1,170,true);
-            center("A place to return to",25,INK,14);
-            center("Save a thought from its reading or Profile, or keep your writing. Your saved thoughts will appear here.",16,MUTED,12);
-            space();
-        }else{
-            label(live.client.history.enabled()?"On this phone and the last 31 days of cloud saves. Your writing stays here."
-                    :"Saved on this phone. Your writing appears only when you open it.",14,MUTED,18);
-            int count=0;
-            for(PauseBook.Item item:items.values()){
-                if(++count>savedLimit){
-                    button("Show earlier thoughts",false,16,()->{savedLimit+=20;draw(0);});
-                    break;
-                }
-                divider(20);
-                label(item.edition.substring(0,10)+"  ·  "+period[Integer.parseInt(item.edition.substring(11))],14,MUTED,19);
-                String title=item.title(this),id=item.publicId(this);
-                label(title==null?"Private writing":title,22,INK,8);
-                if(title!=null&&!id.isEmpty())
-                    option("Report a mistake","",()->reportReading("thought",id,title));
-                LinearLayout actions=row(4);
-                flex(actions,type(item.line.isEmpty()?"":"Private writing",14,MUTED,false));
-                icon(actions,item.line.isEmpty()?"Write privately":"Edit writing",Glyph.WRITE,()->startWriting(item));
-                if(title!=null)saveControl(actions,item);
-            }
-        }
-        if(live.listFailed)label("Your cloud saves couldn’t load. Reopen Saved thoughts when connected.",14,MUTED,14);
-        if(live.client.history.next()!=null)
-            label("Your changes are on this phone. Open the app when connected to retry syncing.",14,MUTED,14);
+        return items.values();
     }
-    private int savedLimit=20;
+
     void writeLine(){
         PauseBook.Item item=live.writing;
         String title=item.title(this);
@@ -951,7 +901,7 @@ public class MainActivity extends Surface {
         center(count+(count==1?" day here":" days here"),18,INK,8);
         City current=City.restore(prefs);
         center(current==null?"":current.display(),16,MUTED,12);
-        artwork(1,144,true);
+        artwork(1,144,false).useButterfly(dark,count,false);
         option(CITY,prefs.getBoolean("automatic",false)?"Automatic":"Manual",()->open(CITY));
         shownWindow=currentWindow();
         String id=VisibleThought.id(prefs,shownWindow);
@@ -967,7 +917,7 @@ public class MainActivity extends Surface {
             divider(8);
         }
         option(SAVED,"",()->{
-            goodTab=false;
+            savedPage.reset();
             open(SAVED);
             if(live.client.history.enabled())live.refreshBookmarks();
         });
@@ -992,7 +942,7 @@ public class MainActivity extends Surface {
             chooseGoodThing(!live.goods.enabled());
             draw(0);
         });
-        label("A good story in the morning and a line of wisdom in the evening. Turning this off hides both cards and stops extra news downloads. Corrections still update. Saved stories stay on this phone.",14,MUTED,8);
+        label("A good story in the morning and a line of wisdom in the evening. Turning this off hides both cards and stops extra news downloads. Corrections still update. Saved stories and wisdom stay on this phone. Find them in Profile → Saved.",14,MUTED,8);
         divider(16);
         option(LOOK,prefs.contains("dark")?dark?"Dark":"Light":"System",()->open(LOOK));
         option(ALERTS,live.client.notifications()?"On":"Off",()->open(ALERTS));
@@ -1028,7 +978,7 @@ public class MainActivity extends Surface {
         label("Optional. For up to a year, store edition and thought IDs, reactions, saves and whether you kept writing. Your words stay on this phone.",14,MUTED,12);
         divider(20);
         option("Delete device saves","",()->confirmRemoval("Delete device saves?",
-                "This permanently removes bookmarks, saved good things and private writing on this phone. Synced bookmarks may still appear from your cloud history.",()->{
+                "This permanently removes bookmarks, saved stories, wisdom and private writing on this phone. Synced bookmarks may still appear from your cloud history.",()->{
                     pauses.clear();live.goods.clearSaved();liveChanged();toast("Device saves deleted");
                 }));
         label("Bookmarks and private writing stay on this phone until removed or signed out.",14,MUTED,10);

@@ -76,6 +76,12 @@ final class DailyCard {
         for(GoodThing item:mornings.values())if(copy.equals("bundled:"+item.id))return item;
         return null;
     }
+    // Bookmarks identify a reading, independent of its position in the evening rotation.
+    Wisdom restoreWisdom(String id){
+        for(List<Wisdom> group:readings.values())
+            for(Wisdom item:group)if(item.id.equals(id))return item;
+        return null;
+    }
     // Every city sees the same permutation per nine dates. Hindu books share one slot.
     Wisdom evening(LocalDate date){
         long day=date.toEpochDay()-FIRST.toEpochDay();
