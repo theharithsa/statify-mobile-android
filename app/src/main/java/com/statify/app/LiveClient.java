@@ -60,6 +60,14 @@ class LiveClient {
         resumeItem = null;
     }
     final PauseHistory history;
+    final WritingBackup writingBackup;
+    Task<Map<String,Object>> backupRequest(String reader,String session,Map<String,Object> data){
+        String generation=prefs.getString("writing.generation","");
+        return submit(()->reader.equals(uid()) && Agreement.current(prefs) &&
+                session.equals(prefs.getString("writing.session",null)) &&
+                (!"backupPut".equals(data.get("op"))||generation.equals(prefs.getString("writing.generation","")))
+                ?call(StatifyEndpoint.PAUSE_HISTORY,data):failure("Session changed."));
+    }
 
     static LiveClient get(Context context) {
         return ((StatifyApp) context.getApplicationContext()).client();
@@ -69,6 +77,7 @@ class LiveClient {
         app = context;
         prefs = app.getSharedPreferences(STORE, Context.MODE_PRIVATE);
         history = new PauseHistory(prefs);
+        writingBackup=new WritingBackup(this);
     }
 
     boolean networkLibrary(){return configured();}
@@ -458,6 +467,7 @@ class LiveClient {
         forgetWriting();
         registrationPending = false;
         // Finish the account boundary before showing sign-in, even on immediate process exit.
+        WritingKeys.forgetLocal(prefs);
         boolean erased = boundary.commit();
         StatifyWidgets.redact(app);
         clearNoticesAndShares();

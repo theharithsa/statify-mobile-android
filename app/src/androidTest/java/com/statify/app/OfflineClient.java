@@ -68,7 +68,10 @@ final class OfflineClient extends LiveClient {
         clearReader();
         return Tasks.forResult(result);
     }
+    java.util.function.Function<Map<String,Object>,Task<Map<String,Object>>> backupTransport;
     @Override Task<Map<String,Object>> call(StatifyEndpoint endpoint, Map<String,Object> body) {
+        if(endpoint==StatifyEndpoint.PAUSE_HISTORY&&backupTransport!=null&&
+                String.valueOf(body.get("op")).startsWith("backup"))return backupTransport.apply(body);
         Map<String,Object> reply = new HashMap<>();
         switch (endpoint) {
             case GET_PROFILE:

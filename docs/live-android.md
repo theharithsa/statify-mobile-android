@@ -2,18 +2,35 @@
 
 ## Pin a widget
 
-In Android 0.9.0 or later, open **Statify → Settings → Home screen widgets**. Tap a row, then confirm **Add to home screen** in Android. If your launcher does not offer that button, touch and hold an empty space on the home screen, choose **Widgets** and find **Statify**. Add one or several. Hold a widget to resize or remove it.
+In Android 0.10.0 (19), open **Statify → Settings → Home screen widgets**. Tap a row, then confirm **Add to home screen** in Android. If your launcher does not offer that button, touch and hold an empty space on the home screen, choose **Widgets** and find **Statify**. Return to Home before adding the next one. Hold a widget to resize or remove it.
 
 | Widget | On the home screen | When you tap |
 | --- | --- | --- |
-| Today’s thought | A thought for this morning or evening | Open the current thought and its reflection when available |
+| Today’s thought | A thought for this morning or evening | Open the displayed thought and its explanation, even after rollover. A withdrawn thought falls back to Today |
 | Days here | How many different edition days you opened Statify | Return to Today and the butterfly |
-| Write | A pen and a label | Write for this edition or return to your open draft |
-| Daily reading | A shortcut for this time of day | Open One good thing or One wise line when available, otherwise return to Today |
+| Write | A writing prompt | Write for this edition or return to your open draft |
+| All in one | Thought, days and writing prompt | Each area opens its own action |
 
 Only opening the app counts a day. Both editions belong to the same day, starting at 6 am in the selected city. Skipping a day never resets your total. The evening edition begins at 6 pm. Android can delay a widget refresh while the phone sleeps. A **Thought preview** comes from the reviewed library on your phone. Opening Statify can replace it with the latest edition.
 
 Anyone who sees your home screen can see a pinned thought or day count. Choose only **Write** for a shortcut that shows no personal content. Writing, photos, saved items and wisdom text stay off the widgets. A sensitive or withdrawn thought becomes a neutral prompt after the device receives the change. Signing out also clears the day count. Removing a widget leaves your notes alone.
+
+## Writing and backup
+
+In build 19, choose **Keep it** to save encrypted writing on the phone. Anyone who can open your signed-in app can see the note. **Let it go** removes kept writing from Saved. Its separate encrypted copy stays on this phone for 24 hours. In **Settings → Writing & backup**, use **Restore to Saved** or **Delete now**. A newer note is never replaced. Recovery checks the phone clock and key deadline. Android can defer file cleanup during sleep or while powered off.
+
+Backup is off until you generate a recovery key on the phone, save it outside the app and re-enter it. It covers your kept notes, their dates and related thoughts. Your phone encrypts these before upload. Firebase sees the account, request time, size and revision. Backup is independent of cloud history. A signed-in device can read its notes. Statify cannot recover a lost key.
+
+- On a new phone, sign in to the same account and choose **Restore with a key**. A conflicting note stops restore. Restore enables backup here too. This is a replaceable backup, not simultaneous editing across devices.
+- **Rotate recovery key** replaces the current backup with a newly encrypted copy. Keep both keys until confirmation. Rotation cannot revoke copies already downloaded.
+- **Delete cloud backup** leaves device notes intact. Signing out, deleting device saves or uninstalling clears the local key and notes. The encrypted cloud copy remains until you delete it or your account.
+- If a backup update or removal is pending, reconnect and check Settings before signing out. Until it completes a previous cloud copy can still exist. The encrypted snapshot limit is 3.75 MiB. Larger collections stay local. Keep your recovery key offline and never send it to support.
+
+## Finding your city and reading sources
+
+When Profile shows **Check location**, tap the city row to retry. Android uses approximate location. A fix older than 30 seconds cannot move the clock automatically. Check nearby options within 25 km when the match is uncertain. You can still choose a city manually.
+
+Reviewed explanations can refresh from Firestore through the normal safety check. A matching parent ID and wording, two review passes and an increasing publication version are required. Follow **Read the source** for the original book. A phone offline can only know its latest received corrections. When a reflection alone is withdrawn, the parent remains readable.
 
 ## Android 0.8.1 · build 17 testing candidate
 
@@ -164,7 +181,7 @@ A thought each morning and evening, with a private space to write.
 
 Statify gives you a moment to pause at 6 am and 6 pm in the city you choose. Pick the kinds of thoughts you’d like to see. Save one for yourself, share it as an image or write about what’s on your mind.
 
-Choose **Keep it** to save your words on this phone. Choose **Let it go** to release them without saving them. Your writing stays out of cloud history, even when you turn history on.
+Choose **Keep it** to save your words on this phone. From build 19, **Let it go** allows recovery on this phone for 24 hours. Your writing stays out of cloud history, even when you turn history on.
 
 In builds 14 and 15, opening online after agreement counts your signed-in account once each morning or evening. A shared total appears from three accounts. **Talk to someone** stays available.
 
@@ -258,13 +275,13 @@ After the library check, the existing edition request can wait up to 900 millise
 
 Only a current reminder with notifications enabled takes an open app to Today. Tapping it keeps an already visible thought. Launch data cannot provide the text or replace its ID. A foreground reminder carrying an unfamiliar ID uses neutral wording. Android can display background notification payloads itself, before the app runs. Verify those previews separately on a physical phone.
 
-A locally chosen thought stays in place after reconnection or restart unless corrected or withdrawn. Saves and writing for that thought stay on this phone. The app discards a different server result. A known public ID can be reported when connected. Reactions require an issued edition. The [shared count](#shared-edition-total) belongs to the local edition. Offline joins are never queued. An issued thought can be rated while valid. A sensitive hold suppresses rating and sharing.
+A locally chosen thought stays in place after reconnection or restart unless corrected or withdrawn. Writing for that thought can be included in optional encrypted backup from build 19. The app discards a different server result. A known public ID can be reported when connected. Reactions require an issued edition. The [shared count](#shared-edition-total) belongs to the local edition. Offline joins are never queued. An issued thought can be rated while valid. A sensitive hold suppresses rating and sharing.
 
 ### Bookmarks, lines and cloud history
 
-- **Keep it** stores up to 12,000 UTF-16 units per note with paragraph breaks intact. Earlier single lines remain editable. **Let it go** clears the text immediately. The empty editor fades away when motion is enabled. When replacing kept writing, deletion requires confirmation. **Back** asks before discarding edits. A same-process interruption can restore unfinished writing on this screen. Closing the process loses unkept words. Only a successful local save dismisses the editor and marks writing as kept. If the edition changes while you write, your note belongs to the edition you started with. Both explicit choices count as a pause. No draft is written to saved instance state or disk.
+- **Keep it** stores up to 12,000 UTF-16 units per note. The separate one-day recovery area applies from build 19.
 - In build 17, use [Profile → Saved → Writing](#read-your-writing) for notes by save date or **Thoughts** for the associated editions. Build 16 grouped writing with thoughts in **Profile → Saved → Thoughts**. Earlier builds used **Profile → Saved thoughts**. Removing a bookmark leaves writing intact. **Delete writing** leaves an existing bookmark intact.
-- Private writing stays in this installation’s account storage. It is excluded from Android backups and device transfers. Statify sends none of the words to Firebase, AI, feedback, notifications or share cards. Signing out, removing the app or choosing **Delete device saves** erases these local copies. Sign-out also dismisses posted notifications, clears the pending history queue and removes temporary share images. Images you saved to your photo library are yours to keep. A synced thought bookmark can still appear on the phone until you remove it or clear cloud history. The words cannot be recovered from the cloud.
+- Private writing is excluded from Android backup, transfers, analytics, reports and AI. See [Writing and backup](#writing-and-backup) for the encrypted backup option.
 - In **Settings → Privacy & history**, **Remember editions** controls cached thoughts and the local rotation of recent IDs. Turning it off clears the recent archive. The single visible marker remains until a new edition replaces it or you sign out. Explicit bookmarks and lines have separate storage.
 - **Cloud history** starts off. When enabled, the service stores daily records for up to 365 days. These include edition and thought IDs, reactions, bookmark state and whether you kept writing. Letting go clears any earlier writing flag for that note. Rating, saving or writing marks the edition’s local day once. Simply opening it does not. Profile can show thought bookmarks from the latest 31 recorded days alongside device saves. Only actions on issued library thoughts can sync.
 - **Clear cloud history** erases the server history and keeps syncing enabled for future pauses. Turn **Cloud history** off to erase it and stop syncing. If the network fails, use **Retry removing cloud history**. Pending actions from the old grant cannot recreate the cleared history.
@@ -285,7 +302,7 @@ On an enrolled installation verify the natural 6 am and 6 pm changes using city 
 
 ## Policy and measurement review
 
-Check [Policy notes](https://statify.today/docs/privacy.html) against the candidate. Builds 14–17 use agreement version 3. Build 13 used version 2. Builds 16 and 17 add no analytics events for the Saved views, filters, dates, reopening saved readings or changing bookmarks. Review the Google thumbnail request separately in build 17. Keep its address, image, location fixes, writing and local save times out of logs and analytics. Keep reading IDs and traditions out of usage events. The agreement precedes Google sign-in on upgrade and fresh install. Persist the meaning version and acceptance timestamp on this device. A copy edit alone does not renew the agreement. An unconfirmed exit never deletes a reader. A mismatch after a session expires leaves private writing locked. The original account can return or the reader can request deletion verification through the policy contact.
+Check [Policy notes](https://statify.today/docs/privacy.html) against the candidate. Build 19 uses version 4. Builds 14–18 use agreement version 3. Build 13 used version 2. Builds 16 and 17 add no analytics events for the Saved views, filters, dates, reopening saved readings or changing bookmarks. Review the Google thumbnail request separately in build 17. Keep its address, image, location fixes, writing and local save times out of logs and analytics. Keep reading IDs and traditions out of usage events. The agreement precedes Google sign-in on upgrade and fresh install. Persist the meaning version and acceptance timestamp on this device. A copy edit alone does not renew the agreement. An unconfirmed exit never deletes a reader. A mismatch after a session expires leaves private writing locked. The original account can return or the reader can request deletion verification through the policy contact.
 
 The startup provider for Firebase is removed. Application startup checks local agreement before restoring a session. The policy link opens the public site on demand. The messaging handlers check agreement before invoking reader operations. Existing server notifications may still be displayed by Android on upgraded devices.
 

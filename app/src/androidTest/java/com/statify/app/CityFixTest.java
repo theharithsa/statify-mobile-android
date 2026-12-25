@@ -24,6 +24,8 @@ public final class CityFixTest {
         assertEquals("US",NearbyCity.find(app,40.7128,-74.006,2000).city.country);
         assertNull(NearbyCity.find(app,0,0,2000));
         assertNull(NearbyCity.find(app,Double.NaN,77.5946,2000));
+        assertNull(NearbyCity.find(app,12.9716,77.5946,Float.NaN));
+        assertNull(NearbyCity.find(app,12.9716,77.5946,0));
     }
 
     @Test public void distantAndBorderMatchesRequireReview() throws Exception {
@@ -63,6 +65,53 @@ public final class CityFixTest {
             flow.screen.onActivity(a->a.live.nearby(here,true));
             assertEquals(there.city.id,flow.client.registration.get("city"));
             assertFalse(flow.client.prefs.getBoolean("automatic",true));
+        } finally { flow.close(); }
+    }
+
+    @Test public void suburbAlsoOffersNearbyCityAndKeepsConfirmedClock() throws Exception {
+        AppFlows flow=new AppFlows();
+        try {
+            flow.start();flow.signIn();flow.see("City name");
+            NearbyCity.Match suburb=NearbyCity.find(flow.app,12.9705,77.74994,2000);
+            assertEquals("Dommasandra",suburb.city.city);
+            assertEquals("Bengaluru",suburb.nearbyHub.city);
+            flow.screen.onActivity(a->{
+                a.live.nearby(suburb,false);
+                assertEquals(suburb.city.id,a.live.results.get(0).id);
+            });
+            flow.see(suburb.nearbyHub.display());
+            assertNull(flow.client.registration);
+            flow.tap(suburb.nearbyHub.display());flow.tap("Skip for now");flow.tap("See my edition");flow.see("Write");
+            assertEquals(suburb.nearbyHub.id,flow.client.registration.get("city"));
+            flow.screen.onActivity(a->{
+                flow.client.registration=null;
+                a.live.nearby(suburb,true);
+                assertEquals(MainActivity.HOME,a.page);
+                assertFalse(a.live.busy);
+                assertEquals(suburb.nearbyHub.id,City.restore(a.prefs).id);
+                assertNull(flow.client.registration);
+            });
+        } finally { flow.close(); }
+    }
+
+    @Test public void locationRecoveryExplainsSettingsAndManualSearchStillWorks() {
+        AppFlows flow=new AppFlows();
+        try {
+            flow.start();flow.signIn();flow.see("City name");
+            flow.screen.onActivity(a->a.resumeLocation(false));
+            flow.see("Open app permissions");
+            flow.screen.onActivity(a->{
+                a.live.cityIssue=CityLocator.Issue.DISABLED;
+                a.draw(0);
+            });
+            flow.see("Open location settings");
+            flow.screen.onActivity(a->((EditText)flow.find(a.body,"City name")).setText("Bengaluru"));
+            flow.tap("Search");flow.see("Bengaluru, IN");
+            flow.screen.onActivity(a->{
+                assertNull(a.live.cityIssue);
+                assertFalse(a.live.automatic);
+                assertNull(flow.find(a.body,"Open location settings"));
+            });
         } finally { flow.close(); }
     }
 
@@ -118,15 +167,17 @@ public final class CityFixTest {
         OfflineRunner.TestApp app=ApplicationProvider.getApplicationContext();
         // CI exercises a denied permission. Only an explicit expectedCountry permits a device fix.
         CompletableFuture<NearbyCity.Match> result=new CompletableFuture<>();
+        CompletableFuture<CityLocator.Issue> status=new CompletableFuture<>();
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
             scenario.onActivity(a->{
                 app.checkedLocation=false;
                 app.denyLocation=expected==null;
-                CityLocator.start(a,result::complete);
+                CityLocator.start(a,(match,issue)->{status.complete(issue);result.complete(match);});
             });
             NearbyCity.Match fix=result.get(14,TimeUnit.SECONDS);
             if(expected==null){
                 assertTrue(app.checkedLocation);
+                assertEquals(CityLocator.Issue.PERMISSION,status.get());
                 assertNull(fix);
             }else{
                 assertNotNull(fix);

@@ -120,7 +120,7 @@ final class ThoughtLibrary {
         return copy == null ? Collections.emptySet() : copy.categories();
     }
 
-    private static String digest(String value) {
+    static String digest(String value) {
         try {
             byte[] bytes = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
             StringBuilder hex = new StringBuilder(64);

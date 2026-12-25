@@ -1,7 +1,8 @@
 <resources>
     <color name="widget_paper">#070707</color>
     <color name="widget_ink">#FDFAF4</color>
-    <color name="widget_glow">#3A2A10</color>
-    <color name="widget_accent">#FFCF6B</color>
-    <color name="widget_gold">#FFCF6B</color>
+    <color name="widget_write_paper">#0B0A08</color>
+    <color name="widget_write_ink">#FFCF6B</color>
+    <color name="widget_footer">#17140D</color>
+    <item type="drawable" name="widget_preview_wings">@drawable/statify_wings</item>
 </resources>

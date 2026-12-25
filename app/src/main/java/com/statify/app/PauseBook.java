@@ -7,7 +7,7 @@ import java.util.*;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Account-scoped, device-only bookmarks and writing. Never pass this object to a transport. */
+/** Account-scoped local items. Only the encrypted backup frame can reach a transport. */
 final class PauseBook {
     static final int MAX_LENGTH = 12000;
     static final String PREFIX = "pause.local.";
@@ -100,9 +100,29 @@ final class PauseBook {
         return line.substring(0, Character.isHighSurrogate(line.charAt(MAX_LENGTH-1)) ? MAX_LENGTH-1 : MAX_LENGTH);
     }
 
+    private static final String SEALED="sealed1.";
+    private Item decode(String key,String raw){
+        if(raw.startsWith(SEALED)){
+            try{
+                raw=WritingKeys.open(WritingKeys.device(data),WritingKeys.bind(data,key),raw.substring(SEALED.length()));
+            }catch(Exception locked){return null;}
+        }
+        return Item.restore(raw);
+    }
+    void migrate(){
+        for(Map.Entry<String,?> entry:data.getAll().entrySet()){
+            if(!entry.getKey().startsWith(PREFIX)||!(entry.getValue() instanceof String))continue;
+            String raw=(String)entry.getValue();
+            if(raw.startsWith(SEALED))continue;
+            Item old=Item.restore(raw);
+            if(old!=null&&entry.getKey().equals(old.key())&&!old.line.isEmpty()){
+                try{edit(old).commit();}catch(RuntimeException locked){return;}
+            }
+        }
+    }
     Item item(String edition, String id, String text) {
         Item fresh = new Item(edition, id, text, false, "");
-        Item saved = Item.restore(data.getString(fresh.key(), ""));
+        Item saved = decode(fresh.key(),data.getString(fresh.key(), ""));
         if (saved == null || !fresh.key().equals(saved.key())) return fresh;
         // The device-only line visible during launch is independent of a future server result.
         if (!fresh.issued() && !text.equals(saved.text)) return fresh;
@@ -129,36 +149,83 @@ final class PauseBook {
         return updated;
     }
 
-    void store(Item item) { edit(item).apply(); }
+    void store(Item item) {
+        try{edit(item).apply();}catch(IllegalStateException locked){ /* Never overwrite unreadable writing. */ }
+    }
 
     // Do not dismiss private writing or queue a "wrote" mark until the local
     // write is acknowledged. Android changes its in-memory map even on failure.
     boolean storeWriting(Item item) {
+        return write(item,null,null);
+    }
+    boolean release(Item prior,String draft,long now){
+        Item released=prior.write(draft,LocalDateTime.now());
+        if(released.line.isEmpty())return false;
+        String key=ReleasedWriting.name(now);
+        try{
+            String encoded=WritingKeys.seal(WritingKeys.generate(key,now+ReleasedWriting.DAY),
+                    WritingKeys.bind(data,key),released.encode());
+            if(write(prior.write(""),key,encoded))return true;
+        }catch(Exception unavailable){ /* Leave the editor open. */ }
+        WritingKeys.forget(key);
+        return false;
+    }
+    boolean restoreReleased(String key,long now){
+        Item recovered=ReleasedWriting.recover(data,key,now);
+        if(recovered==null)return false;
+        Item current=item(recovered.edition,recovered.thoughtId,recovered.text);
+        if(!current.line.isEmpty())return false;
+        if(!write(recovered.bookmark(current.saved),key,null))return false;
+        WritingKeys.forget(key);
+        return true;
+    }
+    private boolean write(Item item,String undo,String value){
         String old = data.getString(item.key(), null);
+        String recovery=undo==null?null:data.getString(undo,null);
+        String dirty=data.getString(WritingBackup.DIRTY,null);
+        String generation=data.getString("writing.generation",null);
         try {
-            if (edit(item).commit()) return true;
+            SharedPreferences.Editor edit=edit(item);
+            if(undo!=null)edit.putString(undo,value);
+            if(undo==null||value==null||old!=null&&!item(item.edition,item.thoughtId,item.text).line.isEmpty()){
+                String changed=UUID.randomUUID().toString();
+                edit.putString("writing.generation",changed);
+                if(WritingBackup.enabled(data))edit.putString(WritingBackup.DIRTY,changed);
+            }
+            if(edit.commit())return true;
         } catch (RuntimeException unavailable) {
             // Never log the exception or the note.
         }
-        data.edit().putString(item.key(), old).apply();
+        SharedPreferences.Editor rollback=data.edit().putString(item.key(),old).putString(WritingBackup.DIRTY,dirty).putString("writing.generation",generation);
+        if(undo!=null)rollback.putString(undo,recovery);
+        rollback.apply();
         return false;
     }
 
     private SharedPreferences.Editor edit(Item item) {
-        SharedPreferences.Editor edit = data.edit();
-        if (item.empty()) edit.remove(item.key());
-        else {
-            try { edit.putString(item.key(), item.encode()); }
-            catch (JSONException bad) { throw new IllegalArgumentException(bad); }
-        }
-        return edit;
+        return put(data.edit(),item);
     }
 
-    List<Item> items() {
+    SharedPreferences.Editor put(SharedPreferences.Editor edit,Item item){
+        String old=data.getString(item.key(),"");
+        if(!old.isEmpty()&&decode(item.key(),old)==null)throw new IllegalStateException();
+        if(item.empty())return edit.remove(item.key());
+        try{
+            String encoded=item.encode();
+            if(!item.line.isEmpty())encoded=SEALED+WritingKeys.seal(WritingKeys.device(data),
+                    WritingKeys.bind(data,item.key()),encoded);
+            return edit.putString(item.key(),encoded);
+        }catch(Exception locked){throw new IllegalStateException();}
+    }
+
+    List<Item> items(){return items(false);}
+    List<Item> items(boolean strict) {
+
         List<Item> result = new ArrayList<>();
         for (Map.Entry<String, ?> row : data.getAll().entrySet()) {
             if (row.getKey().startsWith(PREFIX) && row.getValue() instanceof String) {
-                Item item = Item.restore((String)row.getValue());
+                Item item = decode(row.getKey(),(String)row.getValue());
+                if(strict&&(item==null||!row.getKey().equals(item.key())))throw new IllegalStateException();
                 if (item != null && row.getKey().equals(item.key()) && !item.empty()) result.add(item);
             }
         }
@@ -167,7 +234,9 @@ final class PauseBook {
 
     void clear() {
         SharedPreferences.Editor edit = data.edit();
-        for (String key : data.getAll().keySet()) if (key.startsWith(PREFIX)) edit.remove(key);
+        WritingKeys.forgetLocal(data);
+        for (String key : data.getAll().keySet())
+            if(key.startsWith(PREFIX)||key.startsWith("writing."))edit.remove(key);
         edit.apply();
     }
 }

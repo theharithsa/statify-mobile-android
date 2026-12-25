@@ -6,26 +6,31 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Set;
+import java.util.Collections;
+import java.time.temporal.ChronoUnit;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /** A local launcher snapshot. Rendering it never opens an edition or counts a visit. */
 final class WidgetState {
-    private static final WidgetState LOCKED = new WidgetState(false, false, null, 0, 0, false, false);
-    final boolean ready, evening, preview, daily;
-    final String thought;
-    final int days;
-    final long nextUpdateMillis;
+    private static final WidgetState LOCKED = new WidgetState(null, null, 0, false, 0, null);
+    final boolean ready, evening, preview, visitedToday;
+    final String thought, thoughtId, account;
+    final int days, editionHour;
+    final long nextUpdateMillis, window;
 
-    private WidgetState(boolean ready, boolean evening, String thought, int days, long nextUpdateMillis,
-                        boolean preview, boolean daily) {
-        this.ready = ready;
-        this.evening = evening;
-        this.thought = thought;
+    private WidgetState(ZonedDateTime local, Preview line, int days, boolean visited, long next, String account) {
+        this.ready = local != null && days > 0;
+        this.evening = ready && Edition.slot(local.getHour()) == 3;
+        this.window = ready ? Edition.windowAt(local) : 0;
+        this.editionHour = ready ? Math.floorMod(local.getHour() - 6, 12) : 0;
+        this.thought = line == null ? null : line.text;
+        this.thoughtId = line == null ? "" : line.id;
         this.days = days;
-        this.nextUpdateMillis = nextUpdateMillis;
-        this.preview = preview;
-        this.daily = daily;
+        this.nextUpdateMillis = next;
+        this.preview = line != null && line.localPreview;
+        this.visitedToday = visited;
+        this.account = account;
     }
 
     static WidgetState neutral() { return LOCKED; }
@@ -50,19 +55,24 @@ final class WidgetState {
             if (city == null) return LOCKED;
             ZonedDateTime local = now.atZone(ZoneId.of(city.zone));
             long window = Edition.windowAt(local);
+            Set<String> visits = prefs.getStringSet(Visits.KEY, Collections.emptySet());
+            if (visits.isEmpty()) return LOCKED;
+            boolean today = visits.contains(Visits.date(window).toString());
+            String account = WidgetTap.session(client);
             OnlineLibrary.restore(client.app);
             Preview preview = preview(client, city, window, reader);
             long next = Edition.nextAt(local).toInstant().toEpochMilli();
             if (preview != null && preview.until <= now.toEpochMilli()) preview = null;
-            if (preview != null) next = Math.min(next, preview.until);
-            int days = Visits.count(prefs);
+            if (preview != null) {
+                long hourly = local.truncatedTo(ChronoUnit.HOURS).plusHours(1).toInstant().toEpochMilli();
+                next = Math.min(hourly, Math.min(next, preview.until));
+            }
             // Reading assets can overlap sign-out, a new session or travel.
             City current = City.restore(prefs);
             if (!eligible(client) || !reader.equals(client.uid()) || current == null
                     || !city.id.equals(current.id) || !city.zone.equals(current.zone)) return LOCKED;
-            return new WidgetState(true, Math.floorMod(window, 4) == 3,
-                    preview == null ? null : preview.text, days, next,
-                    preview != null && preview.localPreview, prefs.getBoolean(GoodThings.CHOICE, true));
+            if (!account.equals(WidgetTap.session(client))) return LOCKED;
+            return new WidgetState(local, preview, visits.size(), today, next, account);
         } catch (RuntimeException unavailable) {
             // Broken or still locked local storage must never leave the previous reader visible.
             return LOCKED;
@@ -70,10 +80,11 @@ final class WidgetState {
     }
 
     private static final class Preview {
-        final String text;
+        final String id, text;
         final long until;
         final boolean localPreview;
-        Preview(String text, long until, boolean localPreview) {
+        Preview(String id, String text, long until, boolean localPreview) {
+            this.id = id;
             this.text = text;
             this.until = until;
             this.localPreview = localPreview;
@@ -120,6 +131,6 @@ final class WidgetState {
                 || OnlineLibrary.widgetHidden(client.app, id)) return null;
         long until = Math.min(expiry, VisibleThought.widgetUntil(prefs, window, id, raw != null));
         String text = ThoughtLibrary.text(client.app, id);
-        return until <= 0 || text == null ? null : new Preview(text, until, pin == null && raw == null);
+        return until <= 0 || text == null ? null : new Preview(id, text, until, pin == null && raw == null);
     }
 }

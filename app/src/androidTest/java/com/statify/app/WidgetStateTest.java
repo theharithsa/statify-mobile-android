@@ -42,6 +42,7 @@ public final class WidgetStateTest {
         CITY.write(e);
         assertTrue(e.commit());
         assertTrue(Agreement.accept(prefs));
+        Visits.record(prefs, WINDOW - 12);
     }
 
     @After public void tearDown() {
@@ -65,7 +66,7 @@ public final class WidgetStateTest {
     @Test public void accountAndConsentBoundariesImmediatelyHideTheReader() {
         Visits.record(prefs, WINDOW);
         assertTrue(snapshot().ready);
-        assertEquals(1, snapshot().days);
+        assertEquals(2, snapshot().days);
         client.ending = true;
         assertLocked();
         client.ending = false;
@@ -111,11 +112,18 @@ public final class WidgetStateTest {
         assertFalse(snapshot().preview);
     }
 
-    @Test public void dailyReadingFollowsTheLocalSwitch() {
-        assertTrue(snapshot().daily);
-        prefs.edit().putBoolean(GoodThings.CHOICE,false).apply();
-        assertFalse(snapshot().daily);
-        assertTrue(snapshot().ready);
+    @Test public void noDaysShowsOpenStatifyAndOnlyAnActualVisitTurnsTheLineGold() {
+        prefs.edit().remove(Visits.KEY).apply();
+        assertLocked();
+        assertTrue(Visits.record(prefs, WINDOW - 4));
+        assertEquals(1, snapshot().days);
+        assertFalse(snapshot().visitedToday);
+        assertTrue(Visits.record(prefs, WINDOW));
+        assertTrue(snapshot().visitedToday);
+        assertEquals(2, snapshot().days);
+        assertFalse(Visits.record(prefs, WINDOW + 2));
+        assertTrue(WidgetState.read(app, MORNING.plusHours(12).toInstant()).visitedToday);
+        assertFalse(WidgetState.read(app, MORNING.plusDays(1).toInstant()).visitedToday);
     }
 
     @Test public void editionClockUsesTheCityBeforeDawnAtSixAndThroughDst() {
@@ -124,16 +132,23 @@ public final class WidgetStateTest {
         assertTrue(dawn.evening);
         assertEquals(six.toEpochMilli(), dawn.nextUpdateMillis);
         assertFalse(snapshot().evening);
-        assertEquals(six.plusSeconds(43200).toEpochMilli(), snapshot().nextUpdateMillis);
+        assertEquals(0,snapshot().editionHour);
+        assertEquals(11,dawn.editionHour);
+        assertEquals(six.plusSeconds(3600).toEpochMilli(), snapshot().nextUpdateMillis);
+        assertEquals(7, WidgetState.read(app, six.plusSeconds(26100)).editionHour);
         WidgetState dusk = WidgetState.read(app, six.plusSeconds(43200));
         assertTrue(dusk.evening);
-        assertEquals(six.plusSeconds(86400).toEpochMilli(), dusk.nextUpdateMillis);
+        assertEquals(0,dusk.editionHour);
+        assertEquals(six.plusSeconds(46800).toEpochMilli(), dusk.nextUpdateMillis);
         SharedPreferences.Editor e = prefs.edit();
         new City("london", "London", "GB", "Europe/London").write(e);
         e.apply();
         WidgetState spring = WidgetState.read(app, Instant.parse("2027-03-27T18:00:00Z"));
         assertTrue(spring.evening);
-        assertEquals(Instant.parse("2027-03-28T05:00:00Z").toEpochMilli(), spring.nextUpdateMillis);
+        assertEquals(Instant.parse("2027-03-27T19:00:00Z").toEpochMilli(), spring.nextUpdateMillis);
+        WidgetState london = WidgetState.read(app, Instant.parse("2027-03-28T04:30:00Z"));
+        assertEquals(11,london.editionHour);
+        assertEquals(Instant.parse("2027-03-28T05:00:00Z").toEpochMilli(), london.nextUpdateMillis);
     }
 
     @Test public void localChoiceSurvivesRotationRecoveryButHoldsWinImmediately() {

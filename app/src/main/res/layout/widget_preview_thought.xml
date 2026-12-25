@@ -1,27 +1,2 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root" style="@style/WidgetCard"
-    android:paddingHorizontal="18dp" android:paddingVertical="13dp"
-    android:orientation="vertical" android:contentDescription="@string/widget_open_today">
-    <LinearLayout android:id="@+id/widget_heading" android:orientation="horizontal"
-        android:layout_width="match_parent" android:layout_height="24dp"
-        android:layout_marginBottom="4dp" android:gravity="center_vertical">
-        <ImageView android:id="@+id/widget_icon"
-            android:layout_width="19dp" android:layout_height="19dp"
-            android:layout_marginEnd="6dp" android:src="@drawable/widget_dawn"
-            android:importantForAccessibility="no" android:contentDescription="@null" />
-        <TextView android:id="@+id/widget_edition" style="@style/WidgetLettering"
-            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-            android:gravity="start|center_vertical" android:textColor="@color/widget_accent"
-            android:letterSpacing="0.005" android:autoSizeMaxTextSize="13sp"
-            android:maxLines="1" android:text="@string/widget_brand" />
-        <ImageView android:layout_width="40dp" android:layout_height="24dp"
-            android:src="@drawable/widget_butterfly"
-            android:importantForAccessibility="no" android:contentDescription="@null" />
-    </LinearLayout>
-    <TextView android:id="@+id/widget_text" style="@style/WidgetLettering"
-        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:fontFamily="@font/body" android:gravity="start|center_vertical"
-        android:text="@string/widget_open_today" android:breakStrategy="balanced"
-        android:hyphenationFrequency="none" android:letterSpacing="-0.035"
-        android:autoSizeMinTextSize="14sp" android:autoSizeMaxTextSize="26sp" />
-</LinearLayout>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/WidgetSample" android:text="@string/widget_preview_thought" />

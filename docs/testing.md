@@ -1,5 +1,11 @@
 # Foundation checks
 
+## Build 19 checks
+
+Run the full Gradle and OfflineRunner checks below on clean synthetic accounts. Confirm 26 and 37 launcher behaviour, a long thought at large type, pinning one at a time, all three composite targets, a draft already in progress, exact text after rollover, no explanation on a reflection hold, a safe replacement after thought withdrawal and full sign-out redaction. Exclude launcher draws from day counts. Check stale, ambiguous, denied and unavailable coarse location and notification revocation independently.
+
+Run WritingBackupTest and the failed-commit test on a real Android Keystore. Exercise migration, strict expiry, an existing newer note, an incorrect key, a wrong account, key rotation, missing replies and offline release before retry. Check that release-only text, keys and plaintext never appear in the transport or preferences. Review the agreement gate and screen capture flags. Do not use private writing to test. Verify the two authorized callable URLs reject unsigned requests separately. A simulated transport cannot prove a signed-in production restore.
+
 ## Build 18 widget checks
 
 On an isolated emulator with no connected profile, run `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintRelease :app:bundleRelease`. Install the debug and test APKs, then run `adb -s "$SERIAL" shell am instrument -w -e class com.statify.app.WidgetStateTest,com.statify.app.WidgetHostTest,com.statify.app.WidgetRouteTest com.theharithsa.statify.test/com.statify.app.OfflineRunner`. Omit the class filter for the full suite. Use a clean fixture for the full run, including the public editorial store. A test withdrawal persists across sign-out by design.

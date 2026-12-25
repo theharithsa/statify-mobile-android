@@ -1,0 +1,127 @@
+package com.statify.app;
+
+import android.content.SharedPreferences;
+import android.view.WindowManager;
+import com.google.android.gms.tasks.Tasks;
+import java.util.*;
+import java.util.concurrent.*;
+import org.junit.*;
+import static org.junit.Assert.*;
+
+public final class WritingBackupTest {
+    private final AppFlows flow=new AppFlows();
+    private SharedPreferences store;
+    private PauseBook book;
+    private final PauseBook.Item note=new PauseBook.Item("2026-12-24-1","life-004","A thought.",true,"Valid synthetic note 🦋");
+    private String frame="", revision="";
+    private boolean lost,offline;
+    private int sent;
+    @Before public void setup(){
+        flow.start();flow.begin();flow.see("Write");
+        store=flow.client.prefs;
+        book=new PauseBook(store);
+        flow.client.backupTransport=body->{
+            Map<String,Object> result=new HashMap<>();
+            if(offline)return LiveClient.failure("offline");
+            if("backupRead".equals(body.get("op"))){
+                result.put("frame",frame);result.put("revision",revision);return Tasks.forResult(result);
+            }
+            assertEquals(revision,body.get("previous"));
+            assertFalse(body.containsKey("key"));
+            assertFalse(body.toString().contains(note.line));
+            revision=(String)body.get("revision");
+            frame=body.containsKey("frame")?(String)body.get("frame"):"";
+            sent++;
+            result.put("revision",revision);
+            if(lost)return LiveClient.failure("reply lost");
+            return Tasks.forResult(result);
+        };
+    }
+    @After public void close(){
+        flow.client.backupTransport=null;
+        book.clear();flow.close();
+    }
+    private String act(String op,String key)throws Exception{
+        ArrayBlockingQueue<String> result=new ArrayBlockingQueue<>(1);
+        flow.screen.onActivity(a->flow.client.writingBackup.run(op,key,result::add));
+        String status=result.poll(12,TimeUnit.SECONDS);
+        assertNotNull(status);
+        return status;
+    }
+    @Test public void migrateEncryptedOnlyAndAllowLocalRecoveryWithoutUpload()throws Exception{
+        store.edit().putString(note.key(),note.encode()).commit();
+        book.migrate();
+        assertFalse(store.getAll().toString().contains(note.line));
+        assertEquals(note.line,book.items().get(0).line);
+        long now=System.currentTimeMillis();
+        assertTrue(book.release(note,note.line,now));
+        assertTrue(book.items().get(0).line.isEmpty());
+        assertFalse(store.getAll().toString().contains(note.line));
+        String key=ReleasedWriting.clean(flow.app,store).get(0);
+        assertTrue(ReleasedWriting.available(key,now+86399999L));
+        assertFalse(ReleasedWriting.available(key,now-1));
+        assertTrue(book.restoreReleased(key,now+500));
+        assertEquals(note.line,book.items().get(0).line);
+        assertFalse(store.contains(key));
+        assertTrue(book.release(note,note.line,now));
+        key=ReleasedWriting.clean(flow.app,store).get(0);
+        assertFalse(book.restoreReleased(key,now+86400000L));
+        assertFalse(store.contains(key));
+        assertTrue(book.items().get(0).line.isEmpty());
+        assertEquals(0,sent);
+    }
+    @Test public void onlyCorrectKeyAccountAndRevisionCanRestoreAfterRotation()throws Exception{
+        String key=WritingKeys.newRecoveryKey(),second=WritingKeys.newRecoveryKey();
+        assertTrue(book.storeWriting(note));
+        assertFalse(WritingBackup.enabled(store));
+        assertTrue(act("create",key).startsWith("Encrypted"));
+        String original=frame;
+        assertFalse(store.getAll().toString().contains(key));
+        assertTrue(act("rotate",second).startsWith("Encrypted"));
+        assertNotEquals(original,frame);
+        for(String wrong:new String[]{"wrong/"+revision,flow.client.uid()+"/wrong"}){
+            try{WritingKeys.open(WritingKeys.recovery(second),"statify.backup.1/"+wrong,frame);fail();}
+            catch(java.security.GeneralSecurityException expected){ /* authenticated */ }
+        }
+        book.clear();
+        assertTrue(act("restore",key).contains("unlock"));
+        assertTrue(book.items().isEmpty());
+        assertTrue(act("restore",second).startsWith("Restored"));
+        assertEquals(note.line,book.items().get(0).line);
+        assertTrue(act("delete","").contains("deleted"));
+        assertEquals("",frame);assertFalse(WritingBackup.enabled(store));
+        assertEquals(note.line,book.items().get(0).line);
+    }
+    @Test public void droppedReplyAndOfflineReleaseCannotReplayOldWords()throws Exception{
+        String code=WritingKeys.newRecoveryKey();
+        lost=true;
+        assertTrue(act("create",code).contains("pending"));
+        lost=false;
+        assertTrue(act("sync","").startsWith("Encrypted"));
+        assertEquals(1,sent);
+        offline=true;
+        assertTrue(book.storeWriting(note));
+        assertTrue(act("sync","").contains("pending"));
+        assertTrue(book.release(note,note.line,System.currentTimeMillis()));
+        offline=false;
+        assertTrue(act("restore",code).contains("pending"));
+        assertTrue(act("sync","").startsWith("Encrypted"));
+        String decoded=WritingKeys.open(WritingKeys.recovery(code),WritingBackup.aad(flow.client.uid(),revision),frame);
+        assertTrue(WritingBackup.unpack(decoded).isEmpty());
+        assertEquals(2,sent);
+        assertFalse(flow.client.writingBackup.pending());
+    }
+    @Test public void settingsIsSecureAndRecoveryCannotOverwriteNewerWriting(){
+        long now=System.currentTimeMillis();
+        assertTrue(book.release(note,note.line,now));
+        assertTrue(book.storeWriting(note.write("Newer")));
+        flow.tap("Settings");flow.tap(WritingBackup.PAGE);
+        flow.see("Encrypted backup off");flow.see("Delete now");
+        flow.screen.onActivity(a->assertTrue((a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0));
+        flow.tap("Restore to Saved");
+        assertEquals("Newer",book.items().get(0).line);
+        assertEquals(1,ReleasedWriting.clean(flow.app,store).size());
+        flow.tap("Back");
+        flow.screen.onActivity(a->assertEquals(0,a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE));
+    }
+}

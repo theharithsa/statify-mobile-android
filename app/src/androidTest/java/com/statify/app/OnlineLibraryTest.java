@@ -14,6 +14,8 @@ import java.time.ZonedDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -307,5 +309,39 @@ public final class OnlineLibraryTest {
             assertEquals(BuildConfig.VERSION_NAME, client.report.get("appVersion"));
         }
         assertFalse(client.prefs.contains("usage.jan-2027"));
+    }
+
+    @Test public void approvedFirestoreCopySurvivesRestartAndInvalidResponsesButNotSafetyHolds() {
+        OnlineLibrary.restore(app);
+        String title="A thought can visit tonight without moving in.";
+        String words="A test paragraph.\n\nWhat do you notice?";
+        String source="https://www.gutenberg.org/ebooks/123";
+        String original=Reflection.find(app,title)[1];
+        Map<String,Object> row=new HashMap<>(),publicCopy=new HashMap<>(),review=new HashMap<>();
+        row.put("thought",title);row.put("reflection",words);row.put("sourceUrl",source);row.put("reviewed",true);
+        review.put("editor","PASS");review.put("independent","PASS");
+        publicCopy.put("status","published");publicCopy.put("reviews",review);
+        publicCopy.put("version",1);publicCopy.put("libraryVersion",1);
+        publicCopy.put("removed",Collections.emptyList());
+        publicCopy.put("reflections",Collections.singletonMap(ID,row));
+        publicCopy.put("contentDigest","27e9355f746fae68f53c7100f0bcd9e8579f72cdd825a79de056f2485f110869");
+        publicCopy.put("tag","c3a6ceb7433824a377c15b2d440b7633f4ba783e35aca786bad31e0290f8a80a");
+        OnlineLibrary.acceptCheck(app,Collections.emptySet(),publicCopy);
+        assertEquals(original,Reflection.find(app,title)[1]);
+        assertTrue(OnlineLibrary.apply(app));
+        assertArrayEquals(new String[]{ID,words,source},Reflection.find(app,title));
+        OnlineLibrary.resetForTest();
+        OnlineLibrary.restore(app);
+        assertArrayEquals(new String[]{ID,words,source},Reflection.find(app,title));
+        row.put("reflection","Unexpected content.\n\nIs this new?");
+        OnlineLibrary.acceptCheck(app,Collections.singleton("reflection:"+ID),publicCopy);
+        assertTrue(OnlineLibrary.apply(app));
+        assertNull(Reflection.find(app,title));
+        OnlineLibrary.acceptCheck(app,Collections.emptySet(),null);
+        assertTrue(OnlineLibrary.apply(app));
+        assertArrayEquals(new String[]{ID,words,source},Reflection.find(app,title));
+        OnlineLibrary.acceptCheck(app,Collections.singleton("thought:"+ID),null);
+        assertTrue(OnlineLibrary.apply(app));
+        assertNull(Reflection.find(app,title));
     }
 }

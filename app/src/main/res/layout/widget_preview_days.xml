@@ -1,21 +1,8 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root" style="@style/WidgetCard"
-    android:paddingVertical="12dp" android:orientation="vertical"
-    android:contentDescription="@string/widget_open_days">
-    <ImageView
-        android:id="@+id/widget_icon"
-        android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:layout_marginBottom="4dp"
-        android:importantForAccessibility="no" android:contentDescription="@null"
-        android:src="@drawable/widget_butterfly" />
-    <TextView android:id="@+id/widget_days_count" style="@style/WidgetLettering"
-        android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:visibility="gone"
-        android:letterSpacing="-0.05" android:maxLines="1"
-        android:autoSizeMinTextSize="18sp" android:autoSizeMaxTextSize="54sp" />
-    <TextView android:id="@+id/widget_days_label" style="@style/WidgetLettering"
-        android:layout_width="match_parent" android:layout_height="22dp"
-        android:text="@string/widget_open_days" android:fontFamily="@font/body"
-        android:textColor="@color/widget_accent"
-        android:autoSizeMaxTextSize="16sp" android:maxLines="1" />
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_underlay" android:orientation="vertical">
+    <ImageView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:src="@drawable/statify_wings" android:contentDescription="@null" android:scaleType="centerCrop"/>
+    <TextView style="@style/WidgetSample" android:layout_height="0dp" android:layout_weight="1"
+        android:background="@null" android:textColor="#FDFAF4" android:text="@string/widget_preview_days" />
 </LinearLayout>

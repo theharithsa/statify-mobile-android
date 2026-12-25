@@ -4,6 +4,7 @@
  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
  <application android:name=".StatifyApp" android:icon="@mipmap/launcher" android:allowBackup="false" android:fullBackupContent="false"
     android:dataExtractionRules="@xml/account_data_rules" android:label="Statify" android:theme="@style/Statify">
+  <receiver android:name=".ReleasedWriting" android:exported="false" />
   <!-- Initialize Firebase only during authentication or for an existing account. -->
   <provider android:name="com.google.firebase.provider.FirebaseInitProvider"
      android:authorities="${applicationId}.firebaseinitprovider" tools:node="remove"/>
@@ -41,11 +42,11 @@
    </intent-filter>
    <meta-data android:name="android.appwidget.provider" android:resource="@xml/pin_write"/>
   </receiver>
-  <receiver android:name=".StatifyWidgets$Good" android:label="@string/pin_good" android:exported="false">
+  <receiver android:name=".StatifyWidgets$Good" android:label="@string/pin_all" android:exported="false">
    <intent-filter>
     <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
    </intent-filter>
-   <meta-data android:name="android.appwidget.provider" android:resource="@xml/pin_good"/>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/pin_all"/>
   </receiver>
   <activity android:name=".MainActivity" android:exported="true">
    <intent-filter>
@@ -53,6 +54,9 @@
     <category android:name="android.intent.category.LAUNCHER"/>
    </intent-filter>
   </activity>
+  <!-- Only our immutable PendingIntents may address this alias. Keep the launcher public. -->
+  <activity-alias android:name="${applicationId}.WidgetTap" android:exported="false"
+      android:targetActivity=".MainActivity"/>
   <activity android:name=".ThoughtShare" android:exported="false"/>
   <provider android:name=".ThoughtShare$Images" android:authorities="${applicationId}.thoughts"
      android:exported="false" android:grantUriPermissions="true">
