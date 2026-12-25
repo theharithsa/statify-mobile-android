@@ -48,7 +48,7 @@ final class HomeEdition {
         View glow=new View(a) {
             final Paint light=new Paint();
             @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
-                light.setShader(new RadialGradient(w/2f,a.dp(170),a.dp(320),colors,
+                light.setShader(new RadialGradient(w/2f,a.dp(182),a.dp(320),colors,
                         new float[]{0,.58f,1}, Shader.TileMode.CLAMP));
             }
             @Override protected void onDraw(Canvas c){c.drawPaint(light);}
@@ -67,7 +67,8 @@ final class HomeEdition {
         if(first)androidx.core.view.OneShotPreDrawListener.add(orbit,()->{
             if(a.todayArt==orbit && day.equals(a.live.drawVisit))a.live.drawVisit=null;
         });
-        LinearLayout visit=a.row(4);
+        LinearLayout visit=a.row(0);
+        visit.setPadding(a.dp(26),0,a.dp(26),0);
         View line=new View(a);line.setBackground(a.capsule(gold,0));
         visit.addView(line,a.dp(18),a.dp(3));
         TextView count=a.type("  "+days+(days==1?" day here.":" days here."),14,a.INK,true);
@@ -79,7 +80,11 @@ final class HomeEdition {
             goldLine.setPadding(a.dp(24),a.dp(3),a.dp(24),0);
             a.body.addView(goldLine,-1,-2);
         }else a.flex(visit,goldLine);
-        TextView quote=a.label(thought,thought.codePointCount(0,thought.length())>92?28:33,a.INK,15);
+        int width=a.getResources().getConfiguration().screenWidthDp;
+        int size=thought.codePointCount(0,thought.length())>92?28:Math.min(36,Math.max(33,Math.round(33*width/392f)));
+        TextView quote=a.label(thought,size,a.INK,18);
+        quote.setPadding(a.dp(26),a.dp(18),a.dp(26),a.dp(5));
+        quote.setLetterSpacing(-.04f);
         quote.setMinHeight(a.dp(48));
         ViewCompat.setAccessibilityHeading(quote,true);
         if(android.os.Build.VERSION.SDK_INT>=29)quote.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
@@ -88,6 +93,7 @@ final class HomeEdition {
         if(reflection!=null&&!reflection[0].equals(id))reflection=null;
         a.bindReflection(quote,orbit,reflection);
         LinearLayout tools=a.row(0);
+        tools.setPadding(a.dp(26),0,a.dp(26),0);
         LinearLayout hint=new LinearLayout(a);
         hint.setGravity(Gravity.CENTER_VERTICAL);
         hint.setMinimumHeight(a.dp(48));
@@ -95,8 +101,8 @@ final class HomeEdition {
         TextView open=a.type(label,16,accent,true);
         hint.addView(open,-2,-2);
         View dash=new View(a);dash.setBackground(a.capsule(accent,0));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(a.dp(25),a.dp(2));
-        lp.leftMargin=a.dp(10);hint.addView(dash,lp);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(a.dp(30),a.dp(2));
+        lp.leftMargin=a.dp(12);hint.addView(dash,lp);
         a.click(hint,quote::performClick);
         a.flex(tools,hint);
         if(a.motion()){
@@ -150,7 +156,7 @@ final class HomeEdition {
         side.setMinimumHeight(a.dp(48));
         side.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);
         side.setPadding(a.dp(7),0,a.dp(7),a.dp(5));
-        side.addView(new WisdomArt(a,art,true),a.dp(90),a.dp(74));
+        side.addView(new WisdomArt(a,art,true),a.dp(94),a.dp(74));
         TextView heading=a.type(title,17,a.INK,true);
         heading.setGravity(Gravity.CENTER_HORIZONTAL);
         heading.setPadding(0,a.dp(6),0,a.dp(3));side.addView(heading,-1,-2);

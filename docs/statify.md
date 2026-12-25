@@ -1,5 +1,13 @@
 # Statify experience and implementation plan
 
+## Saved and the butterfly · build 16
+
+[Issue #48](https://github.com/theharithsa/statify-mobile-android/issues/48) carries the butterfly from the home reference into the logo and adaptive launcher icon. Morning and evening keep the same proportions and centred actions. The thought and its hint both open the full reading page. Keep Share visible for eligible thoughts. Each half below the horizon is tappable, including the space around its illustration. With no reading, centre Write across the full row.
+
+[Profile → Saved](live-android.md#find-a-saved-reading) combines Timeline and Calendar with four filters. **Thoughts** includes kept writing and bookmarks by edition date. **Good things** and **Wisdom** use the city date at save time. **All** combines those records. In both views, **Earlier saves** keeps undated stories reachable without assigning them a publication date or a guessed date.
+
+Keep bookmarks for daily readings local to the signed-in reader. Resolve each saved wisdom ID against the current library before display. A correction replaces the wording and a hold hides the reading. Never use a save to infer a tradition or change the evening rotation. See the [upgrade plan](release-plan.md#build-16-rollout).
+
 ## Thought pages · build 15
 
 [Issue #46](https://github.com/theharithsa/statify-mobile-android/issues/46) keeps the home layout and gives [both kinds of thought](live-android.md#open-and-share-a-thought) a full page. Today shows **Stay with this thought** only when the current ID and words match an available reviewed reflection and the edition allows it. Otherwise, **Open thought** leads to the line alone. Withdrawing the reflection keeps its thought readable. Withdrawing the thought hides both.
@@ -34,11 +42,11 @@ The city provides a clock. The [category choices](live-android.md#read-an-editio
 
 ## One good thing
 
-A closed card sits below the thought. The selected city sets the clock. From 6 am it opens a short good story. From 6 pm until 6 am it opens the evening passage. Both are optional. **Settings → Daily card** hides both and stops downloads. **Let it go** hides the card through the rest of that visit. A missing or sensitive item leaves no placeholder. Reminders contain neither card.
+A closed card sits below the thought. The selected city sets the clock. From 6 am it opens a short good story. From 6 pm until 6 am it opens the evening passage. Both are optional. **Settings → Daily card** hides both and stops the separate morning download. The shared library can still update. **Let it go** hides the card through the rest of that visit. A missing or sensitive item leaves no placeholder. Reminders contain neither card.
 
-Tap **One good thing today** to read more. Saved stories are available under **Profile → Saved thoughts → Good things** on this phone. The share image names the original source and credits the AI summary. Use the bookmark again to remove it. Signing out or deleting device saves also clears bookmarks.
+Open **One good thing** for the morning story. The share image names the source and credits the AI summary. Open **One wise line** for the passage, named edition, translator and explanation. The source link leads to the original.
 
-Tap **Open one line of wisdom** to see the drawing, original text, edition and an explanation. The translator link opens the source. Back returns to the closed card. Report a mistake identifies the passage or story before opening an email draft. You decide what to send.
+In build 16, either reading can be saved and reopened from **Profile → Saved**. Earlier builds list saved stories under **Profile → Saved thoughts → Good things**. To flag a mistake, select a reason in the [in-app reporting flow](live-android.md#online-readings-and-reports).
 
 ## Android 0.2 design review archive
 

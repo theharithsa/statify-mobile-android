@@ -20,6 +20,7 @@ public class ReaderWindowTest {
         client=(OfflineClient)LiveClient.get(ApplicationProvider.getApplicationContext());
         client.pending=null;client.pendingPresence=null;client.editionRequests=0;
         client.failEdition=client.sensitive=client.empty=client.full=false;
+        client.companion=false;client.fixtureDate=null;
         client.prefs.edit().clear().commit();
         SharedPreferences.Editor e=client.prefs.edit().putString("uid","qa-compact-fixture")
             .putBoolean("sync",true).putStringSet("categories",Collections.singleton("business"));

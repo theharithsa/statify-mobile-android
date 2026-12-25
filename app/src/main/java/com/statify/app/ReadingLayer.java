@@ -10,6 +10,7 @@ import android.widget.*;
 import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 
 /** A single reversible timeline. The existing thought and orbit travel intact. */
 final class ReadingLayer {
@@ -19,6 +20,7 @@ final class ReadingLayer {
     final LinearLayout page;
     final ScrollView scroll;
     final Glyph close;
+    private final String reader;
     private final ArrayList<Runnable> hidden=new ArrayList<>();
     private final ArrayList<View> appearing=new ArrayList<>();
     private ValueAnimator clock;
@@ -38,6 +40,7 @@ final class ReadingLayer {
     ReadingLayer(MainActivity host,View anchor,String name) {
         this.host=host;
         this.anchor=anchor;
+        reader=host.live.client.uid();
         panel=new FrameLayout(host);
         panel.setBackgroundColor(host.PAPER);
         panel.setClickable(true);
@@ -131,7 +134,43 @@ final class ReadingLayer {
         };
     }
 
-    // Keep the actions in reach, independently of the scroll position or paragraph animation.
+    private PauseBook.Item savedThought;
+
+    // Saved can contain local or old editions without sensitivity metadata.
+    // Only an exact, unexpired edition can authorise sharing or additional reading.
+    private boolean publicEdition(PauseBook.Item item,String title){
+        int slot=Integer.parseInt(item.edition.substring(11));
+        long window=EditionBook.window(java.time.LocalDate.parse(item.edition.substring(0,10)),slot);
+        EditionThought cached=EditionThought.cached(host.prefs,window);
+        return cached!=null&&!cached.sensitive&&cached.thoughtId.equals(item.thoughtId)
+                &&cached.thought.equals(title)&&available("thought",item.thoughtId);
+    }
+
+    void savedThought(PauseBook.Item item,String title){
+        savedThought=item;
+        int slot=Integer.parseInt(item.edition.substring(11));
+        String[] extra=publicEdition(item,title)?Reflection.find(host,title):null;
+        if(extra!=null&&!extra[0].equals(item.thoughtId))extra=null;
+        thought(null,anchor,title,slot,extra,()->{
+            if(host.live.client.active()&&reader.equals(host.live.client.uid()))host.startWriting(savedThought);
+        });
+    }
+
+    void savedActions(LinearLayout actions,PauseBook.Item item){
+        savedThought=item;
+        String id=item.publicId(host),title=item.title(host);
+        host.flex(actions,new View(host));
+        if(title==null)return;
+        host.saveControl(actions,item);
+        if(publicEdition(item,title))host.icon(actions,"Share thought",Glyph.SHARE,()->{
+            if(publicEdition(item,title))ThoughtShare.open(host,title,Integer.parseInt(item.edition.substring(11)),host.dark);
+        });
+        if(!id.isEmpty())host.icon(actions,"Report this thought",Glyph.FLAG,()->{
+            if(available("thought",id))host.reportReading("thought",id,title);
+        });
+    }
+
+    // Keep actions in reach independently of the scroll position.
     private LinearLayout thoughtFooter(Runnable write){
         LinearLayout footer=host.column();
         footer.setBackgroundColor(host.PAPER);
@@ -142,7 +181,8 @@ final class ReadingLayer {
         LinearLayout actions=new LinearLayout(host);
         actions.setGravity(Gravity.CENTER_VERTICAL);
         actions.setPadding(host.dp(16),host.dp(4),host.dp(16),0);
-        host.reflectionActions(actions);
+        if(savedThought==null)host.reflectionActions(actions);
+        else savedActions(actions,savedThought);
         for(int i=0;i<actions.getChildCount();i++){
             View control=actions.getChildAt(i);
             if(control.isClickable())buttonRole(control);
@@ -166,31 +206,37 @@ final class ReadingLayer {
 
     // An unpaired thought can still be read, saved and written about. No second text is inferred.
     void thought(Orbit source,TextView line,Runnable write){
+        thought(source,line,line.getText().toString(),Math.floorMod(host.shownWindow,4),null,write);
+    }
+
+    private void thought(Orbit source,View line,String text,int slot,String[] reflection,Runnable write){
         int[] at=origin(line);
         float originY=at[1]+line.getHeight()/2f;
         closeMs=CLOSE_MS;
         scroll.setFillViewport(true);
         page.setGravity(Gravity.CENTER_VERTICAL);
         page.setPadding(0,host.dp(56),0,host.dp(24));
-        Orbit art=new Orbit(host,Math.floorMod(host.shownWindow,4),host.INK);
+        Orbit art=new Orbit(host,slot,host.INK);
         art.setFrozen(!host.motion());
         art.useButterfly(host.dark,Visits.count(host.prefs),false);
         int height=Math.max(host.dp(96),Math.min(host.dp(215),host.content.getHeight()/4));
         page.addView(art,-1,height);
-        String period=Math.floorMod(host.shownWindow,4)==3?"Evening thought":"Morning thought";
+        String period=slot==3?"Evening thought":"Morning thought";
         TextView label=host.type(period,15,accent(),true);
         label.setPadding(host.dp(24),host.dp(20),host.dp(24),0);
         page.addView(label,-1,-2);
-        String text=line.getText().toString();
         TextView quote=host.type(text,text.length()>92?32:38,host.INK,true);
         quote.setPadding(host.dp(24),host.dp(10),host.dp(24),host.dp(24));
         if(android.os.Build.VERSION.SDK_INT>=29)
             quote.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
         ViewCompat.setAccessibilityHeading(quote,true);
         page.addView(quote,-1,-2);
+        if(reflection!=null)reflectionText(reflection,text);
         LinearLayout footer=thoughtFooter(write);
-        source.setFrozen(true);
-        restore=()->source.setFrozen(!host.motion());
+        if(source!=null){
+            source.setFrozen(true);
+            restore=()->source.setFrozen(!host.motion());
+        }
         start(OPEN_MS,ms->{
             float p=flight(ms,OPEN_MS);
             panel.setPivotY(originY);
@@ -201,8 +247,18 @@ final class ReadingLayer {
             quote.setTranslationY((originY-top)*(1-p));
             quote.setPivotX(host.dp(24));quote.setScaleX(.88f+.12f*p);quote.setScaleY(.88f+.12f*p);
             art.setAlpha(p);label.setAlpha(p);close.setAlpha(p);
+            for(View paragraph:appearing)paragraph.setAlpha(p);
             footer.setAlpha(flight(ms,540));
         });
+    }
+
+    private void reflectionText(String[] entry,CharSequence title){
+        String[] paragraphs=entry[1].split("\n\n");
+        for(int i=0;i<paragraphs.length;i++){
+            boolean ask=i==paragraphs.length-1;
+            paragraph(paragraphs[i],ask?21:18,ask?(host.dark?0xffefc683:0xff765018):host.INK,ask);
+        }
+        credit("reflection",entry[0],"Reflection · "+entry[0]+" · "+title);
     }
 
     void reflect(Orbit art,String[] entry,Runnable write) {
@@ -227,12 +283,7 @@ final class ReadingLayer {
         light.setGradientRadius(host.dp(225));glow.setBackground(light);
         panel.addView(glow,0,new FrameLayout.LayoutParams(-1,host.dp(450)));
         page.setPadding(0,target+space+host.dp(8),0,host.dp(36));
-        String[] paragraphs=entry[1].split("\n\n");
-        for(int i=0;i<paragraphs.length;i++){
-            boolean ask=i==paragraphs.length-1;
-            paragraph(paragraphs[i],ask?21:18,ask?(host.dark?0xffefc683:0xff765018):host.INK,ask);
-        }
-        credit("reflection",entry[0],"Reflection · "+entry[0]+" · "+quote.getText());
+        reflectionText(entry,quote.getText());
         LinearLayout footer=thoughtFooter(write);
         float shift=target-y;
         scroll.setOnScrollChangeListener((v,x,sy,oldX,oldY)->{
@@ -257,9 +308,9 @@ final class ReadingLayer {
             glow.setAlpha(g);
             quote.setTranslationY(shift*q-scroll.getScrollY());quote.setTranslationX(host.dp(7)*q);
             quote.setScaleX(1-.28f*q);quote.setScaleY(1-.28f*q);
-            art.setTranslationX(0);
+            art.setTranslationX(Math.max(0,Math.min(host.dp(96),panel.getWidth()/2f-host.dp(106)))*b);
             art.setTranslationY((host.dp(31)-oy-art.getHeight()/2f)*b-scroll.getScrollY());
-            art.setScaleX(1-.74f*b);art.setScaleY(1-.74f*b);
+            art.setScaleX(1-.80f*b);art.setScaleY(1-.80f*b);
             close.setAlpha(q);
             footer.setAlpha(flight(ms,650));
             reveal(ms,420);
@@ -279,9 +330,60 @@ final class ReadingLayer {
         return label;
     }
 
-    void story(GoodThing item) {
+    private boolean available(String kind,String id){
+        return !closing&&!disposed&&host.live.client.active()&&reader.equals(host.live.client.uid())
+                &&!OnlineLibrary.hidden(kind,id);
+    }
+
+    /** The in-app bookmark is separate from exporting the public image. */
+    private LinearLayout bookmark(String label,BooleanSupplier available,BooleanSupplier saved,Runnable toggle){
+        LinearLayout actions=new LinearLayout(host);
+        actions.setGravity(Gravity.CENTER);
+        LinearLayout save=new LinearLayout(host);
+        save.setGravity(Gravity.CENTER);
+        save.setMinimumHeight(host.dp(48));
+        save.setPadding(host.dp(9),0,host.dp(9),0);
+        save.setClipToOutline(true);
+        Glyph icon=new Glyph(host,Glyph.SAVE,host.INK,21);
+        save.addView(icon,host.dp(22),host.dp(22));
+        TextView text=host.type("",15,host.INK,true);
+        text.setGravity(Gravity.CENTER);
+        text.setPadding(host.dp(4),0,0,0);
+        // Keep adjacent actions in place when the label changes.
+        text.setMinWidth(host.dp(5)+(int)Math.ceil(text.getPaint().measureText("Saved")));
+        text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        save.addView(text,-2,-2);
+        Runnable update=()->{
+            boolean selected=saved.getAsBoolean();
+            save.setContentDescription((selected?"Remove saved ":"Save ")+label);
+            save.setSelected(selected);
+            save.setBackground(host.capsule(selected?host.dark?0x30ffcf6b:0x20d2930f:0,host.SOFT));
+            text.setText(selected?"Saved":"Save");
+            icon.p.setColor(selected?accent():host.INK);
+            icon.p.setStyle(selected?Paint.Style.FILL_AND_STROKE:Paint.Style.STROKE);
+            icon.invalidate();
+        };
+        update.run();
+        host.click(save,()->{
+            if(!available.getAsBoolean())return;
+            boolean before=saved.getAsBoolean();
+            toggle.run();
+            if(before==saved.getAsBoolean())return;
+            update.run();
+            host.bookmarkChanged();
+            host.toast(before?"Removed from Saved":"Saved on this phone");
+        });
+        actions.addView(save,-2,-2);
+        return actions;
+    }
+
+    void story(GoodThing original) {
+        if(!available("news",original.id)){dispose();return;}
+        GoodThing corrected=DailyCard.library(host).restore("bundled:"+original.id);
+        GoodThing item=corrected==null?original:corrected;
+        BooleanSupplier available=()->available("news",item.id);
         String artKey=WisdomArt.storyKey(item);
-        dailyText("One good thing today",15,accent(),true,6);
+        dailyText(MainActivity.SAVED.equals(host.page)?"One good thing":"One good thing today",15,accent(),true,6);
         ViewCompat.setAccessibilityHeading(dailyText(item.title,27,host.INK,true,6),true);
         dailyText(item.text,17,host.INK,false,15);
         if ("roman".equals(artKey)) {
@@ -291,33 +393,21 @@ final class ReadingLayer {
         dailyText(GoodThing.BYLINE,14,host.MUTED,false,16);
         if ("NASA".equals(item.source))dailyText(GoodThing.DISCLAIMER,13,host.MUTED,false,5);
 
-        LinearLayout actions=new LinearLayout(host);
-        actions.setGravity(Gravity.CENTER);
-        Glyph save=new Glyph(host,Glyph.SAVE,host.INK,24);
-        actions.addView(save,host.dp(48),host.dp(48));
-        Runnable update=()->{
-            boolean saved=host.live.goods.saved(item);
-            save.setContentDescription(saved?"Remove saved good thing":"Save good thing");
-            save.p.setStyle(saved?Paint.Style.FILL_AND_STROKE:Paint.Style.STROKE);
-            save.invalidate();
-        };
-        update.run();
-        host.click(save,()->{
-            if(closing||disposed||!host.live.client.active())return;
-            host.live.goods.toggle(item);
-            update.run();
-            host.toast(host.live.goods.saved(item)?"Saved on this phone":"Removed from good things");
-        });
+        LinearLayout actions=bookmark("good thing",available,()->host.live.goods.saved(item),
+                ()->host.live.goods.toggle(item));
         host.icon(actions,"Share good thing",Glyph.SHARE,()->{
-            if(!closing&&!disposed)ThoughtShare.openGoodThing(host,item,host.dark);
+            if(available.getAsBoolean())ThoughtShare.openGoodThing(host,item,host.dark);
         });
         host.icon(actions,"Report a mistake",Glyph.FLAG,()->{
-            if(!closing&&!disposed)host.reportReading("news",item.id,item.title+" · "+item.source);
+            if(available.getAsBoolean())host.reportReading("news",item.id,item.title+" · "+item.source);
         });
-        daily(artKey,"Read at "+item.source,item.url,actions);
+        daily(artKey,"Read at "+item.source,item.url,actions,available);
     }
 
-    void wisdom(DailyCard.Wisdom book){
+    void wisdom(DailyCard.Wisdom original){
+        DailyCard.Wisdom book=DailyCard.library(host).restoreWisdom(original.id);
+        if(book==null||!available("wisdom",book.id)){dispose();return;}
+        BooleanSupplier available=()->available("wisdom",book.id);
         dailyText(book.origin()+" · "+book.reference,15,accent(),true,6);
         ViewCompat.setAccessibilityHeading(dailyText(book.line,23,host.INK,true,6),true);
         dailyText("Translated by "+book.translator,14,host.MUTED,false,12);
@@ -326,22 +416,21 @@ final class ReadingLayer {
             dailyText(part,17,question?accent():host.INK,question,15);
         }
         dailyText("Explanation written and checked with AI",14,host.MUTED,false,16);
-        LinearLayout actions=new LinearLayout(host);
-        actions.setGravity(Gravity.CENTER);
-        // The existing image editor offers save and share. No tradition or bookmark is stored.
+        LinearLayout actions=bookmark("wisdom",available,()->host.live.goods.saved(book),
+                ()->host.live.goods.toggle(book));
         host.icon(actions,"Save or share wisdom image",Glyph.SHARE,()->{
-            if(!closing&&!disposed)ThoughtShare.open(host,book.line+"\n\n"+book.origin()+" · "+
+            if(available.getAsBoolean())ThoughtShare.open(host,book.line+"\n\n"+book.origin()+" · "+
                     book.reference+"\n"+book.translator,3,host.dark);
         });
         host.icon(actions,"Report a mistake",Glyph.FLAG,()->{
-            if(!closing&&!disposed)host.reportReading("wisdom",book.id,book.name+" · "+book.reference);
+            if(available.getAsBoolean())host.reportReading("wisdom",book.id,book.name+" · "+book.reference);
         });
-        daily(book.art,"See source",book.url,actions);
+        daily(book.art,"See source",book.url,actions,available);
     }
 
     /** Keep the image and controls still on roomy phones. At larger type or short
      * heights the complete page scrolls, with the close button above its viewport. */
-    private void daily(String artKey,String sourceLabel,String url,LinearLayout actions) {
+    private void daily(String artKey,String sourceLabel,String url,LinearLayout actions,BooleanSupplier available) {
         closeMs=CLOSE_MS;
         int[] at=origin(anchor);
         Rect startBounds=new Rect(at[0],at[1],at[0]+anchor.getWidth(),at[1]+anchor.getHeight());
@@ -354,15 +443,17 @@ final class ReadingLayer {
         WisdomArt art=new WisdomArt(host,artKey,false);
         int width=host.content.getWidth(),height=host.content.getHeight();
         int artHeight=Math.min(host.dp(292),Math.max(host.dp(144),Math.round(height*.36f)));
-        int sides=host.dp(22);
+        int unspecified=View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED);
+        actions.measure(unspecified,unspecified);
+        int sides=Math.max(0,Math.min(host.dp(22),(width-actions.getMeasuredWidth())/2));
         TextView source=host.pill(sourceLabel,true,()->{
-            if(!closing&&!disposed)host.openSource(url);
+            if(available.getAsBoolean())host.openSource(url);
         });
         LinearLayout footer=new LinearLayout(host);
         footer.setPadding(sides,host.dp(10),sides,host.dp(18));
         footer.setGravity(Gravity.CENTER);
         int oneLine=(int)Math.ceil(source.getPaint().measureText(sourceLabel))+
-                source.getPaddingLeft()+source.getPaddingRight()+host.dp(10+48*actions.getChildCount());
+                source.getPaddingLeft()+source.getPaddingRight()+host.dp(10)+actions.getMeasuredWidth();
         boolean stacked=oneLine>width-2*sides;
         if(stacked){
             footer.setOrientation(LinearLayout.VERTICAL);
@@ -379,20 +470,24 @@ final class ReadingLayer {
         LinearLayout column=host.column();
         panel.removeView(scroll);
         panel.addView(column,0,new FrameLayout.LayoutParams(-1,-1));
+        footer.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),unspecified);
+        boolean pinFooter=height-footer.getMeasuredHeight()>=host.dp(240);
         boolean compact=stacked||height<host.dp(590)||host.getResources().getConfiguration().fontScale>1.2f;
         if(compact){
             column.setPadding(0,host.dp(56),0,0);
             page.addView(art,0,new LinearLayout.LayoutParams(-1,artHeight));
-            page.addView(footer,-1,-2);
-            column.addView(scroll,-1,-1);
         }else{
             column.setPadding(0,host.dp(44),0,0);
             column.addView(art,-1,artHeight);
+        }
+        if(pinFooter){
             column.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
             column.addView(footer,-1,-2);
+        }else{
+            page.addView(footer,-1,-2);
+            column.addView(scroll,-1,-1);
         }
-        appearing.add(footer);
-        Orbit orbit=host.todayArt;
+        Orbit orbit=MainActivity.HOME.equals(host.page)?host.todayArt:null;
         if(orbit!=null)orbit.setFrozen(true);
         restore=()->{art.rest(false);if(orbit!=null)orbit.setFrozen(!host.motion());};
         panel.setClipToOutline(true);
@@ -409,6 +504,7 @@ final class ReadingLayer {
             panel.setAlpha(closing&&returnFrom>0?
                     Math.min(ease(returnFrom,0,150),ms/returnFrom*CLOSE_MS/300f):ease(ms,0,150));
             close.setAlpha(flight(ms,OPEN_MS));
+            footer.setAlpha(flight(ms,OPEN_MS));
             art.seek((long)ms);
             art.rest(!closing&&ms>=WisdomArt.DURATION_MS);
             reveal(ms,930);
