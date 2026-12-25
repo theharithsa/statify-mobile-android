@@ -1,5 +1,11 @@
 # Foundation checks
 
+## Agree before sign-in and choose analytics separately · review candidate
+
+A local API 37 airplane-mode run passed 12 integrated tests including the seven agreement cases. At 170% text size the first design pushed No below the fold. The revised choice area passed a device check for the visible height of both controls. One initial assertion used the wrong Android height property. The corrected test checks TextView minimum height. All 39 JVM tests, debug builds, release lint and an unsigned minified bundle passed. Lint reports nine warnings. The standalone signed synthetic adapter sent a single day count of 1 after Yes. A scoped receiver query returned that count. A separate loopback test found no requests before choice or on No and no new requests after withdrawal.
+
+A synthetic adapter test cannot establish connected release behaviour. Check signed Play upgrade, real Google sign-in, signed device network traffic and the Play data safety form before release. Keep Firebase Analytics and backend telemetry off. Retain the withdrawal notice. Never add an item, tradition, writing, account identifier, location, support use, Keep or Let it go to usage events.
+
 ## Morning and evening readings · review candidate
 
 Seven focused API 37 tests passed in airplane mode, including three cycles of tradition rotation, all seven mornings, opt-out during download, no-file cases, release suppression, saved stories, source intents and sign-out. An additional on-device walkthrough exercised the native reflection, Back and evening opening. The offline source check matched 11 passages and rejected 64 mutations.

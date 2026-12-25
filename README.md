@@ -45,3 +45,7 @@ PYTHON=python3.12 sh scripts/check.sh
 [Plus Jakarta Sans](app/src/main/assets/OFL-PlusJakartaSans.txt) uses the SIL Open Font License. [App Launchpad](https://github.com/theharithsa/app-launchpad-template/tree/ca35d3a7728cf3b42d1317639dc1c9efc7b8f6d7) · [Setup tracking](https://github.com/theharithsa/statify-mobile-android/issues/2)
 
 Template version: **1.20.0**
+
+### January agreement review
+
+The review build adds [agreement and optional analytics](docs/live-android.md#policy-and-measurement-review). Debug and unconfigured builds keep usage transport disabled. The installed build 11 does not include this update.
