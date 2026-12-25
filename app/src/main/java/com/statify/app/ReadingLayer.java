@@ -18,8 +18,8 @@ final class ReadingLayer {
     final FrameLayout panel;
     final LinearLayout page;
     final ScrollView scroll;
-    final TextView close;
-    private final ArrayList<View> hidden=new ArrayList<>();
+    final Glyph close;
+    private final ArrayList<Runnable> hidden=new ArrayList<>();
     private final ArrayList<View> appearing=new ArrayList<>();
     private ValueAnimator clock;
     private float time,returnFrom;
@@ -48,20 +48,42 @@ final class ReadingLayer {
         page.setPadding(0,host.dp(62),0,host.dp(40));
         scroll.addView(page);
         panel.addView(scroll);
-        close=host.type("×",31,host.INK,false);
-        close.setGravity(Gravity.CENTER);
+        close=new Glyph(host,"M4 4L20 20M4 20L20 4",host.INK,24);
+        close.setBackground(host.capsule(host.PAPER,host.dark?0xff38342d:0xffddd5c5));
+        close.setClipToOutline(true);
+        close.setFocusableInTouchMode(true);
+        buttonRole(close);
         close.setContentDescription("Close "+name.toLowerCase(Locale.ROOT));
         host.click(close,this::close);
+        close.setForeground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x22888888),null,host.capsule(Color.WHITE,0)));
         FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(host.dp(48),host.dp(48),Gravity.TOP|Gravity.END);
-        lp.setMargins(0,host.dp(4),host.dp(12),0);
+        lp.setMargins(0,host.dp(8),host.dp(16),0);
         panel.addView(close,lp);
         for(int i=0;i<host.content.getChildCount();i++){
             View view=host.content.getChildAt(i);
-            if(view.getImportantForAccessibility()==View.IMPORTANT_FOR_ACCESSIBILITY_AUTO){
-                hidden.add(view);
-                view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            }
+            int accessibility=view.getImportantForAccessibility();
+            boolean focusable=view.isFocusable();
+            int focus=view instanceof ViewGroup?((ViewGroup)view).getDescendantFocusability():0;
+            hidden.add(()->{
+                view.setImportantForAccessibility(accessibility);
+                view.setFocusable(focusable);
+                if(view instanceof ViewGroup)((ViewGroup)view).setDescendantFocusability(focus);
+            });
+            view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            view.setFocusable(false);
+            if(view instanceof ViewGroup)((ViewGroup)view).setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         }
+    }
+
+    private void buttonRole(View button){
+        button.setAccessibilityDelegate(new View.AccessibilityDelegate(){
+            @Override public void onInitializeAccessibilityNodeInfo(View view,
+                    android.view.accessibility.AccessibilityNodeInfo info){
+                super.onInitializeAccessibilityNodeInfo(view,info);
+                info.setClassName(Button.class.getName());
+            }
+        });
     }
 
     TextView paragraph(String text,int size,int color,boolean bold){
@@ -72,8 +94,8 @@ final class ReadingLayer {
         appearing.add(label);
         return label;
     }
-    void credit(String kind,String id,String title){
-        paragraph(title.startsWith("Reflection ·")?"Written and checked with AI":"Explanation written and checked with AI",14,host.MUTED,false);
+    private void credit(String kind,String id,String title){
+        paragraph("Written and checked with AI",14,host.MUTED,false);
         TextView report=paragraph("Report a mistake",15,host.INK,true);
         report.setMinHeight(host.dp(48));
         report.setPadding(host.dp(24),0,host.dp(24),0);
@@ -90,15 +112,17 @@ final class ReadingLayer {
 
     // Hold the original layout space, including when the reader scrolled before tapping.
     private Runnable lift(View v,int top){
-        LinearLayout from=(LinearLayout)v.getParent();
+        ViewGroup from=(ViewGroup)v.getParent();
         int index=from.indexOfChild(v);
         ViewGroup.LayoutParams original=v.getLayoutParams();
-        View spacer=new View(host);
-        int w=v.getWidth(),h=v.getHeight();
+        int w=v.getWidth(),h=v.getHeight(),x=origin(v)[0];
+        View spacer=new View(host){
+            @Override protected void onMeasure(int width,int height){setMeasuredDimension(w,h);}
+        };
         from.removeView(v);
-        from.addView(spacer,index,new LinearLayout.LayoutParams(w,h));
+        from.addView(spacer,index,original);
         FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(w,h);
-        lp.topMargin=top;
+        lp.topMargin=top;lp.leftMargin=x;
         panel.addView(v,panel.getChildCount()-1,lp);
         return ()->{
             panel.removeView(v);
@@ -112,7 +136,7 @@ final class ReadingLayer {
         quote.animate().cancel();
         quote.setTranslationY(0);quote.setAlpha(1);
         int y=origin(quote)[1],oy=origin(art)[1];
-        int h=quote.getHeight(),width=quote.getWidth();
+        int h=quote.getHeight();
         Runnable putArt=lift(art,oy),putText=lift(quote,y);
         quote.setPivotX(0);quote.setPivotY(0);
         quote.setOnClickListener(v->close());
@@ -135,6 +159,12 @@ final class ReadingLayer {
             paragraph(paragraphs[i],ask?21:18,ask?(host.dark?0xffefc683:0xff765018):host.INK,ask);
         }
         credit("reflection",entry[0],"Reflection · "+entry[0]+" · "+quote.getText());
+        LinearLayout actions=new LinearLayout(host);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        actions.setPadding(host.dp(16),0,host.dp(16),0);
+        host.reflectionActions(actions);
+        page.addView(actions,-1,-2);
+        appearing.add(actions);
         TextView action=host.pill("Write about it",true,()->{dispose();write.run();});
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
         lp.setMargins(host.dp(24),host.dp(20),host.dp(24),0);
@@ -170,44 +200,149 @@ final class ReadingLayer {
         });
     }
 
+    private static final int OPEN_MS=950, CLOSE_MS=850;
+
+    private int accent(){return host.dark?0xffffcf6b:0xff7c540c;}
+
+    private TextView dailyText(String text,int size,int color,boolean bold,int before) {
+        TextView label=paragraph(text,size,color,bold);
+        label.setPadding(host.dp(26),host.dp(before),host.dp(26),0);
+        label.setLineSpacing(0,size>=25?1.04f:size>=20?1.15f:1.26f);
+        if(size>=20&&android.os.Build.VERSION.SDK_INT>=29)
+            label.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
+        return label;
+    }
+
+    void story(GoodThing item) {
+        String artKey=WisdomArt.storyKey(item);
+        dailyText("One good thing today",15,accent(),true,6);
+        ViewCompat.setAccessibilityHeading(dailyText(item.title,27,host.INK,true,6),true);
+        dailyText(item.text,17,host.INK,false,15);
+        if ("roman".equals(artKey)) {
+            dailyText("There are 300 stars in this drawing. Each one stands for a million.",
+                    17,host.INK,false,15);
+        }
+        dailyText(GoodThing.BYLINE,14,host.MUTED,false,16);
+        if ("NASA".equals(item.source))dailyText(GoodThing.DISCLAIMER,13,host.MUTED,false,5);
+
+        LinearLayout actions=new LinearLayout(host);
+        actions.setGravity(Gravity.CENTER);
+        Glyph save=new Glyph(host,Glyph.SAVE,host.INK,24);
+        actions.addView(save,host.dp(48),host.dp(48));
+        Runnable update=()->{
+            boolean saved=host.live.goods.saved(item);
+            save.setContentDescription(saved?"Remove saved good thing":"Save good thing");
+            save.p.setStyle(saved?Paint.Style.FILL_AND_STROKE:Paint.Style.STROKE);
+            save.invalidate();
+        };
+        update.run();
+        host.click(save,()->{
+            if(closing||disposed||!host.live.client.active())return;
+            host.live.goods.toggle(item);
+            update.run();
+            host.toast(host.live.goods.saved(item)?"Saved on this phone":"Removed from good things");
+        });
+        host.icon(actions,"Share good thing",Glyph.SHARE,()->{
+            if(!closing&&!disposed)ThoughtShare.openGoodThing(host,item,host.dark);
+        });
+        host.icon(actions,"Report a mistake",Glyph.FLAG,()->{
+            if(!closing&&!disposed)host.reportReading("news",item.id,item.title+" · "+item.source);
+        });
+        daily(artKey,"Read at "+item.source,item.url,actions);
+    }
+
     void wisdom(DailyCard.Wisdom book){
-        closeMs=850;
-        Rect startBounds=new Rect();
-        int[] screen=new int[2];
-        host.content.getLocationOnScreen(screen);
-        if(anchor.getGlobalVisibleRect(startBounds))startBounds.offset(-screen[0],-screen[1]);
-        else startBounds.set(0,host.content.getHeight()-1,host.content.getWidth(),host.content.getHeight());
-        panel.setBackgroundColor(host.dark?0xff0b0a08:0xfffffdf9);
-        close.setBackground(host.capsule(host.GRAY,0));
-        WisdomArt art=new WisdomArt(host,book.art,false);
-        page.setPadding(0,host.dp(24),0,host.dp(42));
-        page.addView(art,-1,host.dp(Math.min(258,Math.max(165,host.height()/3))));
-        paragraph(book.origin()+" · "+book.reference,15,host.dark?0xffefc683:0xff765018,true);
-        TextView line=paragraph(book.line,25,host.INK,true);
-        ViewCompat.setAccessibilityHeading(line,true);
-        TextView link=paragraph(book.translator+" ↗",15,host.MUTED,false);
-        link.setMinHeight(host.dp(48));
-        host.click(link,()->host.openSource(book.url));
+        dailyText(book.origin()+" · "+book.reference,15,accent(),true,6);
+        ViewCompat.setAccessibilityHeading(dailyText(book.line,23,host.INK,true,6),true);
+        dailyText("Translated by "+book.translator,14,host.MUTED,false,12);
         for(String part:book.explanation.split("\n\n")){
             boolean question=part.endsWith("?");
-            paragraph(part,17,question?(host.dark?0xffefc683:0xff765018):host.INK,question);
+            dailyText(part,17,question?accent():host.INK,question,15);
         }
-        paragraph("Statify’s reading of this passage.",14,host.MUTED,false);
-        credit("wisdom",book.id,book.name+" · "+book.reference);
-        host.todayArt.setFrozen(true);
-        restore=()->{art.rest(false);host.todayArt.setFrozen(!host.motion());};
+        dailyText("Explanation written and checked with AI",14,host.MUTED,false,16);
+        LinearLayout actions=new LinearLayout(host);
+        actions.setGravity(Gravity.CENTER);
+        // The existing image editor offers save and share. No tradition or bookmark is stored.
+        host.icon(actions,"Save or share wisdom image",Glyph.SHARE,()->{
+            if(!closing&&!disposed)ThoughtShare.open(host,book.line+"\n\n"+book.origin()+" · "+
+                    book.reference+"\n"+book.translator,3,host.dark);
+        });
+        host.icon(actions,"Report a mistake",Glyph.FLAG,()->{
+            if(!closing&&!disposed)host.reportReading("wisdom",book.id,book.name+" · "+book.reference);
+        });
+        daily(book.art,"See source",book.url,actions);
+    }
+
+    /** Keep the image and controls still on roomy phones. At larger type or short
+     * heights the complete page scrolls, with the close button above its viewport. */
+    private void daily(String artKey,String sourceLabel,String url,LinearLayout actions) {
+        closeMs=CLOSE_MS;
+        int[] at=origin(anchor);
+        Rect startBounds=new Rect(at[0],at[1],at[0]+anchor.getWidth(),at[1]+anchor.getHeight());
+        if(!startBounds.intersect(0,0,host.content.getWidth(),host.content.getHeight())){
+            startBounds.set(0,host.content.getHeight()-1,host.content.getWidth(),host.content.getHeight());
+        }
+        int bg=host.dark?0xff070707:0xfffffefb;
+        panel.setBackgroundColor(bg);
+        close.setBackground(host.capsule(bg,host.dark?0xff38342d:0xffddd5c5));
+        WisdomArt art=new WisdomArt(host,artKey,false);
+        int width=host.content.getWidth(),height=host.content.getHeight();
+        int artHeight=Math.min(host.dp(292),Math.max(host.dp(144),Math.round(height*.36f)));
+        int sides=host.dp(22);
+        TextView source=host.pill(sourceLabel,true,()->{
+            if(!closing&&!disposed)host.openSource(url);
+        });
+        LinearLayout footer=new LinearLayout(host);
+        footer.setPadding(sides,host.dp(10),sides,host.dp(18));
+        footer.setGravity(Gravity.CENTER);
+        int oneLine=(int)Math.ceil(source.getPaint().measureText(sourceLabel))+
+                source.getPaddingLeft()+source.getPaddingRight()+host.dp(10+48*actions.getChildCount());
+        boolean stacked=oneLine>width-2*sides;
+        if(stacked){
+            footer.setOrientation(LinearLayout.VERTICAL);
+            footer.addView(source,-1,-2);
+            actions.setPadding(0,host.dp(6),0,0);
+        }else{
+            host.flex(footer,source);
+            actions.setPadding(host.dp(10),0,0,0);
+        }
+        buttonRole(source);
+        for(int i=0;i<actions.getChildCount();i++)buttonRole(actions.getChildAt(i));
+        footer.addView(actions,-2,-2);
+        page.setPadding(0,0,0,host.dp(20));
+        LinearLayout column=host.column();
+        panel.removeView(scroll);
+        panel.addView(column,0,new FrameLayout.LayoutParams(-1,-1));
+        boolean compact=stacked||height<host.dp(590)||host.getResources().getConfiguration().fontScale>1.2f;
+        if(compact){
+            column.setPadding(0,host.dp(56),0,0);
+            page.addView(art,0,new LinearLayout.LayoutParams(-1,artHeight));
+            page.addView(footer,-1,-2);
+            column.addView(scroll,-1,-1);
+        }else{
+            column.setPadding(0,host.dp(44),0,0);
+            column.addView(art,-1,artHeight);
+            column.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+            column.addView(footer,-1,-2);
+        }
+        appearing.add(footer);
+        Orbit orbit=host.todayArt;
+        if(orbit!=null)orbit.setFrozen(true);
+        restore=()->{art.rest(false);if(orbit!=null)orbit.setFrozen(!host.motion());};
         panel.setClipToOutline(true);
         panel.setOutlineProvider(new ViewOutlineProvider(){
             @Override public void getOutline(View v, Outline out){
-                float left=1-flight(time,950);
+                float left=1-flight(time,OPEN_MS);
                 out.setRoundRect(Math.round(startBounds.left*left),Math.round(startBounds.top*left),
                     Math.round(v.getWidth()+(startBounds.right-v.getWidth())*left),
-                    Math.round(v.getHeight()+(startBounds.bottom-v.getHeight())*left),host.dp(28)*left);
+                    Math.round(v.getHeight()+(startBounds.bottom-v.getHeight())*left),host.dp(24)*left);
             }
         });
         start(Math.max(WisdomArt.DURATION_MS,930+170*(appearing.size()-1)+1100),ms->{
             panel.invalidateOutline();
-            close.setAlpha(flight(ms,950));
+            panel.setAlpha(closing&&returnFrom>0?
+                    Math.min(ease(returnFrom,0,150),ms/returnFrom*CLOSE_MS/300f):ease(ms,0,150));
+            close.setAlpha(flight(ms,OPEN_MS));
             art.seek((long)ms);
             art.rest(!closing&&ms>=WisdomArt.DURATION_MS);
             reveal(ms,930);
@@ -266,8 +401,9 @@ final class ReadingLayer {
         if(clock!=null)clock.cancel();
         restore.run();
         host.content.removeView(panel);
-        for(View view:hidden)view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        for(Runnable undo:hidden)undo.run();
         host.reading=null;
+        if(closing)host.readingClosed();
         anchor.requestFocus();
         anchor.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
     }

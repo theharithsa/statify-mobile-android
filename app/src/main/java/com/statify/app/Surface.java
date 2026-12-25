@@ -83,10 +83,8 @@ abstract class Surface extends androidx.activity.ComponentActivity {
         View heading;
         TextView text;
         if(brand){
-            LinearLayout logo=new LinearLayout(this);
-            logo.setGravity(Gravity.CENTER_VERTICAL);
-            text=mark(logo,31);
-            heading=logo;
+            text=type("Statify",19,INK,true);
+            heading=text;
         }else{
             icon(controls,"Back",Glyph.BACK,back);
             text=type(title,21,INK,true);
@@ -95,7 +93,7 @@ abstract class Surface extends androidx.activity.ComponentActivity {
         text.setMaxLines(1);
         text.setEllipsize(TextUtils.TruncateAt.END);
         text.setGravity(Gravity.CENTER_VERTICAL);
-        text.setAutoSizeTextTypeUniformWithConfiguration(14,brand?27:21,1,TypedValue.COMPLEX_UNIT_SP);
+        text.setAutoSizeTextTypeUniformWithConfiguration(14,brand?19:21,1,TypedValue.COMPLEX_UNIT_SP);
         controls.addView(heading,new LinearLayout.LayoutParams(0,-1,1));
         navigation=new PinnedNavigation(this,controls,heading,brand);
         return controls;

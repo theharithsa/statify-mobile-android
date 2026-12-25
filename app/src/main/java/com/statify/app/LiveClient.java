@@ -285,7 +285,8 @@ class LiveClient {
     }
 
     Task<Map<String,Object>> pausePresence(boolean join, long window) {
-        // A tap is a single immediate request. Never queue it behind a slow edition fetch,
+        if (!Agreement.current(prefs)) return failure("Shared count unavailable.");
+        // Never queue a request behind a slow edition fetch,
         // persist it with history or replay it on reconnect.
         City city = City.restore(prefs);
         if (!active() || city == null || EditionThought.now(java.time.ZoneId.of(city.zone)) != window)

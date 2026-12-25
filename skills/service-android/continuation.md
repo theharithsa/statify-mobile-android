@@ -1,3 +1,9 @@
+# Android 0.7.0 · build 14 · 25 December 2026
+
+[Issue #44](https://github.com/theharithsa/statify-mobile-android/issues/44) follows build 13. Verify the [candidate](../../docs/release-plan.md#build-14-rollout) against [library 3](https://github.com/theharithsa/statify/releases/tag/v0.6.4), agreement 3, the live policy and the Play declaration. The backend contract still accepts the same signed-in join. The Android trigger moved to opening an edition. Do not treat the shared number as live viewers.
+
+Record each store state and device check separately. Keep screen recording out. A future implementation needs its own choice and a physical phone exclusion test for all five private surfaces and their transitions.
+
 # Android 0.6.1 · build 13 · 25 December 2026
 
 [Issue #42](https://github.com/theharithsa/statify-mobile-android/issues/42) continues the [build 12 reader](https://github.com/theharithsa/statify-mobile-android/pull/41). The [rollout record](../../docs/release-plan.md#build-13-rollout) separates local checks, service verification, signed upgrades and each Play track. Append the verified candidate identity and live outcomes to the issue when available. This note records scope only.

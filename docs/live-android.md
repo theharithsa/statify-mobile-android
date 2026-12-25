@@ -1,5 +1,13 @@
 # Statify on Android
 
+## Android 0.7.0 · build 14
+
+[Follow testing availability](https://github.com/theharithsa/statify-mobile-android/issues/44). The [version 3 policy](https://statify.today/docs/privacy.html) explains the [shared edition total](#shared-edition-total). Existing readers see the revised notice before returning. They can decline, go back, sign out or request deletion. The analytics choice remains separate.
+
+Your butterfly uses Profile’s on-device count. Each visit date starts at 6 am in the selected city. The sun or moon moves along one horizon until the next edition. Open the morning story or evening line to read and use its source, save, share or report controls. **Stay with this thought** appears for a reviewed longer reading. Thought actions also live in Profile, including when there is no longer reading.
+
+The package contains [library 3](https://github.com/theharithsa/statify/releases/tag/v0.6.4). A copy older than the package cannot replace the 59 reviewed reflections. Temporary holds survive the upgrade.
+
 ## Android 0.6.1 · build 13
 
 [Issue #42](https://github.com/theharithsa/statify-mobile-android/issues/42) tracks this candidate. Follow the [rollout plan](release-plan.md#build-13-rollout) and verify each track separately. Keep the app installed to preserve device writing. Check the [policy](https://statify.today/docs/privacy.html) before a signed upgrade. The previous reader was [build 12](https://github.com/theharithsa/statify-mobile-android/issues/40).
@@ -86,7 +94,7 @@ Statify gives you a moment to pause at 6 am and 6 pm in the city you choose. Pic
 
 Choose **Keep it** to save your words on this phone. Choose **Let it go** to release them without saving them. Your writing stays out of cloud history, even when you turn history on.
 
-Tap **I’m here** to join others in this edition. When at least three people have joined, you can see how many paused. You can also use **Talk to someone** to find support whenever you want.
+In build 14, opening online after agreement counts your signed-in account once each morning or evening. A shared total appears from three accounts. **Talk to someone** stays available.
 
 **Release checks**
 
@@ -150,9 +158,9 @@ Use the pinned **Talk to someone** link from Today, private writing or Profile. 
 
 [Find A Helpline](https://findahelpline.com/) opens a country directory in your browser. The directory requires internet access. The link carries no personal information. Neither choice depends on what you write.
 
-### I’m here
+### Shared edition total
 
-Opening Today can read the count. Only tapping **I’m here** joins the count. This is independent of cloud history. An aggregate stores a number without names, plus an expiry. The service uses a separate account marker to prevent duplicate joins for the same edition. Both expire after two days. With fewer than three participants or no confirmed count, no number appears. If a join fails, you’ll see “You’re here. That’s enough.” Reconnect and tap again to join the current edition. A failed tap never carries into the next edition.
+Build 13 and earlier use a manual button. With agreement 3 in build 14, an online opening joins the dated edition once per signed-in account across devices. The same date and morning or evening slot share a total across cities. Only a number of at least three appears. A separate account marker prevents duplicates. Both the marker and total expire 48 hours after the first account joins. Physical cleanup can follow later. Account deletion removes the marker and leaves the aggregate until expiry. The shared total, local days visited, optional analytics and cloud history are separate.
 
 ### Morning and evening
 
@@ -184,7 +192,7 @@ A locally chosen thought stays in place after reconnection or restart unless cor
 
 - Save categories in `topics` with `topicMode` set to `categories`. An older profile without that marker cannot select Business, Rich Mindset or Inventions. A new registration beyond beta capacity returns `RESOURCE_EXHAUSTED`. Remain in setup and allow retry.
 - `currentEdition` supplies a `reflection` when `edition` is null. Validate slot 1 or 3, date, edition ID, country, city, zone, expiry, sensitivity, thought and thought ID. The legacy envelope accepts the same fields. Cache only these fields. The next local boundary ends the current display even if the copy in History is still valid. Recheck the original city, time zone and current window when a response returns. Resolve a known ID against the current library, including corrections and withdrawals. Verify active status and slot eligibility. A newer service ID can be received before its library ships on this device.
-- `pausePresence` requires a Boolean `join` and the current city-local `editionId` such as `2026-01-01-1`. A join bypasses the history queue. A mismatched window requires a fresh tap. Accept a null count or an integer of at least three. Ignore responses after an account, city or edition change. The client uses an authenticated callable for both reads and writes.
+- `pausePresence` accepts only `join` and the city-local `editionId`. Build 14 uses a direct authenticated join after agreement 3. Accept null or an integer of at least three. Drop stale responses after a city, account or window change. Never enqueue joins or replay an earlier edition.
 - `pauseHistory` accepts `enable`, `disable`, `clear` and `list` using only `op`. For an issued thought, send exactly `op`, `grant`, `editionId` and an allowlisted `action`. Keep it uses `wrote`. Let it go uses `pause` for a fresh draft or `eraseLine` to remove a previously kept flag. Refresh the grant on clear and discard stale queued actions. No retrospective import. Offline-only thoughts without a matching issued ID stay local.
 
 ## Verify

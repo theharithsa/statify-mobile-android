@@ -17,7 +17,7 @@ import androidx.core.graphics.PathParser;
 import java.util.ArrayList;
 
 /**
- * The eleven book drawings in the study's 300 × 260 coordinates. The reader owns
+ * The reading and writing drawings use the study's 300 × 260 coordinates. The reader owns
  * the opening clock, so it can also scrub the drawing backwards on dismissal.
  * Only a single detail has an independent, visible-at-rest animation.
  */
@@ -28,7 +28,50 @@ final class WisdomArt extends View {
     private static final PathInterpolator FADE = new PathInterpolator(.25f, .1f, .25f, 1f);
     private static final String FLAME = "M0 0C-24-26-4-50 0-86C6-50 24-26 0 0Z";
 
-    private enum Detail { FLOAT, SWAY, PULSE, TURN }
+    private enum Detail { FLOAT, SWAY, PULSE, TURN, STARS }
+
+    static String storyKey(GoodThing story) {
+        if ("nature".equals(story.interest)) return "tree";
+        if ("people".equals(story.interest)) return "web";
+        // The scale caption only applies to the approved Roman telescope story.
+        return "jan27-roman".equals(story.id) && story.text.contains("300 million") ? "roman" : "stars";
+    }
+
+    private static final int STAR_START = 500, STAR_STEP = 7, STAR_FADE = 700;
+    private float[] stars;
+    private void buildStars(int count) {
+        detail = Detail.STARS;
+        stars = new float[3 * count];
+        // Allocate and place stars once. The two paths are reused for the slow idle turn.
+        for (int i = 0; i < count; i++) {
+            double angle = (i + 1) * 2.39996;
+            double distance = 7.4 * Math.sqrt(i * 300.0 / count);
+            double value = (i * 7919 % 100) / 100.0;
+            float x = stars[i*3] = 150 + (float) (1.12 * distance * Math.cos(angle));
+            float y = stars[i*3+1] = 130 + (float) (.82 * distance * Math.sin(angle));
+            float radius = stars[i*3+2] = (float) (.7 + value * value * 2);
+            (i % 11 == 4 ? movingLight : lights).addCircle(x, y, radius, Path.Direction.CW);
+        }
+    }
+
+    private void drawStars(Canvas canvas, int ms, int ink, int gold, float turn) {
+        paint.setStyle(Paint.Style.FILL);
+        canvas.rotate(360 * turn, 150, 130);
+        if (ms >= STAR_START + STAR_STEP * (stars.length / 3 - 1) + STAR_FADE) {
+            paint.setColor(ink);
+            canvas.drawPath(lights, paint);
+            paint.setColor(gold);
+            canvas.drawPath(movingLight, paint);
+            return;
+        }
+        for (int i = 0; i < stars.length / 3; i++) {
+            int elapsed = ms - STAR_START - i * STAR_STEP;
+            if (elapsed <= 0) break;
+            paint.setColor(i % 11 == 4 ? gold : ink);
+            paint.setAlpha(Math.round(255 * FADE.getInterpolation(Math.min(1, elapsed / (float) STAR_FADE))));
+            canvas.drawCircle(stars[i*3], stars[i*3+1], stars[i*3+2], paint);
+        }
+    }
 
     private static final class Stroke {
         final Path path;
@@ -108,7 +151,8 @@ final class WisdomArt extends View {
         }
         if (idle != null) return;
         idle = ValueAnimator.ofFloat(0f, 1f);
-        idle.setDuration(detail == Detail.TURN ? 70000 : detail == Detail.SWAY ? 7200 : 12000);
+        idle.setDuration(detail == Detail.STARS ? 90000 :
+                detail == Detail.TURN ? 70000 : detail == Detail.SWAY ? 7200 : 12000);
         idle.setInterpolator(new LinearInterpolator());
         idle.setRepeatCount(ValueAnimator.INFINITE);
         idle.addUpdateListener(animator -> {
@@ -167,10 +211,11 @@ final class WisdomArt extends View {
         if (time <= START_MS) return;
         float width = getWidth() - getPaddingLeft() - getPaddingRight();
         float height = getHeight() - getPaddingTop() - getPaddingBottom();
-        float scale = Math.min(width / 304f, height / 264f);
+        // Leave space for the long side of the star field to turn through vertical.
+        float scale = Math.min(width / 304f, height / (stars != null && animate ? 294f : 264f));
         if (scale <= 0) return;
-        int ink = host.dark ? 0xfffdfaf4 : 0xff15130f;
-        int gold = host.dark ? 0xffffcf6b : 0xff946000;
+        int ink = host.dark ? 0xfffdfaf4 : 0xff1c1a17;
+        int gold = host.dark ? 0xffffcf6b : 0xffd2930f;
         float progress = animate ? phase : 0;
         float wave = (float) (.5 - .5 * Math.cos(progress * 2 * Math.PI));
 
@@ -178,6 +223,11 @@ final class WisdomArt extends View {
         canvas.translate(getPaddingLeft() + width / 2, getPaddingTop() + height / 2);
         canvas.scale(scale, scale);
         canvas.translate(-150, -130);
+        if (stars != null) {
+            drawStars(canvas, time, ink, gold, progress);
+            canvas.restore();
+            return;
+        }
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(2, 1f / scale));
         // Cut out the web's hollow nodes without assuming a solid background.
@@ -264,6 +314,18 @@ final class WisdomArt extends View {
 
     private void build(String key) {
         switch (key) {
+            case "roman":
+                buildStars(300);
+                break;
+            case "stars":
+                buildStars(90);
+                break;
+            case "write":
+                line("M48 236C110 196 150 140 246 34C160 48 92 104 88 196", 0);
+                line("M88 196C132 150 176 110 222 66", 2);
+                line("M100 168L150 160M116 138L172 128M140 108L196 98", 3);
+                line(PathParser.createPathFromPathData("M120 236q14 -12 28 0t28 0t28 0t28 0"), 5, true);
+                break;
             case "lamp":
                 line("M62 236V126A88 88 0 0 1 238 126V236", 0);
                 line("M78 236V128A72 72 0 0 1 222 128V236", 1);

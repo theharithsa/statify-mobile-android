@@ -1,5 +1,17 @@
 # Release impact and verification plan
 
+## Build 14 rollout
+
+[Android issue #44](https://github.com/theharithsa/statify-mobile-android/issues/44) tracks version 0.7.0 (14). [Build 13](#build-13-rollout) remains the upgrade baseline.
+
+1. Compare each bundled reading to the [reviewed library](https://statify.today/library.json). Test old caches, holds, offline startup, small screens, enlarged text, both editions, reduced motion and app interruptions. Follow the [home checks](testing.md#build-14-home-checks).
+2. Verify the [published notice](https://statify.today/docs/privacy.html), version 3 acceptance on upgrade and Play Data safety for required app interactions. Confirm User IDs and app functionality are covered. The dated count is required even if analytics is declined. Keep count traffic off for a reader without a current agreement. Never send writing, saved notes, a tradition, a help action or profile details with the count.
+3. Check the existing authenticated service against duplicate requests, a new edition, and account deletion. Confirm totals below three cannot be displayed. Record release checks, the tested commit, signed bundle digest, certificate, symbols and Firebase client checks on the issue.
+4. Update in place on the internal test, verify Play delivery and the renewed notice, then promote that exact version to closed Alpha. Preserve account data and the tester group. Record store review, availability and actual device outcomes separately. No production rollout.
+5. Screen recording is excluded. A future proposal needs a separate, unselected Yes, published disclosures and a physical phone test using synthetic content. Inspect the resulting replay through navigation, backgrounding and transitions. Block shipment if writing, saved notes, wisdom, profile or Talk to someone can appear, even for one frame.
+
+If participation fails, keep the edition readable and retry only on a later foreground visit. Halt the rollout for disclosure or privacy issues. Restore known-good behavior in a higher build without undoing consent or lowering the accepted library version.
+
 ## Build 13 rollout
 
 [Android issue #42](https://github.com/theharithsa/statify-mobile-android/issues/42) tracks 0.6.1 (13) from the build 12 reader. This plan describes the candidate. Add observed service revisions, store states and device evidence to that issue as each check finishes.

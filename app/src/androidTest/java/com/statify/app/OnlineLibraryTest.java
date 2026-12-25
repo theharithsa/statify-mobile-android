@@ -206,11 +206,24 @@ public final class OnlineLibraryTest {
         assertEquals(CORRECTED, OnlineLibrary.resolve(ID, "old"));
     }
 
-    @Test public void offlineRestartKeepsCorrectionsAndIndependentHolds() throws Exception {
-        String corrected = correction().toString();
-        disk.edit().putString("copy", corrected).putString("etag", "v2").commit();
+    @Test public void oldDiskCannotReplaceTheReviewedAssetOrClearAHold() throws Exception {
+        assertEquals(59, new JSONObject(asset("reflections")).length());
+        JSONObject older = new JSONObject(seed).put("version", 2);
+        older.getJSONObject("reflections").remove("emotions-002");
+        disk.edit().putString("copy", older.toString()).putString("etag","v2")
+                .putStringSet("holds", Collections.singleton("reflection:" + ID)).commit();
         OnlineLibrary.restore(app);
-        assertEquals(2, OnlineLibrary.version());
+        assertEquals(3, OnlineLibrary.version());
+        assertNull(OnlineLibrary.data());
+        assertNotNull(Reflection.find(app, ThoughtLibrary.text(app, "emotions-002")));
+        assertNull(Reflection.find(app, ThoughtLibrary.text(app, ID)));
+    }
+
+    @Test public void offlineRestartKeepsCorrectionsAndIndependentHolds() throws Exception {
+        String corrected = correction().put("version",4).toString();
+        disk.edit().putString("copy", corrected).putString("etag", "v4").commit();
+        OnlineLibrary.restore(app);
+        assertEquals(4, OnlineLibrary.version());
         assertFalse(OnlineLibrary.apply(app));
         OnlineLibrary.hold(app, "thought:" + ID);
         assertEquals(CORRECTED, ThoughtLibrary.text(app, ID));
@@ -220,7 +233,7 @@ public final class OnlineLibraryTest {
         assertNull(OnlineLibrary.resolve(ID, "old"));
         OnlineLibrary.resetForTest();
         OnlineLibrary.restore(app);
-        assertEquals(2, OnlineLibrary.version());
+        assertEquals(4, OnlineLibrary.version());
         assertNull(ThoughtLibrary.text(app, ID));
         assertEquals("Corrected headline", DailyCard.library(app).morning(JAN).title);
         disk.edit().remove("holds").commit();

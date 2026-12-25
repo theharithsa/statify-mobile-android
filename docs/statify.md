@@ -1,5 +1,11 @@
 # Statify experience and implementation plan
 
+## Home and readings · build 14
+
+[Today](live-android.md#shared-edition-total) opens on one thought. The butterfly gains a line per visited day through 34 and turns one line gold each day through 68. The current line draws on the first visit of a day. A moving horizon separates the thought from two large actions. The first opens a story or evening reading. The second opens private writing. Support stays within reach. The layout scrolls on smaller screens.
+
+The [current plan](release-plan.md#build-14-rollout) replaces the older manual participation flow. Agreement 3 is required before counting an online opening. There is no screen recording in this version. The sections below describe earlier candidates.
+
 ## Agree before sign-in and choose analytics separately · review candidate
 
 Version 1 of the policy appears before Google sign-in, including on upgrade. A returning reader can decline and choose a confirmed exit. Private writing stays locked if credentials expire. After sign-in both analytics buttons are equal and nothing is selected. Settings ends with Policy notes. A Yes enables the three reader opens and a count of distinct days for 1–7 January 2027 in configured builds. No leaves the reader unchanged.

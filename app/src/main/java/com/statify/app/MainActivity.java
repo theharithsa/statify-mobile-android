@@ -34,13 +34,13 @@ public class MainActivity extends Surface {
     PauseBook pauses;
     Set<String> selection;
     String page;
-    TextView joinButton, sharedCount, joinHint;
+    TextView sharedCount;
+    HomeEdition homeEdition;
     int historyIndex,homeOffset;
     LinearLayout goodPanel;
     Orbit todayArt;
     ReadingLayer reading;
     private boolean goodTab;
-    private String expandedGood;
     private int goodLimit = 20;
     long shownWindow;
     CityLocator locator;
@@ -143,26 +143,31 @@ public class MainActivity extends Surface {
         return current==null?ZoneId.systemDefault():ZoneId.of(current.zone);
     }
     long currentWindow(){return EditionThought.now(zone());}
+    private boolean started, interruptedCheck, deferredDoors;
+    private int checkNumber;
     @Override protected void onStart(){
         super.onStart();
+        started=true;
         live.listen(this::liveChanged,this::updatePresence);
+        if(interruptedCheck&&HOME.equals(page))draw(0);
+        interruptedCheck=false;
         startReader();
     }
     private void startReader(){
         if(live.ending||!Agreement.current(prefs)||!live.client.active()||!usage.answered())return;
         usage.opened(Visits.date(currentWindow()));
-        if(City.restore(prefs)!=null)Visits.record(prefs,currentWindow());
+        if(City.restore(prefs)!=null){
+            live.visit(currentWindow());
+            live.countOpening(currentWindow(),live.backgroundAt>0);
+        }
         long now=SystemClock.elapsedRealtime();
         boolean refresh=live.backgroundAt<0||live.backgroundAt>0&&now-live.backgroundAt>=900000;
         live.backgroundAt=0;
         if(refresh&&live.client.networkLibrary()){
             boolean applyNow=HOME.equals(page)&&reading==null&&!live.busy;
             if(applyNow&&OnlineLibrary.apply(this)){live.libraryChanged();draw(0);}
-            if(applyNow){
-                checkingWords=true;draw(0);
-                clock.postDelayed(()->finishWords(false),1800);
-            }
-            OnlineLibrary.refresh(live.client,()->finishWords(true));
+            int check=applyNow?beginWordCheck():-1;
+            OnlineLibrary.refresh(live.client,()->finishWords(check,true));
         }
         live.goods.foreground(this::updateGoodThing);
         updateGoodThing();
@@ -171,8 +176,14 @@ public class MainActivity extends Surface {
         if(HOME.equals(page)&&prefs.getBoolean("automatic",false)&&permitted()&&!locatedOnce)locate(true);
     }
     private boolean checkingWords;
-    private void finishWords(boolean loaded) {
-        if(!checkingWords||isDestroyed()||isFinishing())return;
+    int beginWordCheck(){
+        final int check=++checkNumber;
+        checkingWords=true;draw(0);
+        clock.postDelayed(()->finishWords(check,false),1800);
+        return check;
+    }
+    void finishWords(int check,boolean loaded) {
+        if(check!=checkNumber||!checkingWords||isDestroyed()||isFinishing())return;
         checkingWords=false;
         if(reading==null&&HOME.equals(page)&&!live.busy){
             if(loaded&&OnlineLibrary.apply(this))live.libraryChanged();
@@ -180,11 +191,13 @@ public class MainActivity extends Surface {
         }
     }
     @Override protected void onStop(){
+        started=false;
+        interruptedCheck=checkingWords;
+        checkNumber++;
         checkingWords=false;
         if(!isChangingConfigurations())live.backgroundAt=SystemClock.elapsedRealtime();
         live.goods.background(isChangingConfigurations());
         if (goodPanel != null && reading==null) goodPanel.removeAllViews();
-        if (!isChangingConfigurations()) expandedGood = null;
         live.listen(null,null);cancelLocation();locatedOnce=false;super.onStop();
     }
     void liveChanged(){
@@ -193,9 +206,9 @@ public class MainActivity extends Surface {
         if(target!=null){
             switch(target){
                 case AUTHENTICATED:enterAccount();return;
-                case HOME:Visits.record(prefs,currentWindow());reset(HOME);schedule();return;
+                case HOME:live.visit(currentWindow());reset(HOME);schedule();return;
                 case WELCOME:
-                    goodTab=false;expandedGood=null;goodLimit=20;
+                    goodTab=false;goodLimit=20;live.drawVisit=null;homeEdition=null;
                     savedLimit=20;locatedOnce=false;getIntent().removeExtra("editionId");
                     reset(Agreement.INTRO);return;
                 case CITY:reset(CITY);return;
@@ -205,7 +218,8 @@ public class MainActivity extends Surface {
             }
         }
         // Never replace private writing during background account requests.
-        if(LINE.equals(page)||reading!=null)return;
+        if(LINE.equals(page))return;
+        if(reading!=null&&homeEdition!=null&&homeEdition.current())return;
         if(HOME.equals(page))homeOffset=scroll.getScrollY();
         draw(0);
     }
@@ -272,7 +286,7 @@ public class MainActivity extends Surface {
         if(LINE.equals(page))getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(!LINE.equals(page));
         goodPanel=null;
-        joinButton=sharedCount=joinHint=null;
+        sharedCount=null;
         begin();
         if(!HOME.equals(page)&&!WELCOME.equals(page)&&!Agreement.screen(page)){
             LinearLayout bar=pinHeader(page,stack.size()>1?this::requestBack:null);
@@ -462,6 +476,8 @@ public class MainActivity extends Surface {
     }
     String date(LocalDate date){return date.format(DateTimeFormatter.ofPattern("EEE, d MMM",Locale.ENGLISH));}
     void home(){
+        homeEdition=null;
+        deferredDoors=false;
         body.setPadding(0,0,0,0);
         LinearLayout root=body;
         final LinearLayout today=column();
@@ -474,55 +490,22 @@ public class MainActivity extends Surface {
         shownWindow=currentWindow();
         City confirmed=City.restore(prefs);
         if(confirmed==null)return;
-        if(checkingWords){space();artwork(1,170,true);space();body=root;return;}
+        HomeEdition.sky(this);
+        if(checkingWords){space();center("One moment…",16,MUTED,0);space();body=root;return;}
+        if(started)live.countOpening(shownWindow,false);
         EditionThought shown=live.get(shownWindow);
-        int s=Math.floorMod(shownWindow,4);
         LinearLayout top=pinHeader(null,null);
-        icon(top,"Profile",Glyph.USER,()->open(PROFILE));icon(top,"Settings",Glyph.SETTINGS,()->open(OPTIONS));
-        LinearLayout local=row(10);
-        LocalDate recorded=LocalDate.ofEpochDay(Math.floorDiv(shownWindow,4));
-        flex(local,type(confirmed.city+"  ·  "+date(recorded),14,MUTED,false));
-        click(local,()->open(CITY));
-        local.setMinimumHeight(dp(48));
-        Orbit orbit=todayArt=artwork(s,Math.min(216,Math.max(136,height()/4-37)),false);
-        orbit.useButterfly(dark);
-        label(period[s]+" edition",14,MUTED,8);
+        icon(top,"Profile",Glyph.USER,()->open(PROFILE));
+        icon(top,"Settings",Glyph.SETTINGS,()->open(OPTIONS));
         if(shown==null&&(live.waiting||live.busy)){
-            label("One moment…",18,MUTED,12);space();body=root;return;
+            space();center("One moment…",18,MUTED,12);space();body=root;return;
         }
-        String thought=shown==null?ThoughtLibrary.forWindow(this,shownWindow,live.client):shown.thought;
-        TextView quote=label(thought,thought.length()>92?28:32,INK,10);
-        androidx.core.view.ViewCompat.setAccessibilityHeading(quote,true);
-        if(android.os.Build.VERSION.SDK_INT>=29)quote.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
-        rise(quote,65);
-        String[] reflection=shown!=null&&shown.sensitive ? null : Reflection.find(this,thought);
-        if(reflection!=null){
-            TextView hint=label("Tap the thought",14,dark?0xffefc683:0xff765018,6);
-            hint.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            bindReflection(quote,orbit,reflection);
-        }
-        todayActions(shown,thought);
-        if(recorded.toString().equals(live.pausedDate))label("You paused today.",14,MUTED,16);
-        if (shown==null || !shown.sensitive) {
-            goodPanel=column();
-            body.addView(goodPanel,-1,-2);
-            updateGoodThing();
-        }
-        LinearLayout end=row(21);
-        flex(end,type("Next edition at "+(s==1?"6 pm":"6 am"),14,MUTED,false));
-        for(int n=1;n<=3;n+=2){
-            View dash=new View(this);dash.setBackground(capsule(n==s?INK:SOFT,0));
-            LinearLayout.LayoutParams bar=new LinearLayout.LayoutParams(dp(n==s?22:9),dp(4));bar.leftMargin=dp(4);end.addView(dash,bar);
-        }
-        String reportId=shown!=null?shown.thoughtId:VisibleThought.id(prefs,shownWindow);
-        if(reportId!=null){
-            TextView report=label("Report this thought",13,MUTED,0);
-            report.setGravity(Gravity.CENTER_VERTICAL);report.setMinHeight(dp(48));
-            click(report,()->reportReading("thought",reportId,thought));
-        }
-        space();
+        if(Agreement.current(prefs)&&live.client.active()&&usage.answered()) live.visit(shownWindow);
+        homeEdition=new HomeEdition(this,shown);
+        homeEdition.draw();
+        body=root;
         List<EditionThought> past=EditionThought.earlier(prefs,shownWindow);
-        if(past.isEmpty()){body=root;return;}
+        if(past.isEmpty())return;
 
         LinearLayout panel=column();panel.setBackgroundColor(GRAY);
         scroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
@@ -542,66 +525,19 @@ public class MainActivity extends Surface {
         history(panel,past,0);
     }
     private void chooseGoodThing(boolean yes) {
-        expandedGood=null;
         live.goods.choose(yes);
-        updateGoodThing();
         schedule();
     }
 
-    // Draw only this panel when the request completes. Preserve writing, scroll and Orbit.
-    private void updateGoodThing() {
-        if (goodPanel==null || !HOME.equals(page) || reading!=null) return;
-        goodPanel.removeAllViews();
-        if (City.restore(prefs)==null || shownWindow!=currentWindow()) return;
-        LinearLayout previous=body;
-        body=goodPanel;
-        try {
-            if(!live.goods.visible())return;
-            LocalDate day=live.client.cardDate(LocalDate.ofEpochDay(Math.floorDiv(shownWindow,4)));
-            boolean evening=Math.floorMod(shownWindow,4)==3;
-            DailyCard.Wisdom book=evening?DailyCard.library(this).evening(day):null;
-            GoodThing item=evening?null:live.goods.forDay(day,zone().getId());
-            if(book==null&&item==null)return;
-            boolean expanded=item!=null&&item.id.equals(expandedGood);
-            LinearLayout header=new LinearLayout(this);
-            header.setGravity(Gravity.CENTER_VERTICAL);
-            header.setMinimumHeight(dp(112));
-            header.setPadding(dp(15),dp(15),dp(16),dp(15));
-            android.graphics.drawable.GradientDrawable background=capsule(dark?0xff15120f:0xfffaf8f3,
-                    dark?0xff4b4236:0xffe4ddce);
-            background.setCornerRadius(dp(28));
-            header.setBackground(background);header.setClipToOutline(true);
-            LinearLayout.LayoutParams box=new LinearLayout.LayoutParams(-1,-2);
-            box.setMargins(dp(18),dp(16),dp(18),dp(12));
-            body.addView(header,box);
-            header.addView(new WisdomArt(this,evening?book.art:"river",true),dp(84),dp(80));
-            LinearLayout words=column();
-            words.setPadding(dp(10),0,dp(10),0);
-            words.addView(type(evening?"Tonight, from the "+book.origin():"One good thing today",
-                    evening?14:19,evening?(dark?0xffe3bc7a:0xff765018):INK,true));
-            TextView hint=type(evening?"Open one line of wisdom":expanded?"Close the story":"Open today’s story",
-                    evening?19:14,evening?INK:(dark?0xffe3bc7a:0xff765018),evening);
-            hint.setPadding(0,dp(6),0,0);words.addView(hint);
-            flex(header,words);
-            header.addView(new Glyph(this,expanded?DOWN:RIGHT,INK,17),dp(22),dp(24));
-            androidx.core.view.ViewCompat.setStateDescription(header,expanded?"Expanded":"Collapsed");
-            click(header,()->{
-                if(reading!=null||shownWindow!=currentWindow()||!live.goods.visible())return;
-                if(evening){
-                    reading=new ReadingLayer(this,header,"Wisdom");
-                    reading.wisdom(book);
-                    usage.record(Usage.Action.WISDOM);
-                }else{
-                    expandedGood=expanded?null:item.id;
-                    if(!expanded)usage.record(Usage.Action.GOOD_NEWS);
-                    updateGoodThing();
-                }
-            });
-            if (expanded) goodDetails(item,false);
-        } finally { body=previous; }
+    private void updateGoodThing(){
+        deferredDoors=reading!=null;
+        if(!deferredDoors&&homeEdition!=null)homeEdition.doors();
+    }
+    void readingClosed(){
+        if(deferredDoors&&started&&HOME.equals(page))updateGoodThing();
     }
 
-    private void goodDetails(GoodThing item,boolean fromSaved) {
+    private void goodDetails(GoodThing item) {
         label(item.title,22,INK,6);
         label(item.text,16,INK,10);
         label(GoodThing.BYLINE,14,MUTED,14);
@@ -614,7 +550,7 @@ public class MainActivity extends Surface {
         boolean saved=live.goods.saved(item);
         Glyph mark=icon(actions,saved?"Remove saved good thing":"Save good thing",Glyph.SAVE,()->{
             live.goods.toggle(item);
-            if (fromSaved) draw(0); else updateGoodThing();
+            draw(0);
             toast(saved?"Removed from good things":"Saved on this phone");
         });
         if (saved) mark.p.setStyle(android.graphics.Paint.Style.FILL_AND_STROKE);
@@ -629,57 +565,24 @@ public class MainActivity extends Surface {
     }
     void bindReflection(TextView quote, Orbit orbit, String[] reflection){
             click(quote,()->{
-                if(reading!=null||live.busy||shownWindow!=currentWindow())return;
-                String edition=Edition.id(shownWindow),text=quote.getText().toString();
-                PauseBook.Item item=VisibleThought.local(prefs,shownWindow)?
-                        pauses.offline(edition,reflection[0],text,this):pauses.item(edition,reflection[0],text);
+                if(reading!=null||live.busy||homeEdition==null||!homeEdition.current())return;
                 reading=new ReadingLayer(this,quote,"Reflection");
-                reading.reflect(orbit,reflection,()->startWriting(item));
+                reading.reflect(orbit,reflection,()->startWriting(homeEdition.item()));
                 usage.record(Usage.Action.REFLECTION);
             });
             androidx.core.view.ViewCompat.replaceAccessibilityAction(quote,
                 androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
                 "Open reflection",(view,args)->view.performClick());
     }
-    void todayActions(EditionThought shown,String text){
-        String edition=Edition.id(shownWindow);
-        PauseBook.Item local=shown==null?pauses.offline(edition,VisibleThought.id(prefs,shownWindow),text,this)
-                :pauses.item(edition,shown.thoughtId,text);
-        PauseBook.Item item=live.client.history.enabled()&&local.thoughtId.equals(live.syncedSaves.get(edition))
-                ? local.bookmark(true) : local;
-        LinearLayout actions=row(4);actions.setPadding(dp(12),dp(6),dp(12),0);
-        if(reportable(shown)&&!shown.sensitive){
-            if(!book.voted(shown)){
-                icon(actions,"Helpful",Glyph.HEART,()->vote(shown,true,actions));
-                icon(actions,"Less like this",Glyph.LESS,()->vote(shown,false,actions));
-            }else savedVote(actions);
-        }
-        flex(actions,new View(this));
-        saveControl(actions,item);
-        if(shown==null||!shown.sensitive)icon(actions,"Share thought",Glyph.SHARE,()->{
-            if(shownWindow!=currentWindow()||live.needsRefresh(currentWindow())){draw(0);return;}
-            ThoughtShare.open(this,text,Math.floorMod(shownWindow,4),dark);
-        });
-        LinearLayout pair=row(8);
-        flex(pair,pill(item.line.isEmpty()?"Write privately":"Edit writing",true,()->startWriting(item)));
-        pair.addView(new View(this),dp(10),1);
-        joinButton=pill("I’m here",false,()->{
-            if(shownWindow!=currentWindow()){draw(0);return;}
-            live.presence(shownWindow,true);
-        });
-        flex(pair,joinButton);
-        sharedCount=center("",14,MUTED,13);
-        sharedCount.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        joinHint=center("The count shows no names. You’re counted once.",13,MUTED,5);
-        updatePresence();
+    void reflectionActions(LinearLayout row){
+        if(homeEdition!=null)homeEdition.actions(row);
     }
-    // A count refresh must not restart the animation or move the reader.
+
     void updatePresence(){
-        if(!HOME.equals(page)||joinButton==null)return;
-        joinButton.setText(live.joined?"I’m here  ✓":live.joining?"Joining…":"I’m here");
-        joinButton.setEnabled(!live.joined&&!live.joining);
-        sharedCount.setText(live.count==null?"You’re here. That’s enough.":live.count+" people paused here this edition.");
-        joinHint.setVisibility(!live.joined&&!live.joining&&!live.joinFailed?View.VISIBLE:View.INVISIBLE);
+        if(!HOME.equals(page)||sharedCount==null)return;
+        Integer count=LiveState.visibleCount(live.count);
+        sharedCount.setText(count==null?"":count+" accounts opened this edition");
+        sharedCount.setVisibility(count==null?View.GONE:View.VISIBLE);
     }
     TextView pill(String title,boolean primary,Runnable action){
         TextView item=type(title,15,primary?PAPER:INK,true);
@@ -698,8 +601,10 @@ public class MainActivity extends Surface {
         receipt.setContentDescription("Feedback saved");
         row.addView(receipt,0);
     }
-    void saveControl(LinearLayout row,PauseBook.Item item){
+    void saveControl(LinearLayout row,PauseBook.Item item){saveControl(row,item,null);}
+    void saveControl(LinearLayout row,PauseBook.Item item,HomeEdition bound){
         Glyph mark=icon(row,item.saved?"Remove saved thought":"Save thought",Glyph.SAVE,()->{
+            if(bound!=null&&!bound.current()){reset(HOME);return;}
             boolean save=!item.saved;
             pauses.store(item.bookmark(save));
             if (save) live.goods.paused(item.edition,false);
@@ -708,7 +613,10 @@ public class MainActivity extends Surface {
                 live.client.remember(item.edition,save?"save":"unsave");
             }
             toast(save?"Thought saved":"Removed from saved thoughts");
-            liveChanged();
+            if(reading!=null){
+                row.removeAllViews();
+                reflectionActions(row);
+            }else liveChanged();
         });
         if(item.saved)mark.p.setStyle(android.graphics.Paint.Style.FILL_AND_STROKE);
     }
@@ -871,7 +779,7 @@ public class MainActivity extends Surface {
                     }
                     divider(18);
                     label(item.day,14,MUTED,18);
-                    goodDetails(item,true);
+                    goodDetails(item);
                 }
                 return;
             }
@@ -899,7 +807,7 @@ public class MainActivity extends Surface {
         if(items.isEmpty()){
             space();artwork(1,170,true);
             center("A place to return to",25,INK,14);
-            center("Tap the bookmark or keep your writing on Today. Your saved thoughts will appear here.",16,MUTED,12);
+            center("Save a thought from its reading or Profile, or keep your writing. Your saved thoughts will appear here.",16,MUTED,12);
             space();
         }else{
             label(live.client.history.enabled()?"On this phone and the last 31 days of cloud saves. Your writing stays here."
@@ -1040,6 +948,19 @@ public class MainActivity extends Surface {
         center(current==null?"":current.display(),16,MUTED,12);
         artwork(1,144,true);
         option(CITY,prefs.getBoolean("automatic",false)?"Automatic":"Manual",()->open(CITY));
+        shownWindow=currentWindow();
+        String id=VisibleThought.id(prefs,shownWindow);
+        EditionThought issued=live.current;
+        if(issued==null&&!VisibleThought.local(prefs,shownWindow))issued=EditionThought.cached(prefs,shownWindow);
+        boolean local=VisibleThought.local(prefs,shownWindow);
+        homeEdition=id!=null&&!OnlineLibrary.hidden("thought",id)&&(local||issued!=null&&id.equals(issued.thoughtId)
+                &&issued.matches(current)&&issued.window==shownWindow&&issued.expiresMs>System.currentTimeMillis())?
+                new HomeEdition(this,local?null:issued):null;
+        if(homeEdition!=null&&homeEdition.current()){
+            label("Today’s thought",17,INK,16);
+            reflectionActions(row(4));
+            divider(8);
+        }
         option(SAVED,"",()->{
             goodTab=false;
             open(SAVED);
@@ -1116,7 +1037,9 @@ public class MainActivity extends Surface {
         if(keep)option("Clear history","",()->{
             book.clearHistory();toast("History cleared");
         });
-        label("“I’m here” is optional. The count has no names. A separate marker on your account prevents double counting. Both expire after two days.",14,MUTED,14);
+        label("Shared edition total",17,INK,18);
+        label(Agreement.COUNT,14,MUTED,8);
+        label(Agreement.LIMIT,14,MUTED,8);
         if(live.client.learning()||prefs.getBoolean("withdrawing",false)){
             option("Remove past learned preferences","",live::withdrawLearning);
             label("This version no longer learns from your activity. You can remove the earlier preferences.",14,MUTED,10);

@@ -19,7 +19,7 @@ final class GoodThing {
     static final String DISCLAIMER = "NASA is not responsible for this summary’s accuracy.";
     static final int MAX_BYTES = 65536;
     private static final Pattern END = Pattern.compile("[.!?](?: |$)");
-    final String id, day, title, text, source, url;
+    final String id, day, title, text, source, url, interest;
     private final String record;
 
     private GoodThing(Map<String,String> fields) {
@@ -29,6 +29,7 @@ final class GoodThing {
         text = fields.get("text");
         source = fields.get("source");
         url = fields.get("url");
+        interest = fields.get("interest");
         record = new JSONObject(fields).toString();
     }
 

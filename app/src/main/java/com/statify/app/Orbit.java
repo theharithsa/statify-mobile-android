@@ -15,13 +15,20 @@ final class Orbit extends View {
     private static final float TURN = (float) (Math.PI * 2);
     private final Artwork art;
     private Butterfly butterfly;
-    void useButterfly(boolean dark){butterfly=new Butterfly(dark);}
+    private boolean traceToday;
+    private long elapsed;
     private final Rect visibleArea = new Rect();
     private final ViewTreeObserver.OnScrollChangedListener viewport = this::updatePlayback;
     private ValueAnimator clock;
     private boolean visible, frozen;
     void setFrozen(boolean value) { frozen=value; updatePlayback(); }
     private float phase;
+
+    void useButterfly(boolean dark, int days, boolean firstOpenOfDay) {
+        butterfly = new Butterfly(dark, days);
+        traceToday = firstOpenOfDay && !frozen && ValueAnimator.areAnimatorsEnabled();
+        invalidate();
+    }
 
     Orbit(Context context, int slot, int color) {
         this(context, slot, color, false);
@@ -61,7 +68,12 @@ final class Orbit extends View {
 
     // A ScrollView may keep both the hero and the archive attached but only one in view.
     private void updatePlayback() {
-        if (frozen || !visible || !hasWindowFocus() || !ValueAnimator.areAnimatorsEnabled()
+        boolean motion = ValueAnimator.areAnimatorsEnabled();
+        if (!motion && traceToday) {
+            traceToday = false;
+            invalidate();
+        }
+        if (frozen || !visible || !hasWindowFocus() || !motion
                 || !getLocalVisibleRect(visibleArea)) {
             stopMotion();
             return;
@@ -72,12 +84,13 @@ final class Orbit extends View {
         clock.setDuration(butterfly!=null ? 5984 : art.history ? 10500 : 8800);
         clock.setRepeatCount(ValueAnimator.INFINITE);
         clock.addUpdateListener(a -> {
+            elapsed = a.getCurrentPlayTime();
             phase = (float) a.getAnimatedValue();
             invalidate();
         });
-        float resume = phase / TURN;
+        long resume = elapsed;
         clock.start();
-        clock.setCurrentFraction(resume);
+        if (resume > 0) clock.setCurrentPlayTime(resume);
     }
 
     private void stopMotion() {
@@ -92,7 +105,10 @@ final class Orbit extends View {
     }
 
     @Override protected void onDraw(Canvas canvas) {
-        if(butterfly!=null){butterfly.draw(canvas,getWidth(),getHeight(),phase);return;}
+        if (butterfly != null) {
+            butterfly.draw(canvas, getWidth(), getHeight(), elapsed, traceToday);
+            return;
+        }
         art.draw(canvas, getWidth() / 2f, getHeight() / 2f, getWidth(), getHeight(), phase);
     }
 

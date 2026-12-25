@@ -55,7 +55,7 @@ public class PinnedNavigationTest {
         flow.client.prefs.edit().putString(EditionThought.CACHE + previous, old.toString()).commit();
         flow.begin();
         flow.see("History");
-        flow.see("Helpful");
+        flow.see("Write");
         laidOut(0);
         flow.screen.onActivity(a -> {
             int expanded = a.dp(48) + a.dp(20);
@@ -86,8 +86,8 @@ public class PinnedNavigationTest {
     @Test public void writingRetainsCompactBackButtonAndSupportWhenScrolled() {
         flow.client.prefs.edit().putBoolean("motion",false).putBoolean("dark",true).commit();
         flow.begin();
-        flow.see("Helpful");
-        flow.tap("Write privately");
+        flow.see("Write");
+        flow.tap("Write");
         flow.see("Talk to someone");
         laidOut(0);
         flow.screen.onActivity(a -> {
@@ -110,7 +110,7 @@ public class PinnedNavigationTest {
             assertTrue(a.live.draft.endsWith("Last line"));
             a.leaveWriting.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
         });
-        flow.see("Helpful");
+        flow.see("Write");
         laidOut(0);
         flow.screen.onActivity(a -> assertBar(a, a.dp(48)+a.dp(20), "Settings"));
     }
