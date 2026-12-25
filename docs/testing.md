@@ -1,5 +1,9 @@
 # Foundation checks
 
+## Build 20 checks
+
+Run WritingBackupTest with the availability signal absent, malformed and explicitly set. Opening Writing & backup with no signal must offer local restore without Generate recovery key. A direct create call must stop before transport. Close enrollment after a synthetic backup, clear only the synthetic local state, restore with its key and delete the cloud copy. Repeat the [build 19 matrix](#build-19-checks).
+
 ## Build 19 checks
 
 Run the full Gradle and OfflineRunner checks below on clean synthetic accounts. Confirm 26 and 37 launcher behaviour, a long thought at large type, pinning one at a time, all three composite targets, a draft already in progress, exact text after rollover, no explanation on a reflection hold, a safe replacement after thought withdrawal and full sign-out redaction. Exclude launcher draws from day counts. Check stale, ambiguous, denied and unavailable coarse location and notification revocation independently.

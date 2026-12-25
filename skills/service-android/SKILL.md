@@ -1,9 +1,15 @@
 ---
 name: service-android
-description: Maintain Statify Android sign-in, home screen widgets, local visit days, city clocks, online and offline readings, saved bookmarks, thought sharing, corrections, reports, encrypted writing and recovery, optional analytics, reminders and device tests.
+description: Maintain Statify Android sign-in, home screen widgets, local visit days, city clocks, online and offline readings, saved bookmarks, thought sharing, corrections, reports, encrypted writing, backup availability and recovery, optional analytics, reminders and device tests.
 ---
 
 # Android
+
+## Closed build 20
+
+[Issue #56](https://github.com/theharithsa/statify-mobile-android/issues/56) · [Rollout and activation](../../docs/release-plan.md#build-20-rollout) · [Regression checks](../../docs/testing.md#build-20-checks)
+
+Keep the availability check in both WritingSettings and WritingBackup. Do not store it across launches. Never derive it from a reader ID, location or analytic. Test missing and expired access separately from restoration of an existing backup. The signed-in Play test is distinct from the successful synthetic emulator transfer.
 
 ## Android 0.10.0 · build 19
 

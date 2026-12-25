@@ -4,6 +4,12 @@ A thought each morning and evening, with a private space to write.
 
 [Statify website and guides](https://statify.today/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Butterfly logo](assets/brand/statify-master.svg) · [Play icon](assets/brand/statify-play-512.png) · [Project board](https://github.com/users/theharithsa/projects/10)
 
+## Closed testing · 0.10.1 (20)
+
+Pin any of the four [home screen widgets](docs/live-android.md#pin-a-widget). A tap opens the thought you saw, even after the edition changes. Find **Check location** on the city row if detection fails. The [book sources](docs/live-android.md#finding-your-city-and-reading-sources) update with the public readings.
+
+Kept notes are encrypted on the phone. **Settings → Writing & backup** lets you recover writing you let go for 24 hours, or delete sooner. New cloud backup enrollment remains in internal testing until a signed-in restore passes. Existing backups can still be managed. [Release checks](docs/release-plan.md#build-20-rollout) · [Issue #56](https://github.com/theharithsa/statify-mobile-android/issues/56)
+
 ## Android 0.10.0 · build 19
 
 Open **Settings → Home screen widgets**. Choose a thought, your visit count, a private shortcut to Write or All in one. Return to the launcher between pins. Tapping a thought opens that thought and its explanation, even after the edition changes. Withdrawals take precedence. Only opening the app counts a visit. [Widget guide](docs/live-android.md#pin-a-widget)

@@ -1,5 +1,9 @@
 # Changelog
 
+## Android 0.10.1 · build 20 · 25 December 2026
+
+[Issue #56](https://github.com/theharithsa/statify-mobile-android/issues/56) · Keep cloud backup creation in internal testing until a Play-installed restore passes. Preserve the four widget actions, improved location recovery, book references, local note encryption and 24-hour recovery. Existing backup holders can restore or remove their copies.
+
 ## Android 0.10.0 · build 19 · 25 December 2026
 
 [Issue #54](https://github.com/theharithsa/statify-mobile-android/issues/54) · [Release plan](docs/release-plan.md#build-19-rollout)

@@ -1,3 +1,9 @@
+## Closed build 20
+
+[Issue #56](https://github.com/theharithsa/statify-mobile-android/issues/56) · [Rollout and activation](../../docs/release-plan.md#build-20-rollout) · [Regression checks](../../docs/testing.md#build-20-checks)
+
+Keep the availability check in both WritingSettings and WritingBackup. Do not store it across launches. Never derive it from a reader ID, location or analytic. Test missing and expired access separately from restoration of an existing backup. The signed-in Play test is distinct from the successful synthetic emulator transfer.
+
 ## Android 0.10.0 · build 19
 
 [Issue #54](https://github.com/theharithsa/statify-mobile-android/issues/54) · [Checks](../../docs/testing.md#build-19-checks) · [Rollout](../../docs/release-plan.md#build-19-rollout)

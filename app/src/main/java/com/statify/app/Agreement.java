@@ -75,7 +75,7 @@ final class Agreement {
         a.label(COUNT, 17, a.INK, 20);
         a.label(LIMIT, 16, a.INK, 12);
         a.label("Your butterfly grows from days visited on this phone. Private writing is encrypted on this phone. Let it go allows recovery here for 24 hours. Statify doesn’t record your screen.", 17, a.INK, 14);
-        a.label("Cloud backup is off. If you turn it on, kept notes, dates and related thoughts are encrypted with your recovery key before upload. Only you have that key.", 17, a.INK, 14);
+        a.label("Cloud backup starts off. Where available, if you turn it on, kept notes, dates and related thoughts are encrypted with your recovery key before upload. Only you have that key.", 17, a.INK, 14);
         a.label("Good news comes from named sources, and AI writes the short summary. Lines from sacred books and philosophers are copied exactly from named editions.", 17, a.INK, 20);
         a.label("Some reflections draw on books. We name the work when we use it. You can report mistakes in the app.", 17, a.INK, 14);
         a.label("Statify offers a quiet moment. It is not medical or religious advice. It is for people aged 18 and over.", 17, a.INK, 14);

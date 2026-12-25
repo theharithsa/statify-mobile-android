@@ -1,5 +1,9 @@
 # Statify on Android
 
+## Build 20 availability
+
+All four widgets and the local recovery controls described below are in closed build 20. New cloud backup enrollment is currently limited to internal build 19. If you previously used encrypted backup, choose **Already have a recovery key?** for restore or deletion. With no existing backup, your writing stays encrypted on the phone and **Let it go** still has its local 24-hour window.
+
 ## Pin a widget
 
 In Android 0.10.0 (19), open **Statify → Settings → Home screen widgets**. Tap a row, then confirm **Add to home screen** in Android. If your launcher does not offer that button, touch and hold an empty space on the home screen, choose **Widgets** and find **Statify**. Return to Home before adding the next one. Hold a widget to resize or remove it.

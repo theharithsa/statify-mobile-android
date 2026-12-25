@@ -32,20 +32,10 @@ final class WritingSettings {
         host.label("Private writing",24,host.INK,24);
         copy("Kept notes are encrypted on this phone. Anyone who can open your signed-in app can read them in Saved.");
         host.divider(20);
-        host.label(on?"Encrypted backup on":"Encrypted backup off",20,host.INK,20);
-        copy("Backup sends kept notes, their dates and the related thoughts to your account, encrypted here first. Statify can see the account, size and timing, but never receives the key.");
-        copy("Keep your key somewhere safe outside Statify. You’ll need it after signing out or changing phones. We can’t recover it.");
-        if(sync.pending()){
-            copy("A change is pending. A previous cloud copy may still exist. Reconnect before signing out. If you changed keys, keep both until you see confirmation.");
-            host.button("Retry backup",true,18,()->run("sync",""));
-        }else if(on){
-            host.option("Rotate recovery key","",()->enter("rotate"));
-        }else host.button("Generate recovery key",true,18,()->enter("create"));
-        host.option("Restore with a key","",()->enter("restore"));
-        host.option("Delete cloud backup","",()->host.confirmRemoval("Delete your encrypted backup?",
-                "This turns off backup and removes the latest cloud copy, including changes from other phones. Notes on this phone stay in Saved.",
-                ()->run("delete","")));
-        host.divider(22);
+        if(on||sync.pending()||OnlineLibrary.backupAvailable()){
+            backupControls(on);
+            host.divider(22);
+        }
         host.label("Let it go",21,host.INK,22);
         copy("Released words stay out of Saved and backup. For 24 hours you can recover them on this phone. Delete now ends recovery early.");
         List<String> releases=ReleasedWriting.clean(host,host.prefs);
@@ -73,7 +63,37 @@ final class WritingSettings {
             view.postDelayed(()->{if(here()&&view==host.body)host.draw(0);},
                     Math.max(100,Math.min(60000,ReleasedWriting.deadline(releases.get(0))-System.currentTimeMillis())));
         }
+        if(!on&&!sync.pending()&&!OnlineLibrary.backupAvailable()){
+            host.divider(22);
+            host.option("Already have a recovery key?","",()->{
+                if(!here())return;
+                new AlertDialog.Builder(host)
+                        .setTitle("Existing encrypted backup")
+                        .setMessage("Restoring needs your saved key and turns on backup for kept writing on this phone. Deleting the cloud copy leaves notes on this device.")
+                        .setPositiveButton("Restore",(dialog,index)->{if(here())enter("restore");})
+                        .setNeutralButton("Delete copy",(dialog,index)->{if(here())deleteBackup();})
+                        .setNegativeButton("Cancel",null).show();
+            });
+        }
         host.space();
+    }
+    private void backupControls(boolean on){
+        host.label(on?"Encrypted backup on":"Encrypted backup off",20,host.INK,20);
+        copy("Backup sends kept notes, their dates and the related thoughts to your account, encrypted here first. Statify can see the account, size and timing, but never receives the key.");
+        copy("Keep your key somewhere safe outside Statify. You’ll need it after signing out or changing phones. We can’t recover it.");
+        if(sync.pending()){
+            copy("A change is pending. A previous cloud copy may still exist. Reconnect before signing out. If you changed keys, keep both until you see confirmation.");
+            host.button("Retry backup",true,18,()->run("sync",""));
+        }else if(on){
+            host.option("Rotate recovery key","",()->enter("rotate"));
+        }else host.button("Generate recovery key",true,18,()->enter("create"));
+        host.option("Restore with a key","",()->enter("restore"));
+        host.option("Delete cloud backup","",this::deleteBackup);
+    }
+    private void deleteBackup(){
+        host.confirmRemoval("Delete your encrypted backup?",
+                "This turns off backup and removes the latest cloud copy, including changes from other phones. Notes on this phone stay in Saved.",
+                ()->run("delete",""));
     }
     private void status(String text){
         if(!here())return;
