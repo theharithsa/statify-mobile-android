@@ -1,24 +1,28 @@
 # Changelog
 
-## Unreleased · Agree before sign-in and choose analytics separately
+## Android 0.6.0 · build 12 testing candidate
+
+[Track internal and closed testing separately](https://github.com/theharithsa/statify-mobile-android/issues/40). Update in place from build 11. Private writing stays on this device.
+
+### Agree before sign-in and choose analytics separately
 
 [Issue #36](https://github.com/theharithsa/statify-mobile-android/issues/36). Version 1 of the policy appears before Google sign-in, including on upgrade. A returning reader can decline and choose a confirmed exit. Private writing stays locked if credentials expire. After sign-in both analytics buttons are equal and nothing is selected. Settings ends with Policy notes. A Yes enables the three reader opens and a count of distinct days for 1–7 January 2027 in configured builds. No leaves the reader unchanged.
 
-## Unreleased · Morning and evening readings
+### Morning and evening readings
 
 [Issue #35](https://github.com/theharithsa/statify-mobile-android/issues/35). One closed Daily card follows the edition. Seven morning summaries and eleven sourced evening lines are packaged for review. Nine traditions take turns. The opening follows the card’s bounds, then reveals each stroke, source and paragraph. The new butterfly uses the existing visibility-aware animation clock.
 
-## Unreleased · Open a reflection
+### Open a reflection
 
 [Issue #34](https://github.com/theharithsa/statify-mobile-android/issues/34). Tap a thought with a reviewed companion to read it offline. The butterfly and the same line of type travel together. Back reverses the transition. Write about it opens the private editor. Let it go clears the editor immediately and the remaining letters drift away. Only life-004 has a checked reflection. A missing companion or a sensitive edition stays still.
 
 The current template version and migration history are recorded in [docs/template-changelog.md](docs/template-changelog.md). Generated applications may use this root file for their own releases; keep template provenance separate.
 
-## Unreleased · [One good thing](https://github.com/theharithsa/statify-mobile-android/issues/32)
+### [One good thing](https://github.com/theharithsa/statify-mobile-android/issues/32)
 
 After two days with a pause, choose whether to see one daily item. Change that choice in Settings. Save an item for offline reading or share its image with the original source and AI credit. Letting go keeps the rest of the visit quiet.
 
-The bundled library includes 50 additional reviewed Love and Emotions thoughts. The Android copy matches the approved file at backend revision `3adbe9d`. This review leaves the release version and notifications unchanged.
+The bundled library includes 50 additional reviewed Love and Emotions thoughts. The Android copy matches the approved file at backend revision `3adbe9d`. Reminder times remain unchanged.
 
 ## Android 0.5.0 · build 11 for internal testing
 

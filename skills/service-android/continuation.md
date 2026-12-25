@@ -1,3 +1,7 @@
+# Android testing candidate · 25 December 2026
+
+[Issue #40](https://github.com/theharithsa/statify-mobile-android/issues/40) integrates the four reader changes into 0.6.0 (12). The predecessor is 0.5.0 (11). The release edit changes version metadata and documentation. The component checks below predate the version bump. Repeat the Android checks for this integrated head, verify the signed artifact and put track evidence in #40. Check the selected city’s dates before treating a missing card as a defect. Keep background collection disabled.
+
 # Agree before sign-in and choose analytics separately · 25 December 2026
 
 [Issue #36](https://github.com/theharithsa/statify-mobile-android/issues/36). Version 1 of the policy appears before Google sign-in, including on upgrade. A returning reader can decline and choose a confirmed exit. Private writing stays locked if credentials expire. After sign-in both analytics buttons are equal and nothing is selected. Settings ends with Policy notes. A Yes enables the three reader opens and a count of distinct days for 1–7 January 2027 in configured builds. No leaves the reader unchanged.

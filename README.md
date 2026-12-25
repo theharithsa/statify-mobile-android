@@ -4,9 +4,11 @@ A thought each morning and evening. A private space to write, and a way to say y
 
 [Statify website and guides](https://statify.today/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Logo files](output/brand) · [Project board](https://github.com/users/theharithsa/projects/10)
 
-## In review · January reader
+## Android 0.6.0 · build 12 testing candidate
 
-[One daily card](docs/statify.md#one-good-thing) offers a good story in the morning and an illustrated reading in the evening. Both open by choice. The [review checklist](docs/live-android.md#daily-card-and-play-disclosure-draft) covers the disabled feed, source checks and Play disclosures. This build has no release assignment.
+[One daily card](docs/statify.md#one-good-thing) offers a good story in the morning and an illustrated reading in the evening. Both open by choice. The [review checklist](docs/live-android.md#daily-card-and-play-disclosure-draft) covers the disabled feed, source checks and Play disclosures. Check the [release record](https://github.com/theharithsa/statify-mobile-android/issues/40) for availability on each track. Update in place to keep private writing. You’ll see the agreement before sign-in. The separate analytics question lets you choose either answer and change it later in Settings.
+
+The seven morning stories follow the selected city’s dates from 1 through 7 January 2027. Earlier dates can have a thought without a Daily card. Only a thought with a reviewed reflection opens into one.
 
 ## Android 0.5.0 · build 11 for internal testing
 

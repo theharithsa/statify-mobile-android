@@ -1,5 +1,11 @@
 # Statify on Android
 
+## Android 0.6.0 · build 12
+
+[Issue #40](https://github.com/theharithsa/statify-mobile-android/issues/40) tracks the two test releases and their evidence. Build from the integrated reader tree with the matching Firebase client. Verify the package, upload certificate, version and embedded mapping against the signed bundle. Keep the automation disabled. Confirm that the [policy](https://statify.today/docs/privacy.html) describes both builds and that the deletion links work.
+
+Use Google Play internal testing first. Update build 11 in place, decline analytics and verify sign-in, account isolation, saved writing and the two edition windows. Check the January dates on an isolated fixture. Promote the same bundle to the existing closed group only after verification. Record review, availability and installation separately. For a regression stop promotion and ship the last verified source with a higher code.
+
 ## Connect an installation
 
 Google Play uses the application ID `com.theharithsa.statify`. The Java namespace, activity class prefix and instrumentation runner stay under `com.statify.app`. Firebase and share provider authorities follow the installed ID. Use `statifyApplicationId` overrides only for separate development installations.
@@ -181,4 +187,4 @@ Only a configured, non-debug build for the Statify Firebase project can start us
 
 Withdrawal disables recording immediately, cancels pending transport requests where possible and leaves previously accepted batches subject to delivery. The notice must remain visible under Analytics. Consent is cleared on sign-out. Use only synthetic inputs for network checks. A separate signed adapter was verified on 25 December 2026. It was not a distribution build.
 
-**Play review draft.** Check the 18+ audience, policy link, deletion path, optional app interactions and device or other identifiers for analytics, network metadata, and the existing account, cloud history, city and reminder disclosures against the exact signed candidate. No Play form, version, release, backend telemetry or Hosting configuration changed.
+**Play review draft.** Check the 18+ audience, policy link, deletion path, optional app interactions and device or other identifiers for analytics, network metadata, and the existing account, cloud history, city and reminder disclosures against the exact signed candidate. Record the verified form and track states in the release issue. Backend telemetry stays off.

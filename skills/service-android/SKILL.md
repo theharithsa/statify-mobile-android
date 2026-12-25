@@ -5,6 +5,12 @@ description: Maintain Statify Android sign-in, city clocks, statify.today routin
 
 # Android
 
+## Android 0.6.0 · build 12
+
+[Issue #40](https://github.com/theharithsa/statify-mobile-android/issues/40) tracks the two test releases and their evidence. Build from the integrated reader tree with the matching Firebase client. Verify the package, upload certificate, version and embedded mapping against the signed bundle. Keep the automation disabled. Confirm that the [policy](https://statify.today/docs/privacy.html) describes both builds and that the deletion links work.
+
+Use Google Play internal testing first. Update build 11 in place, decline analytics and verify sign-in, account isolation, saved writing and the two edition windows. Check the January dates on an isolated fixture. Promote the same bundle to the existing closed group only after verification. Record review, availability and installation separately. For a regression stop promotion and ship the last verified source with a higher code.
+
 ## Agree before sign-in and choose analytics separately
 
 Version 1 of the policy appears before Google sign-in, including on upgrade. A returning reader can decline and choose a confirmed exit. Private writing stays locked if credentials expire. After sign-in both analytics buttons are equal and nothing is selected. Settings ends with Policy notes. A Yes enables the three reader opens and a count of distinct days for 1–7 January 2027 in configured builds. No leaves the reader unchanged.
