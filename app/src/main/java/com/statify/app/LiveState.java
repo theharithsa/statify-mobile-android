@@ -14,14 +14,15 @@ import java.util.*;
 /** Session-bound state survives activity recreation. No Activity is stored here. */
 public final class LiveState extends ViewModel {
     LiveClient client;
+    Usage usage;
     GoodThings goods;
     SharedPreferences prefs;
-    boolean busy, loading, waiting, failed, sync, reminders, automatic, locating;
+    boolean busy, loading, waiting, failed, sync, reminders, automatic, locating, ending;
     String style = "", message = "", query = "";
     City chosen;
     final Set<String> selected = new LinkedHashSet<>();
     final List<City> results = new ArrayList<>();
-    enum Destination { HOME, WELCOME, CITY, REVIEW, TOPICS, SETUP }
+    enum Destination { HOME, WELCOME, AUTHENTICATED, CITY, REVIEW, TOPICS, SETUP }
     Destination destination;
     EditionThought current;
     private long presenceWindow = -1;
@@ -44,6 +45,7 @@ public final class LiveState extends ViewModel {
         if (client != null) return;
         client = transport;
         prefs = client.prefs;
+        usage = new Usage((StatifyApp) client.app, prefs);
         goods = new GoodThings(client);
         restore();
     }
@@ -123,6 +125,7 @@ public final class LiveState extends ViewModel {
     }
 
     void signIn(Activity activity) {
+        if (!Agreement.current(prefs) || busy) return;
         if (!client.configured()) {
             message = "Google sign-in hasn’t been configured for this build.";
             changed();
@@ -131,7 +134,8 @@ public final class LiveState extends ViewModel {
         begin();
         client.signIn(activity).addOnCompleteListener(task -> {
             if (!task.isSuccessful()) { failure(task.getException()); return; }
-            loadProfile();
+            restore();
+            finish(Destination.AUTHENTICATED);
         });
     }
 
@@ -297,6 +301,20 @@ public final class LiveState extends ViewModel {
     }
 
     void end(Activity activity, boolean delete) {
+        if (busy) return;
+        usage.stop();
+        if (!client.restoreAccount()) {
+            if (delete) {
+                // Signing in with a new credential could create an account before agreement.
+                message = "Your session has expired. Nothing was deleted. Verify deletion by email using your original Google account.";
+                changed();
+            } else {
+                client.signOutLocally();
+                finishExit("Signed out on this phone. Cloud data is unchanged. Reminders may still arrive.");
+            }
+            return;
+        }
+        ending = true;
         begin();
         bookmarkRequest++;
         // A deletion request retires consent on the server in the same transaction.
@@ -306,17 +324,22 @@ public final class LiveState extends ViewModel {
                         ? client.history(client.history.removal()) : Tasks.forResult(done))
                 .onSuccessTask(done -> delete ? client.deleteAccount(activity) : client.signOut())
                 .addOnCompleteListener(task -> {
+                    ending = false;
                     if (!task.isSuccessful()) { failure(task.getException()); return; }
-                    clear();
-                    syncedSaves.clear();
-                    listFailed = false;
-                    writing = null;
-                    draft = pausedDate = null;
-                    goods.clearSession();
-                    restore();
-                    if (delete) message = "Account deletion requested. You’re signed out and local history is cleared.";
-                    finish(Destination.WELCOME);
+                    finishExit(delete ? "Account deletion requested. You’re signed out and local history is cleared." : "");
                 });
+    }
+
+    private void finishExit(String notice) {
+        clear();
+        syncedSaves.clear();
+        listFailed = false;
+        writing = null;
+        draft = pausedDate = null;
+        goods.clearSession();
+        restore();
+        message = notice;
+        finish(Destination.WELCOME);
     }
 
     private boolean valid(EditionThought item, City city, long window) {

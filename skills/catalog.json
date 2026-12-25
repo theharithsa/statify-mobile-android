@@ -166,6 +166,9 @@
       ],
       "entrypoints": [
         "app/src/main/java/com/statify/app/MainActivity.java",
+        "app/src/main/java/com/statify/app/Agreement.java",
+        "app/src/main/java/com/statify/app/Usage.java",
+        "app/src/main/java/com/statify/app/UsageSdk.java",
         "app/src/main/java/com/statify/app/DailyCard.java",
         "app/src/main/java/com/statify/app/Butterfly.java",
         "app/src/main/java/com/statify/app/WisdomArt.java",

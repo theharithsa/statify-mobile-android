@@ -5,6 +5,12 @@ description: Maintain Statify Android sign-in, city clocks, statify.today routin
 
 # Android
 
+## Agree before sign-in and choose analytics separately
+
+Version 1 of the policy appears before Google sign-in, including on upgrade. A returning reader can decline and choose a confirmed exit. Private writing stays locked if credentials expire. After sign-in both analytics buttons are equal and nothing is selected. Settings ends with Policy notes. A Yes enables the three reader opens and a count of distinct days for 1–7 January 2027 in configured builds. No leaves the reader unchanged.
+
+A synthetic adapter test cannot establish connected release behaviour. Check signed Play upgrade, real Google sign-in, signed device network traffic and the Play data safety form before release. Keep Firebase Analytics and backend telemetry off. Retain the withdrawal notice. Never add an item, tradition, writing, account identifier, location, support use, Keep or Let it go to usage events.
+
 ## Morning and evening readings
 
 One closed Daily card follows the edition. Seven morning summaries and eleven sourced evening lines are packaged for review. Nine traditions take turns. The opening follows the card’s bounds, then reveals each stroke, source and paragraph. The new butterfly uses the existing visibility-aware animation clock.
@@ -57,3 +63,5 @@ Keep a reviewed thought’s ID, slots, category and original wording for old rec
 Use [the reader contract](../../docs/statify.md#one-good-thing) and [disclosure draft](../../docs/live-android.md#daily-card-and-play-disclosure-draft). GoodThings owns the local switch, suppression and saved items. The dedicated bundled shelf keeps each saved story ID tied to immutable text in the APK. Retain past records when extending the calendar. DailyCard uses one fixed shuffle per nine dates. Keep the three Hindu books on one rotating turn. Compare every passage with the approved fixture via scripts/verify_wisdom.py and review the source scan before changing either file.
 
 GoodThing validates the bounded public file independently. Accept only the reviewed NASA Earth Observatory article path there. Never import editorial seed permissions into the Internet parser. Preserve attribution and the NASA disclaimer only on NASA items. Check the [device journeys](../../docs/testing.md#daily-card-checks). Never include a line, tradition, URL, card preference, or private response in analytics, cloud history or reminders.
+
+For analytics regression checks, inject the offline event sink through AppFlows. Tap the real reader controls to distinguish opening from collapsing or saving, and cover both No and withdrawal. Before exercising the share editor, wait for its resumed activity and visible control. Main thread idle alone cannot prove a new activity is ready.

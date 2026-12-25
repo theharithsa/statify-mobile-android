@@ -94,6 +94,8 @@ public class ReaderWindowTest {
         assertEquals(firstLine,actual);
     }
     @Test public void staleAndDisabledRemindersLeaveNavigationAlone(){
+        assertTrue(Agreement.accept(client.prefs));
+        live.usage.choose(false);
         client.prefs.edit().putBoolean("notifications",true).commit();
         try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(MainActivity.class)){
             AppFlows flow=new AppFlows();

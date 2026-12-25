@@ -33,7 +33,8 @@ public final class EditionMessagingService extends FirebaseMessagingService {
 
     @Override public void onNewToken(String token) {
         // Fetch the SDK's current token when our serialized update runs, not an older event's value.
-        LiveClient.get(this).refreshToken();
+        LiveClient client = LiveClient.get(this);
+        if (Agreement.current(client.prefs)) client.refreshToken();
     }
 
     // For background notification+data payloads FCM uses the manifest defaults and launcher.
@@ -56,6 +57,7 @@ public final class EditionMessagingService extends FirebaseMessagingService {
     }
 
     @Override public void onMessageReceived(RemoteMessage message) {
+        if (!Agreement.current(LiveClient.get(this).prefs)) return;
         String editionId = message.getData().get("editionId");
         if (editionId == null || !PauseBook.validEdition(editionId) ||
                 !LiveClient.get(this).notifications() || !permitted(this)) return;

@@ -16,6 +16,7 @@ final class OfflineClient extends LiveClient {
     boolean cancelled, empty, sensitive, unregistered, returning, failReport, failEdition, full;
     boolean failPresence, oldProfile;
     String reader = "offline-test";
+    String simulatedCredential;
     TaskCompletionSource<Map<String,Object>> pendingPresence;
     int editionRequests;
     int goodRequests;
@@ -39,12 +40,17 @@ final class OfflineClient extends LiveClient {
     static final String REFLECTION = "The quietest hour can hold a question without needing an answer.";
 
     OfflineClient(StatifyApp context) { super(context); }
-    @Override void resume() {}
+    @Override boolean restoreAccount() { return active(); }
+    @Override void refreshToken() {}
     @Override boolean configured() { return true; }
-    @Override String uid() { return prefs.getString("uid", ""); }
+    @Override String uid() { return simulatedCredential == null ? prefs.getString("uid", "") : simulatedCredential; }
     @Override String name() { return "Alex"; }
     @Override Task<Map<String,Object>> signIn(Activity activity) {
         if (cancelled) return Tasks.forException(new androidx.credentials.exceptions.GetCredentialCancellationException());
+        if (simulatedCredential != null) {
+            simulatedCredential = reader;
+            return completeGoogleSignIn();
+        }
         prefs.edit().putString("uid",reader).apply();
         return Tasks.forResult(EMPTY);
     }

@@ -29,6 +29,7 @@ public class MainActivity extends Surface {
     final Runnable tick=()->{if(HOME.equals(this.page))draw(0);schedule();};
     final ArrayList<String> stack=new ArrayList<>();
     LiveState live;
+    Usage usage;
     EditionBook book;
     PauseBook pauses;
     Set<String> selection;
@@ -62,14 +63,21 @@ public class MainActivity extends Surface {
         live=new ViewModelProvider(this).get(LiveState.class);
         live.bind(LiveClient.get(this));
         prefs=live.prefs;
+        usage=live.usage;
         book=new EditionBook(prefs);
         pauses=new PauseBook(prefs);
         selection=live.selected;
         getOnBackPressedDispatcher().addCallback(this,new androidx.activity.OnBackPressedCallback(true){
             @Override public void handleOnBackPressed(){requestBack();}
         });
-        boolean active=live.client.active();
-        if(saved!=null && active && live.client.uid().equals(saved.getString("owner"))){
+        boolean agreed=Agreement.current(prefs);
+        boolean active=agreed&&live.client.active();
+        if(!agreed){
+            usage.stop();
+            stack.add(Agreement.INTRO);
+            if(saved!=null&&saved.getBoolean("declined"))stack.add(Agreement.REFUSED);
+        }else if(active&&!usage.answered())stack.add(Agreement.ANALYTICS);
+        else if(saved!=null && active && live.client.uid().equals(saved.getString("owner"))){
             ArrayList<String> pages=saved.getStringArrayList("pages");
             if(pages!=null)stack.addAll(pages);
             if(live.reportTarget==null)stack.remove(REPORT);
@@ -84,8 +92,32 @@ public class MainActivity extends Surface {
         if(saved==null)addContentView(new Splash(this),new ViewGroup.LayoutParams(-1,-1));
         if(active && WELCOME.equals(page) && !live.busy)live.loadProfile();
     }
+    void agree(){
+        if(!Agreement.INTRO.equals(page)||live.busy)return;
+        if(!Agreement.accept(prefs)){toast("Couldn’t save your choice. Please try again.");return;}
+        live.client.resume();
+        live.restore();
+        enterAccount();
+    }
+    private void enterAccount(){
+        if(!Agreement.current(prefs)){reset(Agreement.INTRO);return;}
+        if(!live.client.active()){reset(WELCOME);return;}
+        if(!usage.answered()){reset(Agreement.ANALYTICS);return;}
+        reset(City.restore(prefs)==null?WELCOME:HOME);
+        startReader();
+        if(WELCOME.equals(page)&&!live.busy)live.loadProfile();
+    }
+    void chooseUsage(boolean yes){
+        if(!Agreement.ANALYTICS.equals(page)||!Agreement.current(prefs)||!live.client.active())return;
+        boolean editing=usage.answered();
+        usage.choose(yes);
+        if(editing){
+            if(yes)usage.opened(LocalDate.now(zone()));
+            back();
+        }else enterAccount();
+    }
     private boolean currentReminder(Intent intent){
-        return live.client.notifications() && City.restore(prefs)!=null &&
+        return Agreement.current(prefs) && usage.answered() && live.client.notifications() && City.restore(prefs)!=null &&
                 Edition.id(currentWindow()).equals(intent.getStringExtra("editionId"));
     }
     @Override protected void onNewIntent(Intent intent){
@@ -97,6 +129,8 @@ public class MainActivity extends Surface {
     }
     @Override protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);
+        out.putBoolean("declined",Agreement.REFUSED.equals(page));
+        if(!Agreement.current(prefs))return;
         out.putString("owner",live.client.uid());
         if(LINE.equals(page))out.putString("writingKey",live.client.holdWriting(live.writing,live.draft));
         out.putStringArrayList("pages",new ArrayList<>(stack));
@@ -110,8 +144,13 @@ public class MainActivity extends Surface {
     long currentWindow(){return EditionThought.now(zone());}
     @Override protected void onStart(){
         super.onStart();
-        live.goods.foreground(this::updateGoodThing);
         live.listen(this::liveChanged,this::updatePresence);
+        startReader();
+    }
+    private void startReader(){
+        if(live.ending||!Agreement.current(prefs)||!live.client.active()||!usage.answered())return;
+        usage.opened(LocalDate.now(zone()));
+        live.goods.foreground(this::updateGoodThing);
         updateGoodThing();
         if(live.client.active())live.client.flush();
         if(HOME.equals(page))live.returning();
@@ -128,11 +167,12 @@ public class MainActivity extends Surface {
         LiveState.Destination target=live.destination;live.destination=null;
         if(target!=null){
             switch(target){
+                case AUTHENTICATED:enterAccount();return;
                 case HOME:reset(HOME);schedule();return;
                 case WELCOME:
                     goodTab=false;expandedGood=null;goodLimit=20;
                     savedLimit=20;locatedOnce=false;getIntent().removeExtra("editionId");
-                    reset(WELCOME);return;
+                    reset(Agreement.INTRO);return;
                 case CITY:reset(CITY);return;
                 case TOPICS:open(TOPICS);return;
                 case REVIEW:stack.add(CITY);draw(1);return;
@@ -155,6 +195,7 @@ public class MainActivity extends Surface {
     }
     @Override protected void onResume(){
         super.onResume();
+        if(live.ending||!Agreement.current(prefs)||!live.client.active()||!usage.answered())return;
         if(ALERTS.equals(page)||(HOME.equals(page)&&
                 (shownWindow!=currentWindow()||live.needsRefresh(currentWindow()))))draw(0);
         schedule();
@@ -208,12 +249,12 @@ public class MainActivity extends Surface {
         goodPanel=null;
         joinButton=sharedCount=joinHint=null;
         begin();
-        if(!HOME.equals(page)&&!WELCOME.equals(page)){
+        if(!HOME.equals(page)&&!WELCOME.equals(page)&&!Agreement.screen(page)){
             LinearLayout bar=pinHeader(page,stack.size()>1?this::requestBack:null);
             if(City.restore(prefs)==null){
                 if(stack.size()==1){
                     TextView out=type("Sign out",15,INK,true);out.setGravity(Gravity.CENTER);
-                    out.setMinWidth(dp(85));out.setMinHeight(dp(48));bar.addView(out,-2,-2);click(out,()->live.end(this,false));
+                    out.setMinWidth(dp(85));out.setMinHeight(dp(48));bar.addView(out,-2,-2);click(out,()->confirmAccount(false));
                 }else bar.addView(type(TOPICS.equals(page)?"2 / 3":"3 / 3",14,MUTED,false));
             }
         }
@@ -221,6 +262,9 @@ public class MainActivity extends Surface {
         if(live.busy&&!WELCOME.equals(page)&&!HOME.equals(page)){
             space();artwork(1,120,true);center("One moment…",18,MUTED,12);space();
         }else switch(page){
+            case Agreement.INTRO:Agreement.before(this);break;
+            case Agreement.REFUSED:Agreement.declined(this);break;
+            case Agreement.ANALYTICS:Agreement.analytics(this);break;
             case WELCOME:welcome();break;
             case CITY:city();break;
             case TOPICS:pickCategories();break;
@@ -253,7 +297,7 @@ public class MainActivity extends Surface {
         if(live.busy)center("Signing in…",17,MUTED,24);
         else if(live.client.active()){
             button("Retry",true,18,live::loadProfile);
-            button("Sign out",false,10,()->live.end(this,false));
+            button("Sign out",false,10,()->confirmAccount(false));
             option("Delete account","",()->confirmAccount(true));
         }else{
             // Google's pre-approved Android pill artwork, unchanged and aspect-preserving.
@@ -264,6 +308,11 @@ public class MainActivity extends Surface {
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(52));
             lp.setMargins(dp(24),dp(32),dp(24),0);body.addView(google,lp);
             click(google,()->live.signIn(this));
+            if(Agreement.existing(prefs)){
+                label("Sign in with the same Google account to unlock your writing and saves.",16,MUTED,18);
+                button("Sign out",false,12,()->confirmAccount(false));
+                option("Verify deletion by email","",()->openSource(StatifyEndpoint.PRIVACY+"#delete-account"));
+            }
         }
         TextView policy=center("Privacy & account deletion",14,MUTED,18);
         policy.setMinimumHeight(dp(52));click(policy,()->openSource(StatifyEndpoint.PRIVACY));
@@ -514,8 +563,10 @@ public class MainActivity extends Surface {
                 if(evening){
                     reading=new ReadingLayer(this,header,"Wisdom");
                     reading.wisdom(book);
+                    usage.record(Usage.Action.WISDOM);
                 }else{
                     expandedGood=expanded?null:item.id;
+                    if(!expanded)usage.record(Usage.Action.GOOD_NEWS);
                     updateGoodThing();
                 }
             });
@@ -555,6 +606,7 @@ public class MainActivity extends Surface {
                 PauseBook.Item item=pauses.item(Edition.id(shownWindow),reflection[0],quote.getText().toString());
                 reading=new ReadingLayer(this,quote,"Reflection");
                 reading.reflect(orbit,reflection,()->startWriting(item));
+                usage.record(Usage.Action.REFLECTION);
             });
             androidx.core.view.ViewCompat.replaceAccessibilityAction(quote,
                 androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
@@ -956,11 +1008,11 @@ public class MainActivity extends Surface {
         center("Signing out erases device saves, private writing and local history. Reminders stop on this device.",14,MUTED,16);
         option("Delete account","",()->confirmAccount(true));
     }
-    void confirmAccount(boolean delete){
-        new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
+    AlertDialog confirmAccount(boolean delete){
+        return new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
                 .setTitle(delete?"Delete your Statify account?":"Sign out of Statify?")
                 .setMessage(delete?"Choose the same Google account again to confirm. Your Statify data, preferences and history will be removed. This cannot be undone.":
-                        "This erases your private writing, saved thoughts and recent editions on this device. Reminders stop. Your cloud history is unchanged.")
+                        "This erases your private writing, saved thoughts and recent editions on this phone. Cloud history is unchanged. If your session expired, reminders may still arrive.")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton(delete?"Verify and delete":"Sign out",(dialog,index)->live.end(this,delete)).show();
     }
@@ -977,7 +1029,9 @@ public class MainActivity extends Surface {
         option(LOOK,prefs.contains("dark")?dark?"Dark":"Light":"System",()->open(LOOK));
         option(ALERTS,live.client.notifications()?"On":"Off",()->open(ALERTS));
         option(PRIVACY,"",()->open(PRIVACY));
-        option("Privacy & account deletion","",()->openSource(StatifyEndpoint.PRIVACY));
+        option(Agreement.ANALYTICS,usage.enabled()?"On":"Off",()->open(Agreement.ANALYTICS));
+        label(Agreement.STOP,14,MUTED,8);
+        divider(16);
         EditionThought shown=live.current;
         if(reportable(shown))option("Report this thought","",()->openReport(shown));
         option("Contact Statify","",()->openSource(StatifyEndpoint.CONTACT));
@@ -985,6 +1039,7 @@ public class MainActivity extends Surface {
         option("Creative Commons Attribution 4.0","",()->openSource("https://creativecommons.org/licenses/by/4.0/"));
         space();
         center("Statify   /   "+BuildConfig.VERSION_NAME,13,MUTED,40);
+        option("Policy notes","",()->openSource(StatifyEndpoint.PRIVACY));
     }
     void privacy(){
         PauseHistory history=live.client.history;
