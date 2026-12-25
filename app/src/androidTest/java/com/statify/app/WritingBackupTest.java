@@ -23,6 +23,8 @@ public final class WritingBackupTest {
         book=new PauseBook(store);
         flow.client.backupTransport=body->{
             Map<String,Object> result=new HashMap<>();
+            assertEquals(DeviceSync.device(flow.app,flow.client.uid()),body.get("device"));
+            if("backupPut".equals(body.get("op")))assertEquals(6,body.get("notice"));
             if(offline)return LiveClient.failure("offline");
             if("backupRead".equals(body.get("op"))){
                 result.put("frame",frame);result.put("revision",revision);return Tasks.forResult(result);
@@ -75,6 +77,48 @@ public final class WritingBackupTest {
         assertTrue(book.items().get(0).line.isEmpty());
         assertEquals(0,sent);
     }
+    @Test public void firstKeepCreatesOneKeyAndOtherPhonesNeedItBeforeMerging()throws Exception{
+        assertTrue(store.getBoolean(DeviceSync.WRITING,false));
+        assertTrue(book.storeWriting(note));
+        assertTrue(act("auto","").startsWith("Encrypted"));
+        String recovery=flow.client.writingBackup.key();
+        assertFalse(store.getAll().toString().contains(recovery));
+        assertEquals(1,sent);
+        flow.screen.onActivity(a->{
+            android.app.AlertDialog dialog=a.confirmAccount(false);
+            android.widget.TextView message=dialog.findViewById(android.R.id.message);
+            assertTrue(message.getText().toString().contains("permanently lose access"));
+            assertEquals("Show key",dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).getText().toString());
+            dialog.cancel();
+        });
+        book.clear();
+        PauseBook.Item second=new PauseBook.Item("2026-12-25-3","life-005","Another thought.",false,"Another synthetic note");
+        assertTrue(book.storeWriting(second));
+        assertTrue(act("auto","").startsWith("Link this phone"));
+        assertEquals(1,sent);
+        assertTrue(act("restore",recovery).startsWith("Restored"));
+        long until=android.os.SystemClock.elapsedRealtime()+6000;
+        while(flow.client.writingBackup.pending()&&android.os.SystemClock.elapsedRealtime()<until)
+            android.os.SystemClock.sleep(20);
+        assertEquals(2,sent);
+        assertEquals(2,book.items().size());
+        String plain=WritingKeys.open(WritingKeys.recovery(recovery),WritingBackup.aad(flow.client.uid(),revision),frame);
+        assertEquals(2,WritingBackup.unpack(plain).size());
+        // A deletion on the other phone clears its line but preserves a local bookmark.
+        book.setBookmark(note,true);
+        revision=UUID.randomUUID().toString();
+        frame=WritingKeys.seal(WritingKeys.recovery(recovery),WritingBackup.aad(flow.client.uid(),revision),
+                WritingBackup.payload(Collections.singletonList(second)));
+        assertEquals("Writing synced.",act("pull",""));
+        PauseBook.Item remaining=book.item(note.edition,note.thoughtId,note.text);
+        assertTrue(remaining.saved);assertTrue(remaining.line.isEmpty());
+        revision=UUID.randomUUID().toString();frame="";
+        assertTrue(act("pull","").contains("deleted"));
+        assertFalse(store.getBoolean(DeviceSync.WRITING,true));
+        flow.screen.onActivity(a->flow.client.writingBackup.refresh());
+        assertEquals(2,sent);
+    }
+
     @Test public void onlyCorrectKeyAccountAndRevisionCanRestoreAfterRotation()throws Exception{
         String key=WritingKeys.newRecoveryKey(),second=WritingKeys.newRecoveryKey();
         assertTrue(book.storeWriting(note));
@@ -122,7 +166,7 @@ public final class WritingBackupTest {
         OnlineLibrary.backupHeader("draft");
         assertFalse(OnlineLibrary.backupAvailable());
         assertTrue(book.release(note,note.line,System.currentTimeMillis()));
-        flow.tap("Settings");flow.tap(WritingBackup.PAGE);
+        flow.tap("Settings");flow.tap(DeviceSync.PAGE);flow.tap(WritingBackup.PAGE);
         flow.see("Restore to Saved");
         flow.screen.onActivity(a->{
             assertNull(flow.find(a.content,"Generate recovery key"));
@@ -146,8 +190,8 @@ public final class WritingBackupTest {
         long now=System.currentTimeMillis();
         assertTrue(book.release(note,note.line,now));
         assertTrue(book.storeWriting(note.write("Newer")));
-        flow.tap("Settings");flow.tap(WritingBackup.PAGE);
-        flow.see("Encrypted backup off");flow.see("Delete now");
+        flow.tap("Settings");flow.tap(DeviceSync.PAGE);flow.tap(WritingBackup.PAGE);
+        flow.see("Encrypted writing");flow.see("Delete now");
         flow.screen.onActivity(a->assertTrue((a.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0));
         flow.tap("Restore to Saved");
         assertEquals("Newer",book.items().get(0).line);

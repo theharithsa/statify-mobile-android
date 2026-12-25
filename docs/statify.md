@@ -1,5 +1,15 @@
 # Statify experience and implementation plan
 
+## Saved across devices · build 23
+
+[Issue #62](https://github.com/theharithsa/statify-mobile-android/issues/62) · [Reader guide](live-android.md#build-23) · [Verification](testing.md#build-23-checks)
+
+Notice 6 covers previously saved items and new saves. Preserve prior stops. The account check runs before initial setup. A random installation UUID per account scopes the four-device registry. Keep this handle out of telemetry. Cloud history and usage collection stay separate.
+
+Public bookmarks use the saved grant. Kept writing uses its own end-to-end encrypted snapshot. The first phone generates the key locally only after checking for an existing copy or deletion marker. Another phone imports that key privately. The backend receives ciphertext and revision metadata. A sealed baseline supports merging independent edits and recognizing conflicts. Let it go stays out of the snapshot.
+
+The image share uses the C3 butterfly and the reader palette. Settings groups day, appearance, data and app information. Public interactions use the fixed action names in `Usage.Action`. Each accepted action emits a custom user action and `com.statify.mobile.action` with action name, platform and build only. Never add reader input, content IDs, contact fields, installation handles or sync events. Screen recording stays off.
+
 ## Daily reading and optional bookmark sync · build 22
 
 [Issue #60](https://github.com/theharithsa/statify-mobile-android/issues/60) keeps one thought in Today. **Settings → Check for updates** refreshes the checked edition, source notes and any reviewed additions. Readers can revisit their own saves from the timeline or calendar. The app has no catalog of future readings. The bundled library is version 6 with 160 sourced explanations in revision 3. Incoming weekly additions have an independent revision and must extend the prior set. Receiving updates does not activate any publishing schedule.

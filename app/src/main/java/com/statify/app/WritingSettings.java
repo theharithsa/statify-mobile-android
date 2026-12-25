@@ -32,7 +32,10 @@ final class WritingSettings {
         host.label("Private writing",24,host.INK,24);
         copy("Kept notes are encrypted on this phone. Anyone who can open your signed-in app can read them in Saved.");
         host.divider(20);
-        if(on||sync.pending()||OnlineLibrary.backupAvailable()){
+        if(DeviceSync.blocked(host.prefs)){
+            copy(DeviceSync.explanation(host.prefs));
+            host.option(DeviceSync.DEVICES,"",()->host.open(DeviceSync.DEVICES));
+        }else if(on||sync.pending()||OnlineLibrary.backupAvailable()||sync.needsKey()){
             backupControls(on);
             host.divider(22);
         }
@@ -63,7 +66,7 @@ final class WritingSettings {
             view.postDelayed(()->{if(here()&&view==host.body)host.draw(0);},
                     Math.max(100,Math.min(60000,ReleasedWriting.deadline(releases.get(0))-System.currentTimeMillis())));
         }
-        if(!on&&!sync.pending()&&!OnlineLibrary.backupAvailable()){
+        if(!on&&!sync.pending()&&!OnlineLibrary.backupAvailable()&&!sync.needsKey()&&!DeviceSync.blocked(host.prefs)){
             host.divider(22);
             host.option("Already have a recovery key?","",()->{
                 if(!here())return;
@@ -78,17 +81,38 @@ final class WritingSettings {
         host.space();
     }
     private void backupControls(boolean on){
-        host.label(on?"Encrypted backup on":"Encrypted backup off",20,host.INK,20);
-        copy("Backup sends kept notes, their dates and the related thoughts to your account, encrypted here first. Statify can see the account, size and timing, but never receives the key.");
-        copy("Keep your key somewhere safe outside Statify. You’ll need it after signing out or changing phones. We can’t recover it.");
-        if(sync.pending()){
-            copy("A change is pending. A previous cloud copy may still exist. Reconnect before signing out. If you changed keys, keep both until you see confirmation.");
-            host.button("Retry backup",true,18,()->run("sync",""));
+        boolean wants=host.prefs.getBoolean(DeviceSync.WRITING,false);
+        host.label(on&&wants?"Encrypted backup on":wants?"Encrypted writing":"Encrypted backup off",20,host.INK,20);
+        if(!sync.status.isEmpty()&&host.live.message.isEmpty())copy(sync.status);
+        if(!wants){
+            copy("Your writing stays on this phone. Turn on sync to encrypt kept notes with one key across your devices.");
+            host.button("Turn on writing sync",true,16,()->{
+                host.prefs.edit().putBoolean(DeviceSync.WRITING,true).apply();
+                if(on){sync.refresh();status("Checking your backup…");}
+                else run("create",WritingKeys.newRecoveryKey());
+            });
+        }else if(sync.needsKey()){
+            copy("Get a code on your linked phone in Saved & sync → Writing & backup → Link another phone.");
+            host.button("Scan a code",true,16,()->KeyTransfer.scan(host,key->{if(here())run("restore",key);}));
+        }else if(sync.pending()){
+            copy("Your changes will sync when you reconnect. Keep this phone signed in until they finish.");
+            host.button("Retry backup",true,16,()->run("sync",""));
         }else if(on){
+            copy("Only phones with your key can read your writing. Save the key before signing out. Statify can’t replace it.");
+            host.button("Link another phone",true,16,()->{
+                try{KeyTransfer.show(host,sync.key());}
+                catch(Exception unavailable){status("Couldn’t open your key. Check sync and try again.");}
+            });
             host.option("Rotate recovery key","",()->enter("rotate"));
-        }else host.button("Generate recovery key",true,18,()->enter("create"));
-        host.option("Restore with a key","",()->enter("restore"));
-        host.option("Delete cloud backup","",this::deleteBackup);
+        }else{
+            copy("Sync is on. Statify makes a key on this phone when you keep your first note. Your key stays with you.");
+            host.option("Keep writing on this phone","",()->{
+                host.prefs.edit().putBoolean(DeviceSync.WRITING,false).apply();
+                host.draw(0);
+            });
+        }
+        if(!on||sync.needsKey())host.option("Restore with a key","",()->enter("restore"));
+        if(on||sync.needsKey()||sync.pending())host.option("Delete cloud backup","",this::deleteBackup);
     }
     private void deleteBackup(){
         host.confirmRemoval("Delete your encrypted backup?",
@@ -113,7 +137,7 @@ final class WritingSettings {
         int padding=host.dp(24);
         box.setPadding(padding,padding,padding,0);
         TextView copy=host.type(restore?"Enter your saved key. This enables backup for kept notes on this phone. A different note for the same thought won’t be overwritten.":
-                "Write down this key. You’ll see it only once. Enter it below to confirm you saved it. Only you can restore a backup with it.",16,host.INK,false);
+                "Write down this key. You’ll see it only once. Enter it below to confirm you saved it. Your other phones will need this new key.",16,host.INK,false);
         box.addView(copy);
         if(!restore){
             TextView key=host.type(code,19,host.INK,true);

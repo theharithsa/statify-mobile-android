@@ -85,6 +85,10 @@ final class UsageSdk implements Usage.Sink {
             Dynatrace.createUserAction(new UserActionConfiguration(action.name)
                     .withCompleteAutomatically(false)).complete();
         } catch (RuntimeException unavailable) { /* Never interrupt a pause. */ }
+        try {
+            Dynatrace.sendBizEvent("com.statify.mobile.action",new JSONObject()
+                    .put("action",action.name).put("platform","android").put("build",BuildConfig.VERSION_CODE));
+        } catch (JSONException | RuntimeException unavailable) { /* No persistence or retry. */ }
     }
 
     @Override public synchronized void stop() {

@@ -159,6 +159,12 @@ final class SavedReadings {
         }
         LocalDate today=LocalDate.now(a.zone());
         if(focus==null)focus=days.isEmpty()?today:days.firstKey();
+        if(DeviceSync.blocked(a.prefs)){
+            a.label(DeviceSync.explanation(a.prefs),15,a.MUTED,16);
+            a.option(DeviceSync.DEVICES,"",()->a.open(DeviceSync.DEVICES));
+        }else if(a.live.client.writingBackup.needsKey()&&DeviceSync.active(a.prefs,DeviceSync.WRITING)){
+            a.option("Unlock your writing","",()->a.open(WritingBackup.PAGE));
+        }
         tabs();
         int total=earlier.size();
         for(List<Entry> entries:days.values())total+=entries.size();

@@ -78,18 +78,25 @@ public final class UsageTest {
         assertEquals(List.of(1,2,3,4,5,6,7),sink.counts);
     }
 
-    @Test public void onlyThreeActionNamesAndWithdrawalTakesImmediateEffect() {
+    @Test public void onlyFixedPublicActionNamesAndWithdrawalTakesImmediateEffect() {
         usage.choose(true);
         usage.opened(JAN1);
         for (Usage.Action action : Usage.Action.values()) usage.record(action);
-        assertEquals(Arrays.asList("statify.reflection_opened","statify.good_news_opened",
-                "statify.wisdom_opened"),sink.actions);
+        int size=Usage.Action.values().length;
+        assertEquals(size,new java.util.HashSet<>(sink.actions).size());
+        assertTrue(sink.actions.containsAll(Arrays.asList("statify.reflection_opened","statify.good_news_opened",
+                "statify.wisdom_opened","statify.readings_refresh","statify.share_opened")));
+        for(String name:sink.actions){
+            assertTrue(name.matches("statify[.][a-z_]+"));
+            assertFalse(name.matches(".*(writing|note|key|location|city|account|support|belief|tradition|saved|profile|contact|report|sync|release).*")
+                    && !name.equals("statify.reminders_saved"));
+        }
         usage.choose(false);
         int starts = sink.starts;
         usage.record(Usage.Action.REFLECTION);
         usage.opened(JAN1.plusDays(1));
         assertEquals(starts,sink.starts);
-        assertEquals(3,sink.actions.size());
+        assertEquals(size,sink.actions.size());
         assertEquals(List.of(1),sink.counts);
         usage.choose(true);
         usage.opened(JAN1);

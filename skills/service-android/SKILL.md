@@ -5,6 +5,16 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Android 0.12.0 · build 23
+
+[Issue #62](https://github.com/theharithsa/statify-mobile-android/issues/62) · [Reader guide](../../docs/live-android.md#build-23) · [Checks](../../docs/testing.md#build-23-checks) · [Rollout](../../docs/release-plan.md#build-23-rollout)
+
+- Require notice 6 before enabling the new defaults. Honor the visible **Sync my saves** choice, previous explicit stops and remote deletion markers. Keep Cloud history and Analytics separate.
+- Check admission before setup. Scope each random UUID to the account and installation. Send it for sync, history list and record, registration and sign-out. Preserve the four-slot server limit, recent Google verification for removal and relinking, and access to account deletion.
+- Use `WritingBackup` for remote checks before key creation and `WritingMerge` for encrypted baseline reconciliation. Never upload a recovery key, QR code, released writing or plaintext notes. Keep the sign-out key warning. Test restore, wrong keys, concurrency, stale clients and deletion.
+- Keep **Check for updates** below the version in **About Statify**. Match Story, Portrait and Square outputs to the actual preview. Exclude private fields. Test optional public action counts against the enum and keep recording off.
+- Treat earlier build sections as historical when they describe older consent, Settings and sync defaults.
+
 ## Android 0.11.0 · build 22
 
 [Issue #60](https://github.com/theharithsa/statify-mobile-android/issues/60) · [Reader guide](../../docs/live-android.md#build-22) · [Regression checks](../../docs/testing.md#build-22-checks) · [Rollout](../../docs/release-plan.md#build-22-rollout)

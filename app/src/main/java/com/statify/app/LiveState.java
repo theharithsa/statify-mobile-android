@@ -122,6 +122,7 @@ public final class LiveState extends ViewModel {
             message = "For your security, verify your Google account again.";
         else if (error instanceof FirebaseFunctionsException) {
             switch (((FirebaseFunctionsException)error).getCode()) {
+                case RESOURCE_EXHAUSTED: message = FULL; break;
                 case UNAUTHENTICATED: message = "Please sign in again to continue."; break;
                 case PERMISSION_DENIED: message = "Unable to verify this app or account. Check your installation."; break;
                 case FAILED_PRECONDITION: message = "This change isn’t available yet. Check your settings."; break;
@@ -132,6 +133,24 @@ public final class LiveState extends ViewModel {
         finish(null);
     }
 
+    static final String FULL="Statify is full for now. Thank you for coming. Please try again another day.";
+    private Map<String,Object> admitted;
+    private String acceptedFor;
+    boolean waitingForAdmission(){
+        return City.restore(prefs)==null&&!client.uid().equals(acceptedFor);
+    }
+    private boolean admitted(Map<String,Object> reply){
+        if("full".equals(reply.get("admission"))){message=FULL;finish(null);return false;}
+        try{
+            if(!"admitted".equals(reply.get("admission")))throw new IllegalArgumentException();
+            DeviceSync.status(prefs,reply);
+            acceptedFor=client.uid();
+            return true;
+        }catch(IllegalArgumentException invalid){
+            message="Couldn’t check your place. Please try again.";finish(null);return false;
+        }
+    }
+
     void signIn(Activity activity) {
         if (!Agreement.current(prefs) || busy) return;
         if (!client.configured()) {
@@ -140,8 +159,11 @@ public final class LiveState extends ViewModel {
             return;
         }
         begin();
-        client.signIn(activity).addOnCompleteListener(task -> {
+        admitted=null;acceptedFor=null;
+        client.signIn(activity).onSuccessTask(done->client.getProfile()).addOnCompleteListener(task -> {
             if (!task.isSuccessful()) { failure(task.getException()); return; }
+            if(!admitted(task.getResult()))return;
+            if(City.restore(prefs)==null)admitted=task.getResult();
             restore();
             finish(Destination.AUTHENTICATED);
         });
@@ -149,8 +171,14 @@ public final class LiveState extends ViewModel {
 
     void loadProfile() {
         begin();
-        client.getProfile().addOnCompleteListener(task -> {
+        Map<String,Object> cached=admitted;
+        admitted=null;
+        String user=client.uid();
+        (cached==null?client.getProfile():Tasks.forResult(cached)).addOnCompleteListener(task -> {
             if (!task.isSuccessful()) { failure(task.getException()); return; }
+            if(!client.active()||!user.equals(client.uid())){finish(null);return;}
+            if(!admitted(task.getResult()))return;
+            if(!usage.answered()){admitted=task.getResult();finish(Destination.AUTHENTICATED);return;}
             Object data = task.getResult().get("profile");
             if (data == null) {
                 restore();
@@ -284,7 +312,7 @@ public final class LiveState extends ViewModel {
                 Exception e = task.getException();
                 if (City.restore(prefs) == null && e instanceof FirebaseFunctionsException &&
                         ((FirebaseFunctionsException)e).getCode() == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED) {
-                    message = "Statify is full for now. Thank you for coming. Please try again another day.";
+                    message = FULL;
                     finish(null);
                 } else failure(e);
                 return;
@@ -316,6 +344,7 @@ public final class LiveState extends ViewModel {
         client.history("list").addOnCompleteListener(task -> {
             if (request != bookmarkRequest || !client.active() || !user.equals(client.uid())) return;
             listFailed = !task.isSuccessful();
+            if(listFailed)DeviceSync.failure(prefs,task.getException());
             if (!listFailed) {
                 syncedSaves.clear();
                 syncedSaves.putAll(client.history.deviceBookmarks(task.getResult().get("days")));
@@ -339,8 +368,13 @@ public final class LiveState extends ViewModel {
         });
     }
 
-    void end(Activity activity, boolean delete) {
+    void end(Activity activity,boolean delete){
+        end(activity,delete,false);
+    }
+
+    void end(Activity activity,boolean delete,boolean acknowledgedRemoteRemoval){
         if (busy) return;
+        boolean leaveCloud=acknowledgedRemoteRemoval&&client.saved.removing()&&DeviceSync.blocked(prefs);
         usage.stop();
         if (!client.restoreAccount()) {
             if (delete) {
@@ -362,7 +396,7 @@ public final class LiveState extends ViewModel {
                 ? client.withdrawLearning() : Tasks.forResult(LiveClient.EMPTY);
         cleanup.onSuccessTask(done -> !delete && !client.history.removal().isEmpty()
                         ? client.history(client.history.removal()) : Tasks.forResult(done))
-                .onSuccessTask(done -> delete ? Tasks.forResult(done) : client.saved.beforeSignOut())
+                .onSuccessTask(done -> delete||leaveCloud ? Tasks.forResult(done) : client.saved.beforeSignOut())
                 .onSuccessTask(done -> delete ? client.deleteAccount(activity) : client.signOut())
                 .addOnCompleteListener(task -> {
                     client.ending = ending = false;
@@ -381,6 +415,7 @@ public final class LiveState extends ViewModel {
     }
 
     private void finishExit(String notice) {
+        admitted=null;acceptedFor=null;
         clearPresence();
         clear();
         syncedSaves.clear();

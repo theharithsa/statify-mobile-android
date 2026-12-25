@@ -63,7 +63,7 @@ class LiveClient {
     final SavedSync saved;
 
     Task<Map<String,Object>> savedRequest(int token, Map<String,Object> body) {
-        return submit(() -> saved.accepts(token,body) ? call(StatifyEndpoint.PAUSE_HISTORY,body)
+        return submit(() -> saved.accepts(token,body) ? call(StatifyEndpoint.PAUSE_HISTORY,DeviceSync.request(app,uid(),body))
                 : failure("Session changed."));
     }
     final WritingBackup writingBackup;
@@ -72,7 +72,7 @@ class LiveClient {
         return submit(()->reader.equals(uid()) && Agreement.current(prefs) &&
                 session.equals(prefs.getString("writing.session",null)) &&
                 (!"backupPut".equals(data.get("op"))||generation.equals(prefs.getString("writing.generation","")))
-                ?call(StatifyEndpoint.PAUSE_HISTORY,data):failure("Session changed."));
+                ?call(StatifyEndpoint.PAUSE_HISTORY,DeviceSync.request(app,uid(),data)):failure("Session changed."));
     }
 
     static LiveClient get(Context context) {
@@ -210,9 +210,11 @@ class LiveClient {
         if (!Agreement.existing(prefs)) {
             // Carry only the pre-sign-in decision into the newly created local account.
             long acceptedAt = prefs.getLong(Agreement.DATE_KEY, 0);
+            boolean saves=prefs.getBoolean(DeviceSync.SAVES,false), writing=prefs.getBoolean(DeviceSync.WRITING,false);
             clearReader(prefs.edit().clear().putString("uid", uid())
                     .putInt(Agreement.VERSION_KEY, Agreement.VERSION)
-                    .putLong(Agreement.DATE_KEY, acceptedAt));
+                    .putLong(Agreement.DATE_KEY, acceptedAt)
+                    .putBoolean(DeviceSync.SAVES,saves).putBoolean(DeviceSync.WRITING,writing));
         } else if (notifications()) {
             refreshToken();
         }
@@ -265,7 +267,24 @@ class LiveClient {
     }
 
     Task<Map<String,Object>> getProfile() {
-        return submit(() -> call(StatifyEndpoint.GET_PROFILE, EMPTY));
+        return submit(() -> call(StatifyEndpoint.GET_PROFILE, DeviceSync.request(app,uid(),Collections.singletonMap("admission",true))));
+    }
+
+    Task<Map<String,Object>> devices(Activity activity,String op,String target) {
+        String user=uid();
+        Map<String,Object> request=new HashMap<>();
+        request.put("op",op);
+        if(target!=null)request.put("target",target);
+        Operation operation=()->Agreement.current(prefs)&&user.equals(uid())&&!ending
+                ?call(StatifyEndpoint.PAUSE_HISTORY,DeviceSync.request(app,uid(),request)):failure("Session changed.");
+        if("syncDevices".equals(op))return submit(operation);
+        if(!"syncRemove".equals(op)&&!"syncLink".equals(op))return failure("Unknown operation.");
+        return GoogleLogin.choose(activity).onSuccessTask(credential -> submit(() -> {
+            FirebaseUser signedIn=auth.getCurrentUser();
+            if(signedIn==null||!user.equals(uid()))return failure("Sign in again.");
+            return signedIn.reauthenticate(credential)
+                    .onSuccessTask(done->signedIn.getIdToken(true)).onSuccessTask(token->operation.run());
+        }));
     }
 
     Task<Map<String,Object>> search(String text, String country) {
@@ -304,9 +323,9 @@ class LiveClient {
             EditionMessagingService.createChannel(app);
             result = FirebaseMessaging.getInstance().getToken().onSuccessTask(token -> {
                 body.put("token", token);
-                return call(StatifyEndpoint.REGISTER_DEVICE, body);
+                return call(StatifyEndpoint.REGISTER_DEVICE, DeviceSync.request(app,uid(),body));
             });
-        } else result = call(StatifyEndpoint.REGISTER_DEVICE, body);
+        } else result = call(StatifyEndpoint.REGISTER_DEVICE, DeviceSync.request(app,uid(),body));
         return result.onSuccessTask(reply -> {
             prefs.edit().putBoolean("notifications", reminders).apply();
             return previouslyEnabled && !reminders ? dropToken(reply) : Tasks.forResult(reply);
@@ -363,7 +382,10 @@ class LiveClient {
         boolean destructive = op.equals("disable") || op.equals("clear");
         if (destructive) history.stop(op);
         else if (!history.removal().isEmpty()) return failure("Finish removing history first.");
-        return submit(() -> call(StatifyEndpoint.PAUSE_HISTORY, Collections.singletonMap("op",op)).onSuccessTask(result -> {
+        String owner=uid();
+        Map<String,Object> request=Collections.singletonMap("op",op);
+        return submit(() -> call(StatifyEndpoint.PAUSE_HISTORY, "list".equals(op)
+                ?DeviceSync.request(app,owner,request):request).onSuccessTask(result -> {
             Object state = result.get("enabled");
             String grant = PauseHistory.parseGrant(result.get("grant"));
             if (!(state instanceof Boolean) || (Boolean)state != !grant.isEmpty() ||
@@ -385,12 +407,12 @@ class LiveClient {
     }
 
     private void flushHistory() {
-        if (!active() || historySending) return;
+        if (!active() || historySending || DeviceSync.blocked(prefs)) return;
         Map<String,Object> body = history.next();
         if (body == null) return;
         String user = uid();
         historySending = true;
-        submit(() -> history.grant().equals(body.get("grant")) ? call(StatifyEndpoint.PAUSE_HISTORY, body)
+        submit(() -> user.equals(uid())&&history.grant().equals(body.get("grant")) ? call(StatifyEndpoint.PAUSE_HISTORY, DeviceSync.request(app,user,body))
                 : failure("History changed.")).addOnCompleteListener(task -> {
             historySending = false;
             if (!active() || !user.equals(uid()) || !history.grant().equals(body.get("grant"))) return;
@@ -398,7 +420,10 @@ class LiveClient {
                 Map<String,Object> result = task.getResult();
                 if (Boolean.FALSE.equals(result.get("enabled"))) { history.restore(null); return; }
                 if (!Boolean.TRUE.equals(result.get("accepted")) || !history.grant().equals(result.get("grant"))) return;
-            } else if (!EventError.permanent(task.getException())) return;
+            } else {
+                DeviceSync.failure(prefs,task.getException());
+                if(DeviceSync.blocked(prefs)||!EventError.permanent(task.getException()))return;
+            }
             history.acknowledge(body);
             flushHistory();
         });
@@ -445,7 +470,7 @@ class LiveClient {
     }
 
     Task<Map<String,Object>> signOut() {
-        return submit(() -> call(StatifyEndpoint.UNREGISTER_DEVICE, EMPTY).onSuccessTask(this::endSession));
+        return submit(() -> call(StatifyEndpoint.UNREGISTER_DEVICE, DeviceSync.request(app,uid(),EMPTY)).onSuccessTask(this::endSession));
     }
 
     Task<Map<String,Object>> deleteAccount(Activity activity) {

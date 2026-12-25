@@ -272,7 +272,10 @@ final class ReadingLayer {
             TextView book=paragraph("Read the source ↗",15,host.INK,true);
             book.setMinHeight(host.dp(48));
             buttonRole(book);
-            host.click(book,()->host.openSource(entry[2]));
+            host.click(book,()->{
+                if(MainActivity.HOME.equals(host.page))host.usage.record(Usage.Action.SOURCE);
+                host.openSource(entry[2]);
+            });
         }
         credit("reflection",entry[0],"Reflection · "+entry[0]+" · "+title);
     }
@@ -600,6 +603,8 @@ final class ReadingLayer {
     }
     void close(){
         if(closing||disposed)return;
+        if(MainActivity.HOME.equals(host.page)&&host.homeEdition!=null&&host.homeEdition.canShare())
+            host.usage.record(Usage.Action.CLOSE_READER);
         closing=true;
         returnFrom=time;returnScroll=scroll.getScrollY();
         animate(0,Math.min((long)time,closeMs));

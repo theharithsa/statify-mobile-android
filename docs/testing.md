@@ -1,5 +1,17 @@
 # Foundation checks
 
+## Build 23 checks
+
+[Issue #62](https://github.com/theharithsa/statify-mobile-android/issues/62) · Use synthetic accounts and writing. Keep keys, QR codes, note text, account details and install identifiers out of logs and screenshots.
+
+- Run the foundation checks, debug JVM tests, release lint, both debug APK builds and the complete offline instrumentation suite. Verify the candidate signing certificate, package and build number separately.
+- Check fresh sign-in, reopening a full account, a build 22 upgrade, changes to **Sync my saves** across rotation, previous opt-outs and tombstones. Confirm a blocked reader never enters setup or starts optional usage events.
+- Check **Saved & sync** and **Manage devices** with four linked installations and a fifth that cannot sync. Remove a lost phone, reauthenticate to relink and verify the slot limit. Verify partial connectivity, queue replay, signed-out account changes, Cloud history and opt-out or deletion.
+- Check automatic encryption, wrong keys, QR timeout, typed recovery, concurrent edits, key rotation, lost responses and unsent deletion. Verify that the first-device key can be viewed before sign-out or clearing device saves. Released writing must stay outside the cloud and expire locally. Use two signed-in phones to validate the actual key transfer and restore path.
+- Preview all three export ratios in both themes with long thoughts and credited cards. Verify sensitive editions cannot share. Check accessible labels and text scaling, including the updated Settings layout.
+- Exercise the analytics allowlist and opt-out with a fake sink. Inspect an authorized signed synthetic session separately for the fixed public action and days events, with no private fields or screen recording. A local pass cannot establish ingestion.
+- Repeat the build 22 reading checks with notice 6 and the current default sync choice. Record failures and unverified live steps separately.
+
 ## Build 22 checks
 
 Use a disposable emulator with airplane mode enabled and the instrumentation-only OfflineRunner. Run the full checks below for the candidate. These focused cases isolate problems in [reading sync](live-android.md#sync-saved-readings).

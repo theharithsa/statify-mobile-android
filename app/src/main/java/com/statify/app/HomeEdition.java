@@ -238,7 +238,7 @@ final class HomeEdition {
                 ?local.bookmark(true):local;
     }
 
-    private boolean canShare(){return id!=null&&(shown==null||!shown.sensitive);}
+    boolean canShare(){return id!=null&&(shown==null||!shown.sensitive);}
 
     private void share(){
         if(!current()||!canShare()){a.reset(MainActivity.HOME);return;}

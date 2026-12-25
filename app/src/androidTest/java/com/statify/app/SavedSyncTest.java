@@ -33,7 +33,7 @@ public final class SavedSyncTest {
         flow.start();
         client=flow.client;
         client.saved.reset();
-        client.prefs.edit().putBoolean("motion",false).apply();
+        client.prefs.edit().putBoolean("motion",false).putBoolean(DeviceSync.SAVES,false).apply();
         client.savedTransport=this::call;
         flow.begin();
         flow.see("Write");
@@ -61,14 +61,16 @@ public final class SavedSyncTest {
 
     private Task<Map<String,Object>> call(Map<String,Object> body) {
         String op=(String)body.get("op");
+        body=new HashMap<>(body);
+        assertEquals(DeviceSync.device(client.app,client.uid()),body.remove("device"));
         operations.add(op);
         assertFalse(body.toString().contains(NOTE));
         assertFalse(body.toString().contains(client.uid()));
         if (offline) return LiveClient.failure("offline");
         if (held!=null) return held.getTask();
         if ("savedEnable".equals(op)) {
-            assertEquals(2,body.size());
-            assertEquals(5,body.get("notice"));
+            assertEquals(Boolean.TRUE.equals(body.get("automatic"))?3:2,body.size());
+            assertEquals(6,body.get("notice"));
             if (grant==null) grant=UUID.randomUUID().toString();
             return Tasks.forResult(receipt(true));
         }
@@ -131,6 +133,22 @@ public final class SavedSyncTest {
         settled();
     }
 
+    @Test public void automaticSyncRequiresDisclosureAndHonoursDeletion(){
+        flow.screen.onActivity(a->{
+            client.prefs.edit().remove(DeviceSync.SAVES).apply();
+            Agreement.accept(client.prefs);
+            assertTrue(DeviceSync.active(client.prefs,DeviceSync.SAVES));
+            client.saved.connect();
+        });
+        settled();
+        assertEquals(Collections.singletonList("savedEnable"),operations);
+        flow.screen.onActivity(a->client.saved.disable());
+        waitFor(()->!client.saved.removing());
+        flow.screen.onActivity(a->{Agreement.accept(client.prefs);client.saved.connect();});
+        assertFalse(client.saved.enabled());
+        assertEquals(Arrays.asList("savedEnable","savedDisable"),operations);
+    }
+
     @Test public void consentImportsOfflineAndIssuedReadingsButNeverWriting() {
         PauseBook.Item old=book.offline(EDITION,ID,ThoughtLibrary.savedText(flow.app,ID),flow.app);
         PauseBook.Item note=old.bookmark(true).restrict().write(NOTE,LocalDateTime.of(2026,12,26,22,31));
@@ -143,7 +161,7 @@ public final class SavedSyncTest {
             client.prefs.edit().putString("wisdom.saved."+wisdom.id,"").apply();
             client.flush();
         });
-        flow.tap("Settings");flow.tap("Privacy & history");flow.see("Sync saved readings");
+        flow.tap("Settings");flow.tap("Saved & sync");flow.see("Sync saved readings");
         flow.screen.onActivity(a->SavedSettings.confirm(a).getButton(AlertDialog.BUTTON_NEGATIVE).performClick());
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         assertFalse(client.saved.enabled());
@@ -252,6 +270,24 @@ public final class SavedSyncTest {
         flow.screen.onActivity(a->client.flush());
         settled();
         assertEquals(2,server.size());
+    }
+
+    @Test public void removedPhoneCanSignOutWithExplicitWarningAboutPendingCloudRemoval(){
+        enable();
+        offline=true;
+        flow.screen.onActivity(a->client.saved.disable());
+        waitFor(()->client.saved.removing()&&client.saved.failed);
+        offline=false;
+        flow.screen.onActivity(a->{
+            client.prefs.edit().putBoolean(DeviceSync.REMOVED,true).apply();
+            android.app.AlertDialog dialog=a.confirmAccount(false);
+            android.widget.TextView message=dialog.findViewById(android.R.id.message);
+            assertTrue(message.getText().toString().contains("cancels the pending removal"));
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        });
+        flow.see(Agreement.INTRO);
+        assertFalse(client.active());
+        assertNotNull(grant);
     }
 
     @Test public void revocationStopsOfflineWritesAndInvalidatesInFlightResponses() {

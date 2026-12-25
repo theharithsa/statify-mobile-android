@@ -121,6 +121,13 @@ final class PauseBook {
         }
         return Item.restore(raw);
     }
+    boolean hasWriting(){
+        for(Map.Entry<String,?> row:data.getAll().entrySet()){
+            if(row.getKey().startsWith(PREFIX)&&row.getValue() instanceof String
+                    &&((String)row.getValue()).startsWith(SEALED))return true;
+        }
+        return false;
+    }
     void migrate(){
         for(Map.Entry<String,?> entry:data.getAll().entrySet()){
             if(!entry.getKey().startsWith(PREFIX)||!(entry.getValue() instanceof String))continue;
@@ -203,19 +210,24 @@ final class PauseBook {
         String recovery=undo==null?null:data.getString(undo,null);
         String dirty=data.getString(WritingBackup.DIRTY,null);
         String generation=data.getString("writing.generation",null);
+        String erase=WritingBackup.ERASE+item.key(), erased=data.getString(erase,null);
         try {
             SharedPreferences.Editor edit=edit(item);
             if(undo!=null)edit.putString(undo,value);
             if(undo==null||value==null||old!=null&&!item(item.edition,item.thoughtId,item.text).line.isEmpty()){
                 String changed=UUID.randomUUID().toString();
                 edit.putString("writing.generation",changed);
-                if(WritingBackup.enabled(data))edit.putString(WritingBackup.DIRTY,changed);
+                if(WritingBackup.enabled(data)||data.getBoolean(DeviceSync.WRITING,false)){
+                    if(item.line.isEmpty())edit.putString(erase,changed);
+                    else edit.remove(erase);
+                    if(WritingBackup.enabled(data))edit.putString(WritingBackup.DIRTY,changed);
+                }
             }
             if(edit.commit())return true;
         } catch (RuntimeException unavailable) {
             // Never log the exception or the note.
         }
-        SharedPreferences.Editor rollback=data.edit().putString(item.key(),old).putString(WritingBackup.DIRTY,dirty).putString("writing.generation",generation);
+        SharedPreferences.Editor rollback=data.edit().putString(item.key(),old).putString(erase,erased).putString(WritingBackup.DIRTY,dirty).putString("writing.generation",generation);
         if(undo!=null)rollback.putString(undo,recovery);
         rollback.apply();
         return false;
