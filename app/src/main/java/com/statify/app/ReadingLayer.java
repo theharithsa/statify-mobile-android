@@ -131,6 +131,80 @@ final class ReadingLayer {
         };
     }
 
+    // Keep the actions in reach, independently of the scroll position or paragraph animation.
+    private LinearLayout thoughtFooter(Runnable write){
+        LinearLayout footer=host.column();
+        footer.setBackgroundColor(host.PAPER);
+        footer.setClickable(true);
+        footer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        View hairline=new View(host);hairline.setBackgroundColor(host.SOFT);
+        footer.addView(hairline,-1,1);
+        LinearLayout actions=new LinearLayout(host);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        actions.setPadding(host.dp(16),host.dp(4),host.dp(16),0);
+        host.reflectionActions(actions);
+        for(int i=0;i<actions.getChildCount();i++){
+            View control=actions.getChildAt(i);
+            if(control.isClickable())buttonRole(control);
+        }
+        footer.addView(actions,-1,host.dp(52));
+        TextView action=host.pill("Write about it",true,()->{
+            if(closing||disposed)return;
+            dispose();write.run();
+        });
+        buttonRole(action);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+        lp.setMargins(host.dp(24),host.dp(8),host.dp(24),host.dp(16));
+        footer.addView(action,lp);
+        panel.addView(footer,panel.getChildCount()-1,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+        footer.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            FrameLayout.LayoutParams layout=(FrameLayout.LayoutParams)scroll.getLayoutParams();
+            if(layout.bottomMargin!=b-t){layout.bottomMargin=b-t;scroll.setLayoutParams(layout);}
+        });
+        return footer;
+    }
+
+    // An unpaired thought can still be read, saved and written about. No second text is inferred.
+    void thought(Orbit source,TextView line,Runnable write){
+        int[] at=origin(line);
+        float originY=at[1]+line.getHeight()/2f;
+        closeMs=CLOSE_MS;
+        scroll.setFillViewport(true);
+        page.setGravity(Gravity.CENTER_VERTICAL);
+        page.setPadding(0,host.dp(56),0,host.dp(24));
+        Orbit art=new Orbit(host,Math.floorMod(host.shownWindow,4),host.INK);
+        art.setFrozen(!host.motion());
+        art.useButterfly(host.dark,Visits.count(host.prefs),false);
+        int height=Math.max(host.dp(96),Math.min(host.dp(215),host.content.getHeight()/4));
+        page.addView(art,-1,height);
+        String period=Math.floorMod(host.shownWindow,4)==3?"Evening thought":"Morning thought";
+        TextView label=host.type(period,15,accent(),true);
+        label.setPadding(host.dp(24),host.dp(20),host.dp(24),0);
+        page.addView(label,-1,-2);
+        String text=line.getText().toString();
+        TextView quote=host.type(text,text.length()>92?32:38,host.INK,true);
+        quote.setPadding(host.dp(24),host.dp(10),host.dp(24),host.dp(24));
+        if(android.os.Build.VERSION.SDK_INT>=29)
+            quote.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
+        ViewCompat.setAccessibilityHeading(quote,true);
+        page.addView(quote,-1,-2);
+        LinearLayout footer=thoughtFooter(write);
+        source.setFrozen(true);
+        restore=()->source.setFrozen(!host.motion());
+        start(OPEN_MS,ms->{
+            float p=flight(ms,OPEN_MS);
+            panel.setPivotY(originY);
+            panel.setScaleX(.94f+.06f*p);
+            panel.setScaleY(.94f+.06f*p);
+            panel.setAlpha(flight(ms,280));
+            float top=quote.getTop()+quote.getHeight()/2f;
+            quote.setTranslationY((originY-top)*(1-p));
+            quote.setPivotX(host.dp(24));quote.setScaleX(.88f+.12f*p);quote.setScaleY(.88f+.12f*p);
+            art.setAlpha(p);label.setAlpha(p);close.setAlpha(p);
+            footer.setAlpha(flight(ms,540));
+        });
+    }
+
     void reflect(Orbit art,String[] entry,Runnable write) {
         TextView quote=(TextView)anchor;
         quote.animate().cancel();
@@ -143,7 +217,7 @@ final class ReadingLayer {
         ViewCompat.replaceAccessibilityAction(quote,
             androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
             "Close reflection",(v,args)->v.performClick());
-        // Move the same instance into a scrolling header after its flight.
+        // Keep the lifted heading and butterfly in sync with the scrolling page.
         int target=host.dp(68);
         int space=(int)Math.ceil(h*.72f);
         View glow=new View(host);
@@ -159,16 +233,7 @@ final class ReadingLayer {
             paragraph(paragraphs[i],ask?21:18,ask?(host.dark?0xffefc683:0xff765018):host.INK,ask);
         }
         credit("reflection",entry[0],"Reflection · "+entry[0]+" · "+quote.getText());
-        LinearLayout actions=new LinearLayout(host);
-        actions.setGravity(Gravity.CENTER_VERTICAL);
-        actions.setPadding(host.dp(16),0,host.dp(16),0);
-        host.reflectionActions(actions);
-        page.addView(actions,-1,-2);
-        appearing.add(actions);
-        TextView action=host.pill("Write about it",true,()->{dispose();write.run();});
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
-        lp.setMargins(host.dp(24),host.dp(20),host.dp(24),0);
-        page.addView(action,lp);appearing.add(action);
+        LinearLayout footer=thoughtFooter(write);
         float shift=target-y;
         scroll.setOnScrollChangeListener((v,x,sy,oldX,oldY)->{
             quote.setTranslationY(shift*ease(time,0,1050)-sy);
@@ -192,10 +257,11 @@ final class ReadingLayer {
             glow.setAlpha(g);
             quote.setTranslationY(shift*q-scroll.getScrollY());quote.setTranslationX(host.dp(7)*q);
             quote.setScaleX(1-.28f*q);quote.setScaleY(1-.28f*q);
-            art.setTranslationX((panel.getWidth()/2f-host.dp(91))*b);
+            art.setTranslationX(0);
             art.setTranslationY((host.dp(31)-oy-art.getHeight()/2f)*b-scroll.getScrollY());
             art.setScaleX(1-.74f*b);art.setScaleY(1-.74f*b);
             close.setAlpha(q);
+            footer.setAlpha(flight(ms,650));
             reveal(ms,420);
         });
     }

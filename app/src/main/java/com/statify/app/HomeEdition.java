@@ -72,27 +72,52 @@ final class HomeEdition {
         visit.addView(line,a.dp(18),a.dp(3));
         TextView count=a.type("  "+days+(days==1?" day here.":" days here."),14,a.INK,true);
         visit.addView(count);
-        a.flex(visit,a.type(" Today’s line is gold.",14,a.MUTED,false));
+        TextView goldLine=a.type(" Today’s line is gold.",14,a.MUTED,false);
+        float needed=count.getPaint().measureText(count.getText().toString())
+                +goldLine.getPaint().measureText(goldLine.getText().toString())+a.dp(68);
+        if(needed>a.dp(a.getResources().getConfiguration().screenWidthDp)){
+            goldLine.setPadding(a.dp(24),a.dp(3),a.dp(24),0);
+            a.body.addView(goldLine,-1,-2);
+        }else a.flex(visit,goldLine);
         TextView quote=a.label(thought,thought.codePointCount(0,thought.length())>92?28:33,a.INK,15);
+        quote.setMinHeight(a.dp(48));
         ViewCompat.setAccessibilityHeading(quote,true);
         if(android.os.Build.VERSION.SDK_INT>=29)quote.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
         a.rise(quote,65);
         String[] reflection=shown!=null&&shown.sensitive?null:Reflection.find(a,thought);
-        if(reflection!=null) {
-            a.bindReflection(quote,orbit,reflection);
-            LinearLayout hint=a.row(0);
-            hint.setMinimumHeight(a.dp(48));
-            hint.addView(a.type("Stay with this thought",16,accent,true));
-            View dash=new View(a);dash.setBackground(a.capsule(accent,0));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(a.dp(30),a.dp(2));
-            lp.leftMargin=a.dp(12);hint.addView(dash,lp);
-            a.click(hint,quote::performClick);
-            if(a.motion()){
-                dash.setPivotX(0);
-                dash.setScaleX(.25f);
-                dash.animate().scaleX(1f).setDuration(1530).setInterpolator(Surface.EASE);
-            }
-        } else a.body.addView(new View(a),-1,a.dp(48));
+        if(reflection!=null&&!reflection[0].equals(id))reflection=null;
+        a.bindReflection(quote,orbit,reflection);
+        LinearLayout tools=a.row(0);
+        LinearLayout hint=new LinearLayout(a);
+        hint.setGravity(Gravity.CENTER_VERTICAL);
+        hint.setMinimumHeight(a.dp(48));
+        String label=reflection==null?"Open thought":"Stay with this thought";
+        TextView open=a.type(label,16,accent,true);
+        hint.addView(open,-2,-2);
+        View dash=new View(a);dash.setBackground(a.capsule(accent,0));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(a.dp(25),a.dp(2));
+        lp.leftMargin=a.dp(10);hint.addView(dash,lp);
+        a.click(hint,quote::performClick);
+        a.flex(tools,hint);
+        if(a.motion()){
+            dash.setPivotX(0);
+            dash.setScaleX(.25f);
+            dash.animate().scaleX(1f).setDuration(1530).setInterpolator(Surface.EASE);
+        }
+        if(canShare()){
+            LinearLayout share=new LinearLayout(a);
+            share.setGravity(Gravity.CENTER);
+            share.setMinimumHeight(a.dp(48));
+            share.setMinimumWidth(a.dp(48));
+            share.setPadding(a.dp(10),0,0,0);
+            share.addView(new Glyph(a,Glyph.SHARE,a.INK,21),a.dp(24),a.dp(24));
+            TextView shareLabel=a.type("Share",15,a.INK,true);
+            shareLabel.setPadding(a.dp(5),0,0,0);
+            share.addView(shareLabel,-2,-2);
+            share.setContentDescription("Share thought");
+            a.click(share,()->{if(active())share();});
+            tools.addView(share,-2,-2);
+        }
         a.sharedCount=a.center("",14,a.MUTED,0);
         a.sharedCount.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         a.updatePresence();
@@ -123,11 +148,15 @@ final class HomeEdition {
     private LinearLayout door(String art, String title, String caption, Runnable tap){
         LinearLayout side=a.column();
         side.setMinimumHeight(a.dp(48));
-        side.setPadding(a.dp(12),0,a.dp(7),a.dp(5));
+        side.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        side.setPadding(a.dp(7),0,a.dp(7),a.dp(5));
         side.addView(new WisdomArt(a,art,true),a.dp(90),a.dp(74));
         TextView heading=a.type(title,17,a.INK,true);
-        heading.setPadding(0,a.dp(6),0,a.dp(3));side.addView(heading);
-        side.addView(a.type(caption,13,a.MUTED,false));
+        heading.setGravity(Gravity.CENTER_HORIZONTAL);
+        heading.setPadding(0,a.dp(6),0,a.dp(3));side.addView(heading,-1,-2);
+        TextView detail=a.type(caption,13,a.MUTED,false);
+        detail.setGravity(Gravity.CENTER_HORIZONTAL);
+        side.addView(detail,-1,-2);
         a.click(side,tap);
         return side;
     }
@@ -137,7 +166,19 @@ final class HomeEdition {
         if (a.goodPanel==null || !MainActivity.HOME.equals(a.page) || a.reading!=null || window!=a.shownWindow) return;
         a.goodPanel.removeAllViews();
         if(window!=a.currentWindow()||City.restore(a.prefs)==null)return;
-        LinearLayout pair=new LinearLayout(a);
+        LinearLayout pair=new LinearLayout(a){
+            // A wrapped daily heading still leaves both descriptions on the same baseline.
+            @Override protected void onMeasure(int width,int height){
+                super.onMeasure(width,height);
+                if(getChildCount()!=3)return;
+                View title=((LinearLayout)getChildAt(0)).getChildAt(1);
+                View writeTitle=((LinearLayout)getChildAt(2)).getChildAt(1);
+                if(writeTitle.getMinimumHeight()!=title.getMeasuredHeight()){
+                    writeTitle.setMinimumHeight(title.getMeasuredHeight());
+                    super.onMeasure(width,height);
+                }
+            }
+        };
         pair.setBaselineAligned(false);
         a.goodPanel.addView(pair,-1,-2);
         if((shown==null || !shown.sensitive)&&a.live.goods.visible()){
@@ -182,6 +223,13 @@ final class HomeEdition {
                 ?local.bookmark(true):local;
     }
 
+    private boolean canShare(){return id!=null&&(shown==null||!shown.sensitive);}
+
+    private void share(){
+        if(!current()||!canShare()){a.reset(MainActivity.HOME);return;}
+        ThoughtShare.open(a,thought,slot,a.dark);
+    }
+
     void actions(LinearLayout actions){
         if(!current())return;
         if(a.reportable(shown)&&!shown.sensitive){
@@ -192,10 +240,7 @@ final class HomeEdition {
         }
         a.flex(actions,new View(a));
         a.saveControl(actions,item(),this);
-        if(shown==null||!shown.sensitive)a.icon(actions,"Share thought",Glyph.SHARE,()->{
-            if(!current()){a.reset(MainActivity.HOME);return;}
-            ThoughtShare.open(a,thought,slot,a.dark);
-        });
+        if(canShare())a.icon(actions,"Share thought",Glyph.SHARE,this::share);
         if(id!=null&&!OnlineLibrary.hidden("thought",id))a.icon(actions,"Report this thought",Glyph.FLAG,
                 ()->{if(current())a.reportReading("thought",id,thought);});
     }

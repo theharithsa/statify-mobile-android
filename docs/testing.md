@@ -1,11 +1,22 @@
 # Foundation checks
 
+## Build 15 reader checks
+
+Use [issue #46](https://github.com/theharithsa/statify-mobile-android/issues/46) for candidate evidence. Follow the [local setup](../README.md#run-locally) on a disposable, unconfigured Android emulator with the offline runner. It resets the synthetic profile. The build 14 instructions below are historical.
+
+- Run `HomeEditionTest` for both themes, morning and evening. At normal text size and at 320 × 568 dp with 170% text, check each illustration and every wrapped line against the centre of its own half. Align the tops of the illustrations and the first baselines of the headings and descriptions, even when the longer heading wraps. Switch off **Daily card** and confirm **Write** fills the row and stays centred.
+- Run `ThoughtTouchTest` with the emulator awake and unlocked. A touch on the thought and a separate touch on its hint must open the same page. Check a reviewed reflection and a standalone line. Open the actual share preview from Today and from each page. Confirm the same thought is drawn, then close the preview without exporting. Verify the controls belong to the visible page.
+- In `AppFlows`, check a local fallback, an unpaired line and a sensitive edition. Verify the plain page adds no invented text, reflection report or reflection analytics event. Keep Share and feedback off sensitive thoughts on Today, in the reader and in Profile. Check independent holds on the thought and its reflection.
+- With large text and reduced motion, scroll through the last paragraph. Check that the fixed footer leaves it readable. Test TalkBack focus, Back, **Write about it**, saving and reporting. Recheck state after a city change, an edition boundary and a delayed sensitivity change.
+
+For an optional static review, pass `-e captureHome15 true` to the instrumentation run of `com.statify.app.HomeEditionTest`. Review the synthetic public examples of both editions, the two actions, Write alone and the two reading pages. The files use the `home15-` prefix. Keep captures local. These images cannot establish physical-device behaviour, Play delivery or replay safety.
+
 ## Build 14 home checks
 
 Use a disposable, unconfigured Android image and the offline runner. Keep the demo data separate from real accounts. [Issue #44](https://github.com/theharithsa/statify-mobile-android/issues/44) records the evidence.
 
 - Exercise days 1, 34, 35 and 68, a gap, the second visit and both sides of a city-local edition boundary. Check the butterfly, horizon, whole door targets and a 320 dp layout at enlarged text size. Test with and without motion.
-- In both themes open and reverse a reading. Verify a source URL, the matching illustration, offline bookmarks, focus return, support and history. A missing or withdrawn reflection leaves the thought unlinked. Save and write from the same reading, then check both on return. A delayed sensitivity change must remove stale controls.
+- In both themes open and reverse a reading. Verify a source URL, the matching illustration, offline bookmarks, focus return, support and history. In build 14, a missing or withdrawn reflection leaves the thought unlinked. Build 15 opens the original thought instead. Save and write from the same reading, then check both on return. A delayed sensitivity change must remove stale controls.
 - Start with agreement 2 and a saved account. Declining, opening a reminder and a direct request cannot join. Accept version 3, refuse analytics, keep cloud history off and verify a single authenticated join. Exercise rotation, a pending download, a failed request, another city and totals of two, three and seven. Use the service emulator to test cross-device contention, deletion and expiry.
 - Check the 59 packaged pairs and the old cache upgrade. Interrupt a correction check, reopen, then deliver the old callback. The visible edition must remain usable.
 - Verify screen and crash replay stay disabled. Static render tests of public synthetic content cannot establish replay masking on a phone.

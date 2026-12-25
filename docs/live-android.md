@@ -1,5 +1,19 @@
 # Statify on Android
 
+## Android 0.7.1 · build 15 testing candidate
+
+Check [testing availability](https://github.com/theharithsa/statify-mobile-android/issues/46) before updating. In build 14, tapping a thought without a reflection did nothing. Build 15 gives that thought its own page.
+
+### Open and share a thought
+
+1. On Today, tap the thought or the hint beneath it. **Stay with this thought** opens a longer reflection. **Open thought** shows the original line with its morning or evening label.
+2. To keep the thought, choose **Save thought**. For your own words, choose **Write about it**. Use **Report this thought** to flag a problem with the line. A reflection has its own **Report a mistake** option. The actions at the bottom stay within reach as you scroll.
+3. To preview a share image, tap **Share** on Today or **Share thought** on the full page. Choose Story, Portrait or Square, then **Save image** or **Share**. Opening the preview sends nothing to another app. Close it to return to your reading. Your private writing stays out of the image. Sensitive editions hide sharing and feedback.
+
+Below the horizon, tap either half to open the daily reading or **Write**. In the morning look for **One good thing**, and in the evening look for **One wise line**. If the reading is unavailable or you switch off **Settings → Daily card**, **Write** sits in the centre of the full row.
+
+The [shared total](#shared-edition-total), local days visited and optional analytics work as in build 14. Opening a thought on its own does not count as opening a reflection.
+
 ## Android 0.7.0 · build 14
 
 [Follow testing availability](https://github.com/theharithsa/statify-mobile-android/issues/44). The [version 3 policy](https://statify.today/docs/privacy.html) explains the [shared edition total](#shared-edition-total). Existing readers see the revised notice before returning. They can decline, go back, sign out or request deletion. The analytics choice remains separate.
@@ -94,7 +108,7 @@ Statify gives you a moment to pause at 6 am and 6 pm in the city you choose. Pic
 
 Choose **Keep it** to save your words on this phone. Choose **Let it go** to release them without saving them. Your writing stays out of cloud history, even when you turn history on.
 
-In build 14, opening online after agreement counts your signed-in account once each morning or evening. A shared total appears from three accounts. **Talk to someone** stays available.
+In builds 14 and 15, opening online after agreement counts your signed-in account once each morning or evening. A shared total appears from three accounts. **Talk to someone** stays available.
 
 **Release checks**
 
@@ -160,7 +174,7 @@ Use the pinned **Talk to someone** link from Today, private writing or Profile. 
 
 ### Shared edition total
 
-Build 13 and earlier use a manual button. With agreement 3 in build 14, an online opening joins the dated edition once per signed-in account across devices. The same date and morning or evening slot share a total across cities. Only a number of at least three appears. A separate account marker prevents duplicates. Both the marker and total expire 48 hours after the first account joins. Physical cleanup can follow later. Account deletion removes the marker and leaves the aggregate until expiry. The shared total, local days visited, optional analytics and cloud history are separate.
+Build 13 and earlier use a manual button. With agreement 3 in builds 14 and 15, an online opening joins the dated edition once per signed-in account across devices. The same date and morning or evening slot share a total across cities. Only a number of at least three appears. A separate account marker prevents duplicates. Both the marker and total expire 48 hours after the first account joins. Physical cleanup can follow later. Account deletion removes the marker and leaves the aggregate until expiry. The shared total, local days visited, optional analytics and cloud history are separate.
 
 ### Morning and evening
 
@@ -192,7 +206,7 @@ A locally chosen thought stays in place after reconnection or restart unless cor
 
 - Save categories in `topics` with `topicMode` set to `categories`. An older profile without that marker cannot select Business, Rich Mindset or Inventions. A new registration beyond beta capacity returns `RESOURCE_EXHAUSTED`. Remain in setup and allow retry.
 - `currentEdition` supplies a `reflection` when `edition` is null. Validate slot 1 or 3, date, edition ID, country, city, zone, expiry, sensitivity, thought and thought ID. The legacy envelope accepts the same fields. Cache only these fields. The next local boundary ends the current display even if the copy in History is still valid. Recheck the original city, time zone and current window when a response returns. Resolve a known ID against the current library, including corrections and withdrawals. Verify active status and slot eligibility. A newer service ID can be received before its library ships on this device.
-- `pausePresence` accepts only `join` and the city-local `editionId`. Build 14 uses a direct authenticated join after agreement 3. Accept null or an integer of at least three. Drop stale responses after a city, account or window change. Never enqueue joins or replay an earlier edition.
+- `pausePresence` accepts only `join` and the city-local `editionId`. Builds 14 and 15 use a direct authenticated join after agreement 3. Accept null or an integer of at least three. Drop stale responses after a city, account or window change. Never enqueue joins or replay an earlier edition.
 - `pauseHistory` accepts `enable`, `disable`, `clear` and `list` using only `op`. For an issued thought, send exactly `op`, `grant`, `editionId` and an allowlisted `action`. Keep it uses `wrote`. Let it go uses `pause` for a fresh draft or `eraseLine` to remove a previously kept flag. Refresh the grant on clear and discard stale queued actions. No retrospective import. Offline-only thoughts without a matching issued ID stay local.
 
 ## Verify

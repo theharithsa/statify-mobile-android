@@ -1,5 +1,13 @@
 # Release impact and verification plan
 
+## Build 15 rollout
+
+[Issue #46](https://github.com/theharithsa/statify-mobile-android/issues/46) tracks Android 0.7.1 (15) from [build 14](#build-14-rollout). The changes cover opening a thought, sharing and the layout below the horizon. Keep the current package, library 3, policy 3, storage, service calls and analytics choices. No new permissions, server configuration or screen recording are part of this patch.
+
+1. Follow the [build 15 checks](testing.md#build-15-reader-checks). Record the tested revision, build, lint, unit tests and individual emulator outcomes on the issue. Check direct taps and the share preview in both reading modes. Keep private writing and real accounts out of review images.
+2. Before distributing a signed build, match its version, digest, signing certificate, Firebase configuration and mapping to the tested revision. Install over build 14. Verify agreement and analytics choices, bookmarks, a synthetic note and local visits survive. Keep the previous tests for upgrades from older agreements.
+3. Record submission, review, availability and [installed-device verification](live-android.md#verify-a-play-installation) separately for each authorised track. Hold promotion if an expired or sensitive thought can be shared, text is obscured or a note changes. Fix forward with a higher version code and preserve existing local records.
+
 ## Build 14 rollout
 
 [Android issue #44](https://github.com/theharithsa/statify-mobile-android/issues/44) tracks version 0.7.0 (14). [Build 13](#build-13-rollout) remains the upgrade baseline.

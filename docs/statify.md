@@ -1,10 +1,16 @@
 # Statify experience and implementation plan
 
+## Thought pages · build 15
+
+[Issue #46](https://github.com/theharithsa/statify-mobile-android/issues/46) keeps the home layout and gives [both kinds of thought](live-android.md#open-and-share-a-thought) a full page. Today shows **Stay with this thought** only when the current ID and words match an available reviewed reflection and the edition allows it. Otherwise, **Open thought** leads to the line alone. Withdrawing the reflection keeps its thought readable. Withdrawing the thought hides both.
+
+The line and its hint open the same page. Both pages share a fixed action area with **Write about it**. Today also offers a labelled **Share** control for eligible lines. Opening a plain thought adds no reflection event. The [build 15 plan](release-plan.md#build-15-rollout) retains agreement 3, library 3 and the existing privacy controls.
+
 ## Home and readings · build 14
 
 [Today](live-android.md#shared-edition-total) opens on one thought. The butterfly gains a line per visited day through 34 and turns one line gold each day through 68. The current line draws on the first visit of a day. A moving horizon separates the thought from two large actions. The first opens a story or evening reading. The second opens private writing. Support stays within reach. The layout scrolls on smaller screens.
 
-The [current plan](release-plan.md#build-14-rollout) replaces the older manual participation flow. Agreement 3 is required before counting an online opening. There is no screen recording in this version. The sections below describe earlier candidates.
+The [build 14 plan](release-plan.md#build-14-rollout) replaces the older manual participation flow. Agreement 3 is required before counting an online opening. There is no screen recording in this version. The sections below describe earlier candidates.
 
 ## Agree before sign-in and choose analytics separately · review candidate
 

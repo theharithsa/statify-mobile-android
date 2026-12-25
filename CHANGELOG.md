@@ -1,5 +1,13 @@
 # Changelog
 
+## Android 0.7.1 · build 15 testing candidate · 25 December 2026
+
+[Issue #46](https://github.com/theharithsa/statify-mobile-android/issues/46) · [Upgrade plan](docs/release-plan.md#build-15-rollout)
+
+- Tap a thought or its hint to open a full page. A thought without a reviewed reflection now opens on its own.
+- **Share** is back on Today for eligible thoughts. The full page keeps the actions and **Write about it** at the bottom as you scroll.
+- **One good thing**, **One wise line** and **Write** have centred illustrations and text. With the daily reading hidden, **Write** fills the row.
+
 ## Android 0.7.0 · build 14 testing candidate · 25 December 2026
 
 [Build 14 verification](https://github.com/theharithsa/statify-mobile-android/issues/44) · [Upgrade plan](docs/release-plan.md#build-14-rollout)
