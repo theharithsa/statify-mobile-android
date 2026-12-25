@@ -1,5 +1,9 @@
 # Statify experience and implementation plan
 
+## Open a reflection · review candidate
+
+Tap a thought with a reviewed companion to read it offline. The butterfly and the same line of type travel together. Back reverses the transition. Write about it opens the private editor. Let it go clears the editor immediately and the remaining letters drift away. Only life-004 has a checked reflection. A missing companion or a sensitive edition stays still.
+
 ## Android 0.5 review candidate
 
 The [two editions](live-android.md#morning-and-evening) remain at 6 am and 6 pm in the selected city. Today opens on a single thought under the moving contours, with writing and an optional shared pause beneath it. The top bar contracts from 68 dp to 48 dp. The history ribbon and share artwork keep the C3 identity, monochrome palette, Plus Jakarta Sans and reduced-motion controls.

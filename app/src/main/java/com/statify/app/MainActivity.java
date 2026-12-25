@@ -35,7 +35,8 @@ public class MainActivity extends Surface {
     String page;
     TextView joinButton, sharedCount, joinHint;
     int historyIndex,homeOffset;
-    private LinearLayout goodPanel;
+    LinearLayout goodPanel;
+    ReadingLayer reading;
     private boolean goodTab;
     private String expandedGood;
     private int goodLimit = 20;
@@ -138,7 +139,7 @@ public class MainActivity extends Surface {
             }
         }
         // Never replace private writing during background account requests.
-        if(LINE.equals(page))return;
+        if(LINE.equals(page)||reading!=null)return;
         if(HOME.equals(page))homeOffset=scroll.getScrollY();
         draw(0);
     }
@@ -175,6 +176,7 @@ public class MainActivity extends Surface {
     }
     AlertDialog leaveWriting;
     private void requestBack(){
+        if(reading!=null){reading.close();return;}
         if(!LINE.equals(page)||live.writing==null||live.draft==null||
                 live.writing.line.equals(live.draft)){back();return;}
         if(leaveWriting!=null&&leaveWriting.isShowing())return;
@@ -185,6 +187,7 @@ public class MainActivity extends Surface {
                 .setPositiveButton("Discard changes",(dialog,which)->back()).show();
     }
     @Override protected void onDestroy(){
+        if(reading!=null)reading.dispose();
         if(leaveWriting!=null)leaveWriting.dismiss();
         if(isFinishing()&&LINE.equals(page))live.client.forgetWriting();
         super.onDestroy();
@@ -201,6 +204,7 @@ public class MainActivity extends Surface {
         stack.remove(stack.size()-1);draw(closingLine?0:-1);
     }
     void draw(int direction){
+        if(reading!=null)reading.dispose();
         page=stack.get(stack.size()-1);
         if(LINE.equals(page))getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if(Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(!LINE.equals(page));
@@ -408,7 +412,7 @@ public class MainActivity extends Surface {
         flex(local,type(confirmed.city+"  ·  "+date(recorded),14,MUTED,false));
         click(local,()->open(CITY));
         local.setMinimumHeight(dp(48));
-        artwork(s,Math.min(216,Math.max(130,height()/4-14)),false);
+        Orbit orbit=artwork(s,Math.min(216,Math.max(130,height()/4-14)),false);
         label(period[s]+" edition",14,MUTED,8);
         if(shown==null&&(live.waiting||live.busy)){
             label("One moment…",18,MUTED,12);space();body=root;return;
@@ -416,7 +420,14 @@ public class MainActivity extends Surface {
         String thought=shown==null?ThoughtLibrary.forWindow(this,shownWindow,live.client):shown.thought;
         TextView quote=label(thought,thought.length()>92?28:32,INK,10);
         androidx.core.view.ViewCompat.setAccessibilityHeading(quote,true);
+        if(android.os.Build.VERSION.SDK_INT>=29)quote.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
         rise(quote,65);
+        String[] reflection=shown!=null&&shown.sensitive ? null : Reflection.find(this,thought);
+        if(reflection!=null){
+            TextView hint=label("Tap the thought",14,dark?0xffefc683:0xff765018,6);
+            hint.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            bindReflection(quote,orbit,reflection);
+        }
         todayActions(shown,thought);
         if(recorded.toString().equals(live.pausedDate))label("You paused today.",14,MUTED,16);
         if (shown==null || !shown.sensitive) {
@@ -521,6 +532,17 @@ public class MainActivity extends Surface {
 
     boolean reportable(EditionThought shown){
         return shown!=null&&shown.expiresMs>System.currentTimeMillis();
+    }
+    void bindReflection(TextView quote, Orbit orbit, String[] reflection){
+            click(quote,()->{
+                if(reading!=null||live.busy||shownWindow!=currentWindow())return;
+                PauseBook.Item item=pauses.item(Edition.id(shownWindow),reflection[0],quote.getText().toString());
+                reading=new ReadingLayer(this,quote,"Reflection");
+                reading.reflect(orbit,reflection,()->startWriting(item));
+            });
+            androidx.core.view.ViewCompat.replaceAccessibilityAction(quote,
+                androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+                "Open reflection",(view,args)->view.performClick());
     }
     void todayActions(EditionThought shown,String text){
         String edition=Edition.id(shownWindow);
@@ -848,13 +870,13 @@ public class MainActivity extends Surface {
                 live.client.forgetWriting();live.draft=null;live.writing=null;
                 line.setEnabled(false);
                 for(int i=0;i<choices.getChildCount();i++)choices.getChildAt(i).setEnabled(false);
+                ReleaseLetters letters=motion()?ReleaseLetters.capture(this,line):null;
                 line.getText().clear();
                 recordPause(item,false);
                 Runnable dismiss=()->{
                     if(!isFinishing()&&!isDestroyed()&&LINE.equals(page)&&live.writing==null&&line.isAttachedToWindow())back();
                 };
-                if(motion())line.animate().alpha(0).translationY(-dp(12)).setDuration(390)
-                        .setInterpolator(EASE).withEndAction(dismiss);
+                if(letters!=null)letters.release(dismiss);
                 else dismiss.run();
             };
             if(item.line.isEmpty())discard.run();
@@ -1008,6 +1030,18 @@ public class MainActivity extends Surface {
     void openReport(EditionThought source){
         live.chooseReport(source);
         open(REPORT);
+    }
+    void reportReading(String item) {
+        String support="harithsaofficial@gmail.com";
+        new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
+            .setTitle("Report a mistake")
+            .setMessage(item+"\n\nEmail "+support+" with the correction. Your private writing stays on this phone.")
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton("Open email",(dialog,which)->{
+                Uri uri=Uri.parse("mailto:"+support+"?subject="+Uri.encode("Statify correction · "+item));
+                try { startActivity(new Intent(Intent.ACTION_SENDTO,uri)); }
+                catch(ActivityNotFoundException unavailable){toast(support);}
+            }).show();
     }
     void report(){
         EditionThought target=live.reportTarget;
