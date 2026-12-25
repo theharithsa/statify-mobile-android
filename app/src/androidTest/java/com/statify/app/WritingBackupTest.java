@@ -77,6 +77,87 @@ public final class WritingBackupTest {
         assertTrue(book.items().get(0).line.isEmpty());
         assertEquals(0,sent);
     }
+    @Test public void cancellingWhileFirstReadIsPendingNeverStagesOrSends()throws Exception{
+        assertTrue(book.storeWriting(note));
+        com.google.android.gms.tasks.TaskCompletionSource<Map<String,Object>> read =
+                new com.google.android.gms.tasks.TaskCompletionSource<>();
+        CountDownLatch started=new CountDownLatch(1);
+        flow.client.backupTransport=body->{
+            assertEquals("backupRead",body.get("op"));
+            started.countDown();
+            return read.getTask();
+        };
+        flow.tap("Settings");flow.tap(DeviceSync.PAGE);flow.tap(WritingBackup.PAGE);
+        ArrayBlockingQueue<String> finished=new ArrayBlockingQueue<>(1);
+        flow.screen.onActivity(a->flow.client.writingBackup.run("auto","",finished::add));
+        assertTrue(started.await(5,TimeUnit.SECONDS));
+        flow.tap("Keep writing on this phone");
+        Map<String,Object> empty=new HashMap<>();
+        empty.put("frame","");empty.put("revision","");
+        read.setResult(empty);
+        assertEquals(WritingBackup.OFF,finished.poll(8,TimeUnit.SECONDS));
+        assertFalse(store.getBoolean(DeviceSync.WRITING,true));
+        assertFalse(WritingBackup.enabled(store));assertFalse(store.contains(WritingBackup.OUTBOX));
+        assertEquals(note.line,book.items().get(0).line);
+    }
+
+    @Test public void cancellingDuringPreparationNeverStagesAKeyOrOutbox()throws Exception{
+        assertTrue(book.storeWriting(note));
+        java.util.concurrent.atomic.AtomicBoolean staged=new java.util.concurrent.atomic.AtomicBoolean();
+        SharedPreferences.OnSharedPreferenceChangeListener watch=(prefs,name)->{
+            if(WritingBackup.OUTBOX.equals(name)||WritingBackup.PENDING.equals(name))staged.set(true);
+        };
+        flow.client.backupTransport=body->{
+            assertEquals("backupRead",body.get("op"));
+            Map<String,Object> reply=new HashMap<String,Object>(){
+                @Override public Object get(Object name){
+                    // Queue the tap after the read listener, before the encryption completion listener.
+                    if("frame".equals(name))new android.os.Handler(android.os.Looper.getMainLooper())
+                            .post(flow.client.writingBackup::keepOnPhone);
+                    return super.get(name);
+                }
+            };
+            reply.put("frame","");reply.put("revision","");
+            return Tasks.forResult(reply);
+        };
+        store.registerOnSharedPreferenceChangeListener(watch);
+        try{assertEquals(WritingBackup.OFF,act("auto",""));}
+        finally{store.unregisterOnSharedPreferenceChangeListener(watch);}
+        assertFalse(staged.get());
+        assertFalse(store.getBoolean(DeviceSync.WRITING,true));
+        assertFalse(WritingBackup.enabled(store));
+    }
+
+    @Test public void cancelAfterStagingStopsSerializedDispatchAndRemovesUnsentKey()throws Exception{
+        assertTrue(book.storeWriting(note));
+        SharedPreferences.OnSharedPreferenceChangeListener stop=(prefs,name)->{
+            if(WritingBackup.OUTBOX.equals(name)&&prefs.contains(name))flow.client.writingBackup.keepOnPhone();
+        };
+        store.registerOnSharedPreferenceChangeListener(stop);
+        try{assertEquals(WritingBackup.OFF,act("auto",""));}
+        finally{store.unregisterOnSharedPreferenceChangeListener(stop);}
+        assertEquals(0,sent);
+        assertFalse(store.getBoolean(DeviceSync.WRITING,true));
+        assertFalse(WritingBackup.enabled(store));assertFalse(store.contains(WritingBackup.OUTBOX));
+    }
+
+    @Test public void alreadySentBackupReceiptPreservesKeyAndHonorsCancellation()throws Exception{
+        assertTrue(book.storeWriting(note));
+        java.util.function.Function<Map<String,Object>,com.google.android.gms.tasks.Task<Map<String,Object>>> original=flow.client.backupTransport;
+        flow.client.backupTransport=body->{
+            com.google.android.gms.tasks.Task<Map<String,Object>> receipt=original.apply(body);
+            if("backupPut".equals(body.get("op")))flow.client.writingBackup.keepOnPhone();
+            return receipt;
+        };
+        assertTrue(act("auto","").startsWith(WritingBackup.OFF));
+        assertEquals(1,sent);
+        assertFalse(store.getBoolean(DeviceSync.WRITING,true));
+        assertTrue(flow.client.writingBackup.keyAvailable());
+        assertFalse(flow.client.writingBackup.pending());
+        flow.screen.onActivity(a->flow.client.writingBackup.retry());
+        assertEquals(1,sent);
+    }
+
     @Test public void firstKeepCreatesOneKeyAndOtherPhonesNeedItBeforeMerging()throws Exception{
         assertTrue(store.getBoolean(DeviceSync.WRITING,false));
         assertTrue(book.storeWriting(note));

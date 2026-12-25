@@ -75,6 +75,14 @@ final class WritingBackup {
         return WritingKeys.open(WritingKeys.device(prefs),WritingKeys.bind(prefs,WRAP),get(prefs.contains(PENDING)?PENDING:WRAP));
     }
 
+    // A paused request never reached the transport. Distinguish that from a lost reply.
+    static final class Paused extends IllegalStateException {}
+    static final String OFF="Writing sync is off.";
+    void keepOnPhone(){
+        prefs.edit().putBoolean(DeviceSync.WRITING,false).apply();
+        refreshAgain=false;
+        status=OFF;
+    }
     private boolean automatic(){
         return !client.ending&&DeviceSync.active(prefs,DeviceSync.WRITING)&&allowed(client.uid());
     }
@@ -103,7 +111,12 @@ final class WritingBackup {
             if(callback!=null)callback.accept("Try again when your account is ready.");
             return;
         }
-        if(("create".equals(action)||"auto".equals(action))&&!OnlineLibrary.backupAvailable()){
+        boolean first="create".equals(action)||"auto".equals(action);
+        if(first&&!automatic()){
+            if(callback!=null)callback.accept(OFF);
+            return;
+        }
+        if(first&&!OnlineLibrary.backupAvailable()){
             if(callback!=null)callback.accept("New backups aren’t available on this build yet.");
             return;
         }
@@ -134,6 +147,7 @@ final class WritingBackup {
         }
         String before=get("writing.generation");
         client.backupRequest(user,token,Collections.singletonMap("op","backupRead")).addOnCompleteListener(task->{
+            if(first&&!automatic()){finish.accept(OFF);return;}
             if(!task.isSuccessful()||!allowed(user)||!token.equals(get("writing.session"))){
                 if(allowed(user)&&token.equals(get("writing.session")))DeviceSync.failure(prefs,task.getException());
                 finish.accept("Change pending. Reconnect to finish.");return;
@@ -192,7 +206,8 @@ final class WritingBackup {
                         SharedPreferences.Editor edit=prefs.edit();
                         merge.apply(book,edit);
                         edit.remove(PENDING).remove(OUTBOX).remove(DIRTY).putString(REV,revision).putString(WRAP,wrap(recovery))
-                                .putBoolean(DeviceSync.WRITING,true).putString(DeviceSync.REMOTE,"enabled");
+                                .putString(DeviceSync.REMOTE,"enabled");
+                        if("restore".equals(action))edit.putBoolean(DeviceSync.WRITING,true);
                         if(merge.upload)edit.putString(DIRTY,UUID.randomUUID().toString());
                         else clearErasures(edit);
                         if(!commit(edit))throw new IllegalStateException();
@@ -246,11 +261,17 @@ final class WritingBackup {
         if(remove){retired(finish);return;}
         else{
             if(prefs.contains(PENDING))done.putString(WRAP,get(PENDING));
-            done.putString(REV,next).putBoolean(DeviceSync.WRITING,true).putString(DeviceSync.REMOTE,"enabled");
+            // The reply may arrive after the reader stopped sync. Preserve access to
+            // an accepted snapshot without treating the receipt as a new choice.
+            done.putString(REV,next).putString(DeviceSync.REMOTE,"enabled");
             if(job.has("baseline"))done.putString(WritingMerge.BASE,job.optString("baseline"));
             if(job.optString("dirty").equals(get("writing.generation"))){done.remove(DIRTY);clearErasures(done);}
         }
         if(!commit(done)){finish.accept("Check device storage before leaving.");return;}
+        if(!prefs.getBoolean(DeviceSync.WRITING,false)){
+            finish.accept(OFF+" A copy was already sent. You can delete the cloud backup.");
+            return;
+        }
         finish.accept("Encrypted backup updated.");
         retry();
     }
@@ -287,6 +308,7 @@ final class WritingBackup {
             if(!json.equals(WritingKeys.open(WritingKeys.recovery(key),aad(user,revision),frame)))throw new IllegalStateException();
             return update.put("frame",frame);
         }).addOnCompleteListener(prepared->{
+            if(!delete&&!automatic()){finish.accept(OFF);return;}
             if(!prepared.isSuccessful()||!allowed(user)||!token.equals(get("writing.session"))){
                 finish.accept("Backup paused. Check device storage and the 3.75 MiB backup limit.");return;
             }
@@ -307,6 +329,12 @@ final class WritingBackup {
                 body.put("revision",next);
                 if(!remove){body.put("frame",ciphertext);body.put("notice",Agreement.VERSION);}
                 client.backupRequest(user,token,body).addOnCompleteListener(saved->{
+                    if(saved.getException() instanceof Paused&&allowed(user)&&token.equals(get("writing.session"))){
+                        if(job.toString().equals(get(OUTBOX))){
+                            commit(prefs.edit().remove(OUTBOX).remove(PENDING));
+                        }
+                        finish.accept(OFF);return;
+                    }
                     if(!saved.isSuccessful()||!allowed(user)||!token.equals(get("writing.session"))||
                             !next.equals(saved.getResult().get("revision"))){
                         if(allowed(user)&&token.equals(get("writing.session")))DeviceSync.failure(prefs,saved.getException());

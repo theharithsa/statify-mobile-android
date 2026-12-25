@@ -85,7 +85,8 @@ final class WritingSettings {
         host.label(on&&wants?"Encrypted backup on":wants?"Encrypted writing":"Encrypted backup off",20,host.INK,20);
         if(!sync.status.isEmpty()&&host.live.message.isEmpty())copy(sync.status);
         if(!wants){
-            copy("Your writing stays on this phone. Turn on sync to encrypt kept notes with one key across your devices.");
+            copy(on?"Future changes stay on this phone. An earlier copy may still be in the cloud. You can delete it below.":
+                    "Your writing stays on this phone. Turn on sync to encrypt kept notes with one key across your devices.");
             host.button("Turn on writing sync",true,16,()->{
                 host.prefs.edit().putBoolean(DeviceSync.WRITING,true).apply();
                 if(on){sync.refresh();status("Checking your backup…");}
@@ -107,7 +108,8 @@ final class WritingSettings {
         }else{
             copy("Sync is on. Statify makes a key on this phone when you keep your first note. Your key stays with you.");
             host.option("Keep writing on this phone","",()->{
-                host.prefs.edit().putBoolean(DeviceSync.WRITING,false).apply();
+                if(!here())return;
+                sync.keepOnPhone();
                 host.draw(0);
             });
         }

@@ -12,6 +12,7 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 - Require notice 6 before enabling the new defaults. Honor the visible **Sync my saves** choice, previous explicit stops and remote deletion markers. Keep Cloud history and Analytics separate.
 - Check admission before setup. Scope each random UUID to the account and installation. Send it for sync, history list and record, registration and sign-out. Preserve the four-slot server limit, recent Google verification for removal and relinking, and access to account deletion.
 - Use `WritingBackup` for remote checks before key creation and `WritingMerge` for encrypted baseline reconciliation. Never upload a recovery key, QR code, released writing or plaintext notes. Keep the sign-out key warning. Test restore, wrong keys, concurrency, stale clients and deletion.
+- Recheck writing sync after the first backup read, after encryption and at transport dispatch. A late receipt can preserve access to an encrypted copy but must never restart sync. Test cancellation at each boundary with a held offline transport.
 - Keep **Check for updates** below the version in **About Statify**. Match Story, Portrait and Square outputs to the actual preview. Exclude private fields. Test optional public action counts against the enum and keep recording off.
 - Treat earlier build sections as historical when they describe older consent, Settings and sync defaults.
 

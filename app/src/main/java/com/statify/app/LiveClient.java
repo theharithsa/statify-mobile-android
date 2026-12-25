@@ -69,10 +69,16 @@ class LiveClient {
     final WritingBackup writingBackup;
     Task<Map<String,Object>> backupRequest(String reader,String session,Map<String,Object> data){
         String generation=prefs.getString("writing.generation","");
-        return submit(()->reader.equals(uid()) && Agreement.current(prefs) &&
-                session.equals(prefs.getString("writing.session",null)) &&
-                (!"backupPut".equals(data.get("op"))||generation.equals(prefs.getString("writing.generation","")))
-                ?call(StatifyEndpoint.PAUSE_HISTORY,DeviceSync.request(app,uid(),data)):failure("Session changed."));
+        return submit(()->{
+            boolean put="backupPut".equals(data.get("op"));
+            if(!reader.equals(uid())||!Agreement.current(prefs)||!session.equals(prefs.getString("writing.session",null)))
+                return failure("Session changed.");
+            // The first read or encryption may have finished while a prior call held the queue.
+            if(put&&!prefs.getBoolean(DeviceSync.WRITING,false))return Tasks.forException(new WritingBackup.Paused());
+            if(put&&DeviceSync.blocked(prefs))return failure("Device sync paused.");
+            if(put&&!generation.equals(prefs.getString("writing.generation","")))return failure("Writing changed.");
+            return call(StatifyEndpoint.PAUSE_HISTORY,DeviceSync.request(app,uid(),data));
+        });
     }
 
     static LiveClient get(Context context) {
