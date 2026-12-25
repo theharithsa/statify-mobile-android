@@ -1,9 +1,5 @@
 package com.statify.app;
 
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.RadialGradient;
-import android.graphics.Shader;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
@@ -40,21 +36,9 @@ final class HomeEdition {
         a.INK=a.dark?0xfffdfaf4:0xff1c1a17;
         a.MUTED=a.dark?0xffb9b4aa:0xff6a645a;
         a.SOFT=a.dark?0xff38342d:0xffddd5c5;
-        a.content.setBackgroundColor(a.PAPER);
+        a.content.setBackgroundColor(0);
         a.scroll.setBackgroundColor(0);
-        a.stage.setBackgroundColor(a.PAPER);
-        int[] colors=a.dark?new int[]{0x66e9a93a,0x1ae9a93a,0x00e9a93a}:
-                new int[]{0x42f0ba52,0x12f0ba52,0x00f0ba52};
-        View glow=new View(a) {
-            final Paint light=new Paint();
-            @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
-                light.setShader(new RadialGradient(w/2f,a.dp(182),a.dp(320),colors,
-                        new float[]{0,.58f,1}, Shader.TileMode.CLAMP));
-            }
-            @Override protected void onDraw(Canvas c){c.drawPaint(light);}
-        };
-        glow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        a.content.addView(glow,0,new FrameLayout.LayoutParams(-1,a.dp(490)));
+        a.stage.setBackground(a.sky=new ReaderSky(a));
     }
 
     void draw() {
@@ -88,7 +72,7 @@ final class HomeEdition {
         quote.setMinHeight(a.dp(48));
         ViewCompat.setAccessibilityHeading(quote,true);
         if(android.os.Build.VERSION.SDK_INT>=29)quote.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
-        a.rise(quote,65);
+        // The reader lifts this exact text, including its live layout and tap target.
         String[] reflection=shown!=null&&shown.sensitive?null:Reflection.find(a,thought);
         if(reflection!=null&&!reflection[0].equals(id))reflection=null;
         a.bindReflection(quote,orbit,reflection);
@@ -128,6 +112,9 @@ final class HomeEdition {
         a.sharedCount.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         a.updatePresence();
         a.space();
+        LinearLayout previous=a.body;
+        land=a.column();previous.addView(land,-1,-2);
+        a.body=land;
         a.body.addView(new Horizon(a,a.dark,a.zone(),a.motion()),-1,a.dp(64));
         TextView next=a.label("Next edition at "+(evening?"6 am":"6 pm"),13,a.MUTED,0);
         next.setGravity(Gravity.END);
@@ -135,6 +122,14 @@ final class HomeEdition {
         a.goodPanel.setPadding(a.dp(14),a.dp(9),a.dp(14),a.dp(8));
         a.body.addView(a.goodPanel,-1,-2);
         doors();
+        a.body=previous;
+    }
+
+    private LinearLayout land;
+    void horizon(float progress){
+        if(land==null)return;
+        land.setTranslationY(a.dp(250)*progress);
+        land.setAlpha(1-progress);
     }
 
     boolean current(){

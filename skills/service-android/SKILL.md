@@ -5,6 +5,17 @@ description: Maintain Statify Android sign-in, local visit days, city clocks, on
 
 # Android
 
+## Android 0.8.1 · build 17
+
+Use [issue #50](https://github.com/theharithsa/statify-mobile-android/issues/50), the [reader checks](../../docs/testing.md#build-17-reader-checks) and [rollout plan](../../docs/release-plan.md#build-17-rollout). These rules update the build 16 date handling and Profile layout.
+
+Library version 4 pairs each of the 160 active thoughts with its own reviewed explanation. All 59 earlier pairs are unchanged. The 101 additions passed a separate editorial review. Sensitive editions and withdrawn reflections still omit the explanation. Compare every entry against the [public library](https://statify.today/library.json). Keep the exact-ID, exact-title, per-paragraph tap test and the held-reflection fallback test independent. Recheck the bundled version floor, local holds and rollback path.
+
+- Keep the original thought view and butterfly attached to the reversible `ReadingLayer` transition. Reveal only matching, eligible reflections. Allow a long heading to scroll on short screens. Preserve focus, Back during motion, the static path and the separate Share target. [ReaderSky](../../app/src/main/java/com/statify/app/ReaderSky.java) paints across the insets. Keep system bars transparent and controls clear of cutouts and the keyboard.
+- [SavedReadings](../../app/src/main/java/com/statify/app/SavedReadings.java) lists kept notes without requiring bookmarks. Under All and Writing, group by the first successful Keep in the selected city. `PauseBook.Item.keptAt` is an optional local date and time to the minute. Preserve it on edits, travel and bookmark changes. Fall back to the edition for old notes. Leave Thoughts grouped by edition. Merge cloud bookmark state with the latest local item. Never transmit words or the first save time. Use the secure writing screen for both Read writing and Edit writing.
+- [CityLocator](../../app/src/main/java/com/statify/app/CityLocator.java) uses foreground coarse access and cancels provider requests on exit. Resolve a recent fix off the UI thread with [NearbyCity](../../app/src/main/java/com/statify/app/NearbyCity.java). Use [the paired city and region snapshot](../../docs/live-android.md#refresh-the-city-directory). Register by public ID. Confirm the first choice and allow automatic travel only for clear matches. Keep manual search and manual lock available.
+- [ProfileAvatar](../../app/src/main/java/com/statify/app/ProfileAvatar.java) shows the linked Google photo or a local fallback. Keep the header target at least 48 dp. Do not duplicate reading actions in Profile. [ProfilePhoto](../../app/src/main/java/com/statify/app/ProfilePhoto.java) accepts only HTTPS on approved Google image hosts, strips queries and blocks redirects. Keep the six-second timeout, 512 KiB response limit, decode bounds and per-account memory cache. Check the active reader before applying delayed results. Never log photo addresses, send credentials or save the image to disk.
+
 ## Android 0.8.0 · build 16
 
 For [issue #48](https://github.com/theharithsa/statify-mobile-android/issues/48), follow the [Saved checks](../../docs/testing.md#build-16-saved-checks) and [upgrade plan](../../docs/release-plan.md#build-16-rollout). Use the home reference butterfly for the logo and adaptive icon. Keep the same home layout by day and night, with full-page thought taps, Share for eligible thoughts and centred actions below the horizon.

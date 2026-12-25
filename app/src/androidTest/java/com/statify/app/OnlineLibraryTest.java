@@ -206,24 +206,47 @@ public final class OnlineLibraryTest {
         assertEquals(CORRECTED, OnlineLibrary.resolve(ID, "old"));
     }
 
+    @Test public void offlinePairsMatchExactActiveThoughtsAndEndWithOneQuestion() throws Exception {
+        JSONObject notes = new JSONObject(asset("reflections"));
+        JSONArray rows = new JSONObject(asset("thoughts")).getJSONArray("thoughts");
+        int active=0, paired=0;
+        for(int i=0;i<rows.length();i++){
+            JSONObject row=rows.getJSONObject(i);
+            String id=row.getString("id");
+            if(!row.getBoolean("active")){assertFalse(notes.has(id));continue;}
+            active++;
+            String title=ThoughtLibrary.text(app,id);
+            assertEquals(row.getString("text"),title);
+            String[] pair=Reflection.find(app,title);
+            if(!notes.has(id)){ assertNull(id,pair); continue; }
+            assertNotNull(id,pair);
+            assertEquals(id,pair[0]);
+            assertEquals(notes.getJSONObject(id).getString("reflection"),pair[1]);
+            assertTrue(id,Reflection.valid(pair[1]));
+            paired++;
+        }
+        assertEquals(160,active);
+        assertEquals(notes.length(),paired);
+        assertEquals(160,paired);
+    }
+
     @Test public void oldDiskCannotReplaceTheReviewedAssetOrClearAHold() throws Exception {
-        assertEquals(59, new JSONObject(asset("reflections")).length());
-        JSONObject older = new JSONObject(seed).put("version", 2);
+        JSONObject older = new JSONObject(seed).put("version", 3);
         older.getJSONObject("reflections").remove("emotions-002");
-        disk.edit().putString("copy", older.toString()).putString("etag","v2")
+        disk.edit().putString("copy", older.toString()).putString("etag","v3")
                 .putStringSet("holds", Collections.singleton("reflection:" + ID)).commit();
         OnlineLibrary.restore(app);
-        assertEquals(3, OnlineLibrary.version());
+        assertEquals(4, OnlineLibrary.version());
         assertNull(OnlineLibrary.data());
         assertNotNull(Reflection.find(app, ThoughtLibrary.text(app, "emotions-002")));
         assertNull(Reflection.find(app, ThoughtLibrary.text(app, ID)));
     }
 
     @Test public void offlineRestartKeepsCorrectionsAndIndependentHolds() throws Exception {
-        String corrected = correction().put("version",4).toString();
-        disk.edit().putString("copy", corrected).putString("etag", "v4").commit();
+        String corrected = correction().put("version",5).toString();
+        disk.edit().putString("copy", corrected).putString("etag", "v5").commit();
         OnlineLibrary.restore(app);
-        assertEquals(4, OnlineLibrary.version());
+        assertEquals(5, OnlineLibrary.version());
         assertFalse(OnlineLibrary.apply(app));
         OnlineLibrary.hold(app, "thought:" + ID);
         assertEquals(CORRECTED, ThoughtLibrary.text(app, ID));
@@ -233,7 +256,7 @@ public final class OnlineLibraryTest {
         assertNull(OnlineLibrary.resolve(ID, "old"));
         OnlineLibrary.resetForTest();
         OnlineLibrary.restore(app);
-        assertEquals(4, OnlineLibrary.version());
+        assertEquals(5, OnlineLibrary.version());
         assertNull(ThoughtLibrary.text(app, ID));
         assertEquals("Corrected headline", DailyCard.library(app).morning(JAN).title);
         disk.edit().remove("holds").commit();

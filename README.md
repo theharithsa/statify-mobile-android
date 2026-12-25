@@ -4,6 +4,18 @@ A thought each morning and evening, with a private space to write.
 
 [Statify website and guides](https://statify.today/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Butterfly logo](assets/brand/statify-master.svg) · [Play icon](assets/brand/statify-play-512.png) · [Project board](https://github.com/users/theharithsa/projects/10)
 
+## Android 0.8.1 · build 17 testing candidate
+
+Tap a thought on Today. When a reviewed reflection is available, the same line and butterfly move up to make room for the explanation. Tap the heading or use Back to return. The sky continues behind the status bar in both themes.
+
+- **Profile → Saved → Writing** shows notes you kept, including those without a bookmark. Choose **Read writing** or **Edit writing**. [How dates work](docs/live-android.md#read-your-writing)
+- Tap your Google photo, initial or butterfly to open Profile. Reading and sharing stay on Today.
+- **Profile → Your city → Use approximate location** finds nearby places on this phone. [Choose your city](docs/live-android.md#choose-your-city) or search by name.
+
+[Testing and availability](https://github.com/theharithsa/statify-mobile-android/issues/50) · [Upgrade checks](docs/release-plan.md#build-17-rollout)
+
+The sections below describe earlier builds.
+
 ## Android 0.8.0 · build 16 testing candidate
 
 Open **Profile → Saved**. Use **Timeline** to browse or **Calendar** to pick a date. Switch between **All**, **Thoughts**, **Good things** and **Wisdom**. Story and wisdom bookmarks stay on this phone. For a story saved before the app recorded save dates, look under **Earlier saves** in either view.
@@ -48,7 +60,7 @@ Google Play uses `com.theharithsa.statify`. For an upload candidate, follow the 
 2. Allow foreground approximate location to find your city, or choose a city by name. You can change it when you travel.
 3. Choose thought categories and a style, or tap **Skip for now**. Turn on reminders only if you want them. A full beta displays a message and lets you retry another day.
 4. **Today** shows one reviewed thought at 6 am and 6 pm by your selected city’s clock. The previous evening continues until 6 am. An [offline thought](docs/live-android.md#offline-reading) stays in place when you reconnect. You can read, bookmark or share it on this phone.
-5. Tap **Write**. **Keep it** saves paragraphs on this phone. **Let it go** fades the words away. Either choice counts as a pause. Find saved writing under **Profile → Saved** in build 16 or **Profile → Saved thoughts** in earlier builds. Signing out erases the device copies.
+5. Tap **Write**. **Keep it** saves paragraphs on this phone. **Let it go** fades the words away. Either choice counts as a pause. Find saved writing under **Profile → Saved → Writing** in build 17, **Profile → Saved → Thoughts** in build 16 or **Profile → Saved thoughts** in earlier builds. Signing out erases the device copies.
 6. Opening online after signing in and accepting version 3 counts your account once per edition. Only totals of three or more are visible. **Talk to someone** stays available on Today, the writing page and Profile.
 7. [Cloud history](docs/live-android.md#bookmarks-lines-and-cloud-history) starts off. A pause can sync for an issued thought. Only **Keep it** marks writing as kept. Your words stay on your device.
 
@@ -74,4 +86,4 @@ Template version: **1.20.0**
 
 ### Agreement and optional analytics
 
-Builds 14–16 use agreement version 3. Build 13 uses version 2. The [analytics choice](docs/live-android.md#policy-and-measurement-review) stays separate. Change it in **Settings → Analytics**. Debug and unconfigured builds keep usage transport disabled.
+Builds 14–17 use agreement version 3. Build 13 uses version 2. The [analytics choice](docs/live-android.md#policy-and-measurement-review) stays separate. Change it in **Settings → Analytics**. Debug and unconfigured builds keep usage transport disabled.

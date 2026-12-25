@@ -1,5 +1,15 @@
 # Statify experience and implementation plan
 
+## Reading and writing · build 17
+
+Library version 4 pairs each of the 160 active thoughts with its own reviewed explanation. All 59 earlier pairs are unchanged. The 101 additions passed a separate editorial review. Sensitive editions and withdrawn reflections still omit the explanation.
+
+[Issue #50](https://github.com/theharithsa/statify-mobile-android/issues/50) keeps the original butterfly and text on screen as a reflection opens. `ReadingLayer` moves the line into a smaller heading, lowers the horizon and brings in the paragraphs. On a short screen the heading scrolls with the reading. Back reverses the movement. `ReaderSky` draws the same light behind the status bar and reader. Touch targets stay inside the safe area.
+
+Profile contains the Google picture or a local fallback, account details, Saved, city and preferences. Keep sharing, saving and feedback in the reader. [Choosing a city](live-android.md#choose-your-city) uses local distance to identify a public directory entry. The reader confirms the first choice. During travel, automatic mode follows clear matches and leaves an uncertain move for review.
+
+[Writing](live-android.md#read-your-writing) is a separate filter in both Saved views. Each kept note remains attached to the original thought. Group notes by first local save time under **Writing** and **All**. Under **Thoughts**, retain the edition date. A bookmark for a different date remains reachable there and in **All**. Fall back to the edition date on older records. Resolve bookmark refreshes independently of private words. Never copy them into the list, a share card or cloud history.
+
 ## Saved and the butterfly · build 16
 
 [Issue #48](https://github.com/theharithsa/statify-mobile-android/issues/48) carries the butterfly from the home reference into the logo and adaptive launcher icon. Morning and evening keep the same proportions and centred actions. The thought and its hint both open the full reading page. Keep Share visible for eligible thoughts. Each half below the horizon is tappable, including the space around its illustration. With no reading, centre Write across the full row.

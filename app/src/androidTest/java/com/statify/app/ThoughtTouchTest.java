@@ -40,7 +40,10 @@ public final class ThoughtTouchTest {
     }
 
     @Test public void unpairedThoughtOpensAndSharesFromBothSurfaces() throws Exception {
-        exercise(false);
+        flow.withHeldReflection("life-001", () -> {
+            try { exercise(false); }
+            catch (Exception e) { throw new AssertionError(e); }
+        });
     }
 
     @Test public void pairedThoughtOpensAndSharesFromBothSurfaces() throws Exception {

@@ -178,7 +178,7 @@ public final class HomeEditionTest {
         checkDoors(a, evening, true);
         View days = flow.find(a.content, " Today’s line is gold.");
         assertNotNull(days);
-        View arc = child((ViewGroup)a.todayArt.getParent(), Horizon.class);
+        View arc = child((ViewGroup)a.goodPanel.getParent(), Horizon.class);
         assertTrue(bottom(a.todayArt) <= top(days));
         assertTrue(bottom(days) <= top(quote));
         assertTrue(bottom(quote) <= top(hint));
@@ -248,6 +248,88 @@ public final class HomeEditionTest {
         }
     }
 
+    // Exercise the actual Today click and paragraph views with the public bundle.
+    // The fixtures reuse one activity per time of day to avoid 160 onboarding runs.
+    @Test public void allBundledReflectionsOpenFromTheirOwnThought() throws Exception {
+        String data;
+        try (java.io.BufferedReader file = new java.io.BufferedReader(new java.io.InputStreamReader(
+                flow.app.getAssets().open("reflections.json"),java.nio.charset.StandardCharsets.UTF_8))) {
+            StringBuilder text=new StringBuilder();
+            for (String row; (row=file.readLine())!=null;) text.append(row);
+            data=text.toString();
+        }
+        org.json.JSONObject pairs=new org.json.JSONObject(data);
+        Set<String> opened=new HashSet<>();
+        for(boolean evening:new boolean[]{false,true}){
+            if(evening){ flow.close(); flow.start(); }
+            open(evening,evening?EVENING:MORNING,12);
+            long window=EditionThought.now(java.time.ZoneId.of(flow.client.prefs.getString("zone","UTC")));
+            flow.client.prefs.edit().putStringSet("categories",
+                    new HashSet<>(java.util.Arrays.asList(Edition.categories))).commit();
+            for(java.util.Iterator<String> it=pairs.keys();it.hasNext();){
+                String id=it.next();
+                if(opened.contains(id)||!ThoughtLibrary.matches(flow.app,id,window))continue;
+                org.json.JSONObject entry=pairs.getJSONObject(id);
+                String title=entry.getString("thought");
+                String[] parts=entry.getString("reflection").split("\n\n");
+                Map<String,Object> source=flow.client.edition(false);
+                source.put("thought",title);
+                source.put("thoughtId",id);
+                EditionThought picked=new EditionThought(new org.json.JSONObject(source),window);
+                flow.screen.onActivity(a -> {
+                    android.content.SharedPreferences.Editor edit=a.prefs.edit();
+                    VisibleThought.clear(edit);
+                    edit.apply();
+                    assertTrue(id,VisibleThought.claim(a.prefs,window,id,VisibleThought.Source.ISSUED));
+                    a.live.current=picked;
+                    a.draw(0);
+                });
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+                flow.tap(title);
+                flow.screen.onActivity(a -> {
+                    assertNotNull(id,a.reading);
+                    for(String part:parts)assertNotNull(id,flow.find(a.reading.panel,part));
+                    assertTrue(a.reading.close.performClick());
+                    assertNull(a.reading);
+                });
+                opened.add(id);
+            }
+        }
+        assertEquals(pairs.length(),opened.size());
+    }
+
+    @Test public void eveningReturnsToExactlyTheSameThoughtAfterReading() throws Exception {
+        String line = open(true, EVENING, 47);
+        flow.screen.onActivity(a -> {
+            a.prefs.edit().putBoolean("motion", true).apply();
+            a.draw(0);
+        });
+        flow.see(STAY);
+        boolean preview = "true".equals(InstrumentationRegistry.getArguments().getString("previewReader"));
+        if (preview) {
+            java.io.File ready = new java.io.File(flow.app.getFilesDir(), "public-home-ready");
+            assertTrue(ready.createNewFile());
+            android.os.SystemClock.sleep(1900);
+            assertTrue(ready.delete());
+        }
+        flow.tap(line);
+        flow.see("Close reflection");
+        android.os.SystemClock.sleep(preview ? 4900 : 2050);
+        flow.screen.onActivity(a -> {
+            assertNotNull(a.reading);
+            assertNotNull(flow.find(a.reading.panel,line));
+            assertNotNull(flow.find(a.reading.panel,"Written and checked with AI"));
+        });
+        flow.tap("Close reflection");
+        android.os.SystemClock.sleep(preview ? 2900 : 1300);
+        flow.see(STAY);
+        flow.screen.onActivity(a -> {
+            assertNull(a.reading);
+            assertEquals(1f, target(a, line).getScaleX(), .001f);
+            assertEquals(1f, target(a, line).getAlpha(), .001f);
+        });
+    }
+
     private void checkReading(String id, boolean paired) throws Exception {
         String line = open(false, id, 12);
         String hint = paired ? STAY : OPEN;
@@ -297,7 +379,10 @@ public final class HomeEditionTest {
     }
 
     @Test public void standaloneThoughtAndHintOpenOnlyTheOriginalLine() throws Exception {
-        checkReading(PLAIN, false);
+        flow.withHeldReflection(PLAIN, () -> {
+            try { checkReading(PLAIN, false); }
+            catch (Exception e) { throw new AssertionError(e); }
+        });
     }
 
     @Test public void stayAndTheThoughtOpenTheSameReading() throws Exception {

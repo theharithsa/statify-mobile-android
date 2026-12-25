@@ -82,6 +82,16 @@ final class PauseHistory {
         prefs.edit().putStringSet(PENDING, remaining).apply();
     }
 
+    Map<String,String> deviceBookmarks(Object days) {
+        if (!enabled()) return Collections.emptyMap();
+        Map<String,String> bookmarks = saved(days);
+        // A list can precede an unsave in LiveClient's serialized queue. Reconcile
+        // when the list arrives, including removals still waiting after a retry.
+        Set<String> actions = pending();
+        bookmarks.keySet().removeIf(edition -> actions.contains(edition + ":unsave"));
+        return bookmarks;
+    }
+
     // Only load public library keys for bookmarks. A "wrote" marker can never reconstruct a line.
     static Map<String,String> saved(Object days) {
         Map<String,String> ids = new TreeMap<>(Comparator.reverseOrder());

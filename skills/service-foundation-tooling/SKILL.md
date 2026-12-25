@@ -46,6 +46,10 @@ Statify includes the Android verification matrix. Keep .github/android-pr.json a
 
 Check the committed pull request against its base with `python3 scripts/check_foundation.py --pr-base origin/main`. Every matching service in either inventory needs a substantive change to both its skill and its continuation. A rename touches both sides. Unmapped work still requires a registered skill. Reject spacing or line ending changes alone. Run `python3 -m unittest discover -s tests -p test_service_gate.py` in a Git checkout for regression coverage.
 
+## Android city directory
+
+[prepare_city_centres.py](../../scripts/prepare_city_centres.py) is a local Python standard-library packer. For the [build 17 directory](../../docs/live-android.md#refresh-the-city-directory), pass a snapshot of `cities500.zip` with its matching `admin1.txt` beside it. The script reads both with UTF-8, joins region names by the GeoNames country and administrative code and writes `app/src/main/res/raw/city_centres.gz`. Preserve the region table, byte lengths, big-endian record layout and zero gzip timestamp expected by Android. Rebuild from the same input pair to check reproducibility. Test the generated resource in [CityFixTest](../../app/src/androidTest/java/com/statify/app/CityFixTest.java). Update both service handoffs if the generator or reader contract changes.
+
 ## Editorial verification
 
 The Android project adds an offline transcription test under tests/test_reviewed_readings.py. Keep the shared check entrypoint unchanged. Run `python3 scripts/verify_wisdom.py --self-test` from the checkout to compare seed lines, omission marks and links against the separately reviewed excerpts. Source fixtures require human comparison with the linked edition before changes. The morning test checks seven dates, distinct item IDs and exact publisher hosts. It leaves the remote download parser unchanged.

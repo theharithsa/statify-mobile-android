@@ -186,6 +186,30 @@ public final class LiveState extends ViewModel {
         });
     }
 
+    // Only the approved directory ID is needed for registration. Resolve
+    // duplicate names by location instead of a second, network-based search.
+    void nearby(NearbyCity.Match match, boolean travelling) {
+        if (busy || ending || !client.active()) return;
+        if (travelling) {
+            City previous = City.restore(prefs);
+            if (previous == null || !prefs.getBoolean("automatic",false) || previous.id.equals(match.city.id)) return;
+            if (!match.clear && match.alternative != null && previous.id.equals(match.alternative.id)) return;
+            restore();
+            if (match.clear) {
+                chosen = match.city;
+                save(true);
+                return;
+            }
+        }
+        automatic = true;
+        query = "";
+        results.clear();
+        results.add(match.city);
+        if (match.alternative != null) results.add(match.alternative);
+        message = "";
+        finish(travelling ? Destination.REVIEW : null);
+    }
+
     void search(String term, String country, boolean travelling) {
         if (travelling) restore();
         query = term;
@@ -285,7 +309,7 @@ public final class LiveState extends ViewModel {
             listFailed = !task.isSuccessful();
             if (!listFailed) {
                 syncedSaves.clear();
-                if (client.history.enabled()) syncedSaves.putAll(PauseHistory.saved(task.getResult().get("days")));
+                syncedSaves.putAll(client.history.deviceBookmarks(task.getResult().get("days")));
             }
             changed();
         });
@@ -299,7 +323,7 @@ public final class LiveState extends ViewModel {
         client.history(op).addOnCompleteListener(task -> {
             if (!task.isSuccessful()) { failure(task.getException()); return; }
             syncedSaves.clear();
-            if (client.history.enabled()) syncedSaves.putAll(PauseHistory.saved(task.getResult().get("days")));
+            syncedSaves.putAll(client.history.deviceBookmarks(task.getResult().get("days")));
             if (op.equals("disable")) message = "Cloud history is off. Your device saves are unchanged.";
             if (op.equals("clear")) message = "Cloud history cleared. New pauses can still sync.";
             finish(null);

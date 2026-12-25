@@ -1,5 +1,18 @@
 # Foundation checks
 
+## Build 17 reader checks
+
+Run `HomeEditionTest.allBundledReflectionsOpenFromTheirOwnThought` and `OnlineLibraryTest.offlinePairsMatchExactActiveThoughtsAndEndWithOneQuestion` on the final bundle assets. Check all 160 pairings through the real Today click action. For the standalone reader, hold only the test reflection and restore the prior holds afterwards. Verify that version 3 on disk cannot replace version 4 in the app.
+
+Use [issue #50](https://github.com/theharithsa/statify-mobile-android/issues/50) for revision-specific results. Start with the [offline runner](#daily-card-checks) on a disposable emulator. Use synthetic notes and account fixtures. Keep enrolled devices separate from instrumentation.
+
+- In `HomeEditionTest` and `ThoughtTouchTest`, test a tap on the words and another on the hint. With a matching reflection, follow the same heading and butterfly into the explanation. Without a match, verify the original thought alone. Check Share independently. Try Back halfway through the move, reopen and close, then repeat with animations disabled. Check TalkBack focus and scrolling on short displays with large type.
+- Compare light and dark status bars with the adjoining sky at rest, while scrolling, halfway into a reflection and after returning. Check readable system icons, camera cutouts, gesture and three-button navigation, rotation and keyboard insets. Inspect actual device rendering with motion on.
+- In `SavedReadingsTest`, keep multiline writing without a bookmark, relaunch offline and reopen from **All** and **Writing** in Timeline and Calendar. Ensure the list conceals words, **Read writing** shows them without a keyboard and **Edit writing** preserves paragraphs. Test a blank edit, Back, cancellation, removal and a stale bookmark callback. Check that a synced bookmark cannot hide, overwrite or resurrect private words.
+- Keep a note at 2 am on yesterday’s evening thought. Check the note under today and the bookmark under yesterday. Edit after a city change. Verify that the original save time stays fixed. Update a synthetic build 16 installation in place, including notes with and without bookmarks. Old notes use the original edition without a guessed time. Repeat the [bookmark checks](#build-16-saved-checks) with these date rules. Confirm sign-out and device deletion remove private records. Check secure display, Recents, backup exclusions, analytics and share exports.
+- Run `CityLocatorTest` and `CityFixTest` against the [packed directory](live-android.md#refresh-the-city-directory). Exercise duplicate names, region and time zone, stale or missing fixes, travel near a border, clear moves and manual lock. Inspect the registration body for the selected city ID and absence of coordinates. Run [coarse provider checks](live-android.md#verify) separately. A directory fixture alone cannot verify a real device fix.
+- In `ProfileAvatarTest`, use synthetic pictures. Verify the circular image on Today and Profile, initials or butterfly offline, the accessible Profile target, and no duplicate thought controls in Profile. Exercise invalid hosts, excessive size, failed decoding and a photo arriving after an account switch. On a configured signed build verify the linked Google photo separately, including sign-out and offline fallback. Keep images, URLs and account identifiers out of evidence.
+
 ## Build 16 Saved checks
 
 Record the candidate revision and evidence on [issue #48](https://github.com/theharithsa/statify-mobile-android/issues/48). Start with the [offline runner](#daily-card-checks) and a synthetic account. Keep signed upgrades and service checks separate.
