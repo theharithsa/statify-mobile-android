@@ -9,7 +9,7 @@ import java.util.*;
 
 /** Main-thread state. One switch gates both editions. Private release suppresses this visit. */
 final class GoodThings {
-    private static final String CHOICE = "good.enabled";
+    static final String CHOICE = "good.enabled";
     private static final String SAVED = "good.saved.";
     private static final String SAVED_DAY = "good.saved-day.";
     private static final String WISDOM = "wisdom.saved.";

@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" style="@style/WidgetCard"
+    android:orientation="horizontal" android:contentDescription="@string/widget_write_label">
+    <ImageView android:contentDescription="@null" android:id="@+id/widget_icon" style="@style/WidgetShortcutIcon"
+        android:src="@drawable/widget_pen" />
+    <TextView android:id="@+id/widget_text" style="@style/WidgetShortcutText"
+        android:maxLines="1" android:minWidth="55dp" android:text="@string/widget_write_label" />
+</LinearLayout>

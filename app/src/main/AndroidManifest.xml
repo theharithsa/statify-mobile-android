@@ -20,6 +20,33 @@
     <action android:name="com.google.firebase.MESSAGING_EVENT"/>
    </intent-filter>
   </service>
+  <receiver android:name=".StatifyWidgets$Thought" android:label="@string/pin_thought" android:exported="false">
+   <intent-filter>
+    <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+    <action android:name="android.intent.action.TIME_SET"/>
+    <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+    <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+   </intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/pin_thought"/>
+  </receiver>
+  <receiver android:name=".StatifyWidgets$Days" android:label="@string/pin_days" android:exported="false">
+   <intent-filter>
+    <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+   </intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/pin_days"/>
+  </receiver>
+  <receiver android:name=".StatifyWidgets$Write" android:label="@string/pin_write" android:exported="false">
+   <intent-filter>
+    <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+   </intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/pin_write"/>
+  </receiver>
+  <receiver android:name=".StatifyWidgets$Good" android:label="@string/pin_good" android:exported="false">
+   <intent-filter>
+    <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+   </intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/pin_good"/>
+  </receiver>
   <activity android:name=".MainActivity" android:exported="true">
    <intent-filter>
     <action android:name="android.intent.action.MAIN"/>

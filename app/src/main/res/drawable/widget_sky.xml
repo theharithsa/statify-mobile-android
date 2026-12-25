@@ -1,0 +1,10 @@
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#33D2930F">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/widget_corner" />
+            <gradient android:type="radial" android:gradientRadius="98%p"
+                android:centerX="0.74" android:centerY="0"
+                android:startColor="@color/widget_glow" android:endColor="@color/widget_paper" />
+        </shape>
+    </item>
+</ripple>

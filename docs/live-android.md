@@ -1,5 +1,20 @@
 # Statify on Android
 
+## Pin a widget
+
+In Android 0.9.0 or later, open **Statify → Settings → Home screen widgets**. Tap a row, then confirm **Add to home screen** in Android. If your launcher does not offer that button, touch and hold an empty space on the home screen, choose **Widgets** and find **Statify**. Add one or several. Hold a widget to resize or remove it.
+
+| Widget | On the home screen | When you tap |
+| --- | --- | --- |
+| Today’s thought | A thought for this morning or evening | Open the current thought and its reflection when available |
+| Days here | How many different edition days you opened Statify | Return to Today and the butterfly |
+| Write | A pen and a label | Write for this edition or return to your open draft |
+| Daily reading | A shortcut for this time of day | Open One good thing or One wise line when available, otherwise return to Today |
+
+Only opening the app counts a day. Both editions belong to the same day, starting at 6 am in the selected city. Skipping a day never resets your total. The evening edition begins at 6 pm. Android can delay a widget refresh while the phone sleeps. A **Thought preview** comes from the reviewed library on your phone. Opening Statify can replace it with the latest edition.
+
+Anyone who sees your home screen can see a pinned thought or day count. Choose only **Write** for a shortcut that shows no personal content. Writing, photos, saved items and wisdom text stay off the widgets. A sensitive or withdrawn thought becomes a neutral prompt after the device receives the change. Signing out also clears the day count. Removing a widget leaves your notes alone.
+
 ## Android 0.8.1 · build 17 testing candidate
 
 See [issue #50](https://github.com/theharithsa/statify-mobile-android/issues/50) for availability. Update in place and stay signed in. Signing out clears writing and other device saves.

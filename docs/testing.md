@@ -1,5 +1,14 @@
 # Foundation checks
 
+## Build 18 widget checks
+
+On an isolated emulator with no connected profile, run `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintRelease :app:bundleRelease`. Install the debug and test APKs, then run `adb -s "$SERIAL" shell am instrument -w -e class com.statify.app.WidgetStateTest,com.statify.app.WidgetHostTest,com.statify.app.WidgetRouteTest com.theharithsa.statify.test/com.statify.app.OfflineRunner`. Omit the class filter for the full suite. Use a clean fixture for the full run, including the public editorial store. A test withdrawal persists across sign-out by design.
+
+- Check Android 8 and a current Android launcher. Verify four home-only providers, independent immutable tap intents, responsive sizes, reapplying neutral views and accessible labels. Check both themes and large type.
+- Use a synthetic reader and [pin each widget](live-android.md#pin-a-widget). Check cancellation, placement and each destination. Ensure Write enters the secure editor. Open another widget over a draft. Confirm the text is preserved and never visible in previews or descriptions.
+- Verify one local visit per edition date, 6 am and 6 pm transitions, a city with daylight saving, a held or sensitive thought, history disabled, account changes and sign-out. Compare a refresh with the app’s request, visit and history counts. Inspect the new reading when the first local preview is superseded.
+- Verify a Play-signed upgrade separately. Never run synthetic account tests on an enrolled phone. Record device, host, version and limitations on [issue #52](https://github.com/theharithsa/statify-mobile-android/issues/52).
+
 ## Build 17 reader checks
 
 Run `HomeEditionTest.allBundledReflectionsOpenFromTheirOwnThought` and `OnlineLibraryTest.offlinePairsMatchExactActiveThoughtsAndEndWithOneQuestion` on the final bundle assets. Check all 160 pairings through the real Today click action. For the standalone reader, hold only the test reflection and restore the prior holds afterwards. Verify that version 3 on disk cannot replace version 4 in the app.

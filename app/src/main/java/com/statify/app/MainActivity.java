@@ -40,6 +40,7 @@ public class MainActivity extends Surface {
     LinearLayout goodPanel;
     Orbit todayArt;
     ReadingLayer reading;
+    private final WidgetRoute widgetRoute=new WidgetRoute(this);
     private final SavedReadings savedPage=new SavedReadings(this);
     long shownWindow;
     CityLocator locator;
@@ -63,6 +64,7 @@ public class MainActivity extends Surface {
         live=new ViewModelProvider(this).get(LiveState.class);
         OnlineLibrary.restore(getApplicationContext());
         live.bind(LiveClient.get(this));
+        live.client.refreshOnFirstOpen();
         prefs=live.prefs;
         usage=live.usage;
         book=new EditionBook(prefs);
@@ -92,7 +94,10 @@ public class MainActivity extends Surface {
         }
         if(stack.isEmpty())stack.add(active&&City.restore(prefs)!=null?HOME:WELCOME);
         draw(0);
-        if(saved==null)addContentView(new Splash(this),new ViewGroup.LayoutParams(-1,-1));
+        if(saved==null){
+            widgetRoute.accept(getIntent(),false);
+            addContentView(new Splash(this),new ViewGroup.LayoutParams(-1,-1));
+        }
         if(active && WELCOME.equals(page) && !live.busy)live.loadProfile();
     }
     void agree(){
@@ -125,6 +130,7 @@ public class MainActivity extends Surface {
     }
     @Override protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);
+        if(widgetRoute.accept(intent,true))return;
         if(live.busy||LINE.equals(page)||!currentReminder(intent))return;
         // An exported launch intent may request navigation, never supply Today’s thought.
         if(VisibleThought.id(prefs,currentWindow())==null)live.refresh();
@@ -204,6 +210,7 @@ public class MainActivity extends Surface {
         }
     }
     @Override protected void onStop(){
+        widgetRoute.cancel();
         started=false;
         interruptedCheck=checkingWords;
         checkNumber++;
@@ -258,6 +265,11 @@ public class MainActivity extends Surface {
         if(ALERTS.equals(page)||(HOME.equals(page)&&
                 (shownWindow!=currentWindow()||live.needsRefresh(currentWindow()))))draw(0);
         schedule();
+        widgetRoute.ready();
+    }
+    @Override public void onUserInteraction(){
+        super.onUserInteraction();
+        widgetRoute.cancel();
     }
     @Override protected void onPause(){clock.removeCallbacks(tick);super.onPause();}
     void open(String target){
@@ -346,6 +358,7 @@ public class MainActivity extends Surface {
         }
         if(HOME.equals(page)||LINE.equals(page)||PROFILE.equals(page))pinSupport();
         mount(direction,HOME.equals(page)?homeOffset:SAVED.equals(page)?savedPage.offset:0);
+        widgetRoute.ready();
         checkCityWhenReady();
         if(!LINE.equals(page))getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if(HOME.equals(page)&&getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
@@ -604,7 +617,10 @@ public class MainActivity extends Surface {
 
     private void updateGoodThing(){
         deferredDoors=reading!=null;
-        if(!deferredDoors&&homeEdition!=null)homeEdition.doors();
+        if(!deferredDoors&&homeEdition!=null){
+            homeEdition.doors();
+            widgetRoute.ready();
+        }
     }
     void bookmarkChanged(){
         if(SAVED.equals(page))savedPage.changed=true;
@@ -1039,6 +1055,7 @@ public class MainActivity extends Surface {
         label("A good story in the morning and a line of wisdom in the evening. Turning this off hides both cards and stops extra news downloads. Corrections still update. Saved stories and wisdom stay on this phone. Find them in Profile → Saved.",14,MUTED,8);
         divider(16);
         option(LOOK,prefs.contains("dark")?dark?"Dark":"Light":"System",()->open(LOOK));
+        option("Home screen widgets","",()->WidgetPicker.show(this));
         option(ALERTS,live.client.notifications()?"On":"Off",()->open(ALERTS));
         option(PRIVACY,"",()->open(PRIVACY));
         option(Agreement.ANALYTICS,usage.enabled()?"On":"Off",()->open(Agreement.ANALYTICS));

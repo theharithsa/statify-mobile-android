@@ -105,7 +105,7 @@
       "id": "service-android",
       "kind": "service",
       "path": "skills/service-android/SKILL.md",
-      "description": "Maintain Statify Android sign-in, local visit days, city clocks, online and offline readings, saved bookmarks, thought sharing, corrections, reports, private writing, optional analytics, reminders and device tests.",
+      "description": "Maintain Statify Android sign-in, home screen widgets, local visit days, city clocks, online and offline readings, saved bookmarks, thought sharing, corrections, reports, private writing, optional analytics, reminders and device tests.",
       "dependsOn": [
         "project-implementation",
         "project-testing",
@@ -168,6 +168,11 @@
       "entrypoints": [
         "app/src/main/java/com/statify/app/MainActivity.java",
         "app/src/main/java/com/statify/app/HomeEdition.java",
+        "app/src/main/java/com/statify/app/StatifyWidgets.java",
+        "app/src/main/java/com/statify/app/WidgetPicker.java",
+        "app/src/main/java/com/statify/app/WidgetViews.java",
+        "app/src/main/java/com/statify/app/WidgetState.java",
+        "app/src/main/java/com/statify/app/WidgetRoute.java",
         "app/src/main/java/com/statify/app/SavedReadings.java",
         "app/src/main/java/com/statify/app/Agreement.java",
         "app/src/main/java/com/statify/app/Usage.java",
@@ -216,7 +221,7 @@
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "7be1d35a3e7d7a244a9ef39d57ccd7a7fa87ffe4"
+      "lastReviewedRevision": "e1c8e8ea263af4822b629619760a9573c227eb1d"
     },
     {
       "id": "functions",

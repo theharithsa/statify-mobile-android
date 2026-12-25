@@ -1,3 +1,9 @@
+# Android 0.9.0 · build 18 · 25 December 2026
+
+[Issue #52](https://github.com/theharithsa/statify-mobile-android/issues/52) follows [build 17](https://github.com/theharithsa/statify-mobile-android/commit/e1c8e8ea263af4822b629619760a9573c227eb1d). Four home screen widgets, the Settings picker, account redaction, clock scheduling and native destinations share the existing Android service. The synthetic Pixel launcher walk covered all four pins, both themes, large type, withdrawal and sign-out. Widget checks passed on API 26. The local build, 44 JVM tests and release lint passed. See the issue for the full suite, final head, CI, Play status and device limits.
+
+Use the [widget guide](../../docs/live-android.md#pin-a-widget) and [rollout checks](../../docs/release-plan.md#build-18-rollout). Check in-place upgrades and the current launcher before expanding distribution. A local preview may change after opening and an idle phone may defer a refresh. Retain agreement 3, existing analytics choices, no replay and private device-only writing. No service or store declaration is added.
+
 # Android 0.8.1 · build 17 candidate · 25 December 2026
 
 [Issue #50](https://github.com/theharithsa/statify-mobile-android/issues/50) follows [build 16](https://github.com/theharithsa/statify-mobile-android/commit/7be1d35a3e7d7a244a9ef39d57ccd7a7fa87ffe4). Library version 4 pairs each of the 160 active thoughts with its own reviewed explanation. All 59 earlier pairs are unchanged. The 101 additions passed a separate editorial review. Sensitive editions and withdrawn reflections still omit the explanation. Today moves the same thought and butterfly into a reflection. Keep the status bar continuous with the sky. Profile uses the linked Google photo or a local fallback. Check account changes with a delayed image. City lookup uses the bundled directory with regions and time zones. Retain manual selection and verify a real foreground fix separately.

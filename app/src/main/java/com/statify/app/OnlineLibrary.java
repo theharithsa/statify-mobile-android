@@ -104,6 +104,12 @@ final class OnlineLibrary {
         return holds.contains(key)||live!=null&&live.hidden.contains(key)||
                 ("reflection".equals(kind)&&hidden("thought",id));
     }
+    // The open reader may still be finishing an older copy. Never republish a held line.
+    static synchronized boolean widgetHidden(Context app,String id){
+        String key="thought:"+id;
+        return hidden("thought",id) || disk!=null && (disk.hidden.contains(key) || !disk.texts.containsKey(id)) ||
+                store(app).getStringSet("holds",Collections.emptySet()).contains(key);
+    }
     static String resolve(String id,String fallback){
         if(hidden("thought",id))return null;
         OnlineLibrary copy=live;
@@ -119,7 +125,7 @@ final class OnlineLibrary {
         live=next;holds=Collections.unmodifiableSet(new HashSet<>(block));
         ThoughtLibrary.reset();DailyCard.reset();Reflection.reset();
     }
-    private static SharedPreferences store(Context app){
+    static SharedPreferences store(Context app){
         return app.getSharedPreferences("editorial-public-v1",Context.MODE_PRIVATE);
     }
     static synchronized void restore(Context app){
@@ -172,6 +178,7 @@ final class OnlineLibrary {
             String nextTag=conn.getHeaderField("ETag");
             if(store(app).edit().putString("copy",json).putString("etag",nextTag).commit()){
                 synchronized(OnlineLibrary.class){disk=next;tag=nextTag;}
+                StatifyWidgets.refresh(app);
             }
         }catch(IOException|JSONException|RuntimeException invalid){ /* Keep the last complete revision. */ }
         finally{if(conn!=null)conn.disconnect();}
@@ -179,7 +186,7 @@ final class OnlineLibrary {
     static synchronized boolean apply(Context app){
         Set<String> now=store(app).getStringSet("holds",Collections.emptySet());
         if((disk==live||disk!=null&&live!=null&&disk.version==live.version)&&now.equals(holds))return false;
-        use(disk,now);return true;
+        use(disk,now);StatifyWidgets.refresh(app);return true;
     }
     static void hold(Context app,String key){
         Set<String> next=new HashSet<>(store(app).getStringSet("holds",Collections.emptySet()));

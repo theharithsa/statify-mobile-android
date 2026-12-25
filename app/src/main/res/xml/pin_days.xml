@@ -1,0 +1,11 @@
+<appwidget-provider xmlns:tools="http://schemas.android.com/tools" tools:targetApi="31"
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/widget_preview_days"
+    android:previewLayout="@layout/widget_preview_days"
+    android:description="@string/pin_days_detail"
+    android:minWidth="110dp" android:minHeight="110dp"
+    android:targetCellWidth="2" android:targetCellHeight="2"
+    android:minResizeWidth="110dp" android:minResizeHeight="72dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="43200000"
+    android:widgetCategory="home_screen"/>

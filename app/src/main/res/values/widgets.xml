@@ -1,0 +1,57 @@
+<resources>
+    <color name="widget_paper">#FFFEFB</color>
+    <color name="widget_ink">#1C1A17</color>
+    <color name="widget_glow">#FFEBC8</color>
+    <color name="widget_accent">#7C540C</color>
+    <color name="widget_gold">#B47606</color>
+    <dimen name="widget_corner">24dp</dimen>
+
+    <string name="widget_open_today">Open today’s thought</string>
+    <string name="widget_morning">Morning thought</string>
+    <string name="widget_evening">Evening thought</string>
+    <string name="widget_brand">Statify</string>
+    <string name="widget_open_days">Days here</string>
+    <string name="widget_day_label">day here</string>
+    <string name="widget_days_label">days here</string>
+    <string name="widget_write_label">Write</string>
+    <string name="widget_good_label">One good thing</string>
+    <string name="widget_wise_label">One wise line</string>
+    <string name="widget_daily_label">Daily reading</string>
+
+    <style name="WidgetCard">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/widget_sky</item>
+        <item name="android:importantForAccessibility">yes</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:paddingVertical">6dp</item>
+    </style>
+    <style name="WidgetLettering">
+        <item name="android:textColor">@color/widget_ink</item>
+        <item name="android:fontFamily">@font/display</item>
+        <item name="android:letterSpacing">-0.025</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeStepGranularity">1sp</item>
+        <item name="android:autoSizeMinTextSize">12sp</item>
+        <item name="android:autoSizeMaxTextSize">17sp</item>
+    </style>
+    <style name="WidgetShortcutText" parent="WidgetLettering">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:breakStrategy">balanced</item>
+        <item name="android:hyphenationFrequency">none</item>
+    </style>
+    <style name="WidgetShortcutIcon">
+        <item name="android:layout_width">25dp</item>
+        <item name="android:layout_height">25dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:contentDescription">@null</item>
+    </style>
+</resources>

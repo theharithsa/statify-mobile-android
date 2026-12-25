@@ -1,0 +1,11 @@
+<resources>
+    <string name="widget_preview">Thought preview</string>
+    <string name="pin_thought">Today’s thought</string>
+    <string name="pin_thought_detail">Preview this edition. Tap for the latest thought and its reflection.</string>
+    <string name="pin_days">Days here</string>
+    <string name="pin_days_detail">See how many days you’ve visited. Skipping a day never resets the count.</string>
+    <string name="pin_write">Write</string>
+    <string name="pin_write_detail">Start or continue writing for this edition. Your words stay inside the app.</string>
+    <string name="pin_good">Daily reading</string>
+    <string name="pin_good_detail">Open One good thing in the morning or One wise line in the evening when available.</string>
+</resources>

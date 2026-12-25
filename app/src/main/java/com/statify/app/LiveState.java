@@ -344,7 +344,8 @@ public final class LiveState extends ViewModel {
             }
             return;
         }
-        ending = true;
+        client.ending = ending = true;
+        StatifyWidgets.redact(client.app);
         begin();
         bookmarkRequest++;
         // A deletion request retires consent on the server in the same transaction.
@@ -354,7 +355,8 @@ public final class LiveState extends ViewModel {
                         ? client.history(client.history.removal()) : Tasks.forResult(done))
                 .onSuccessTask(done -> delete ? client.deleteAccount(activity) : client.signOut())
                 .addOnCompleteListener(task -> {
-                    ending = false;
+                    client.ending = ending = false;
+                    StatifyWidgets.refresh(client.app);
                     if (!task.isSuccessful()) { failure(task.getException()); return; }
                     finishExit(delete ? "Account deletion requested. You’re signed out and local history is cleared." : "");
                 });
@@ -409,7 +411,7 @@ public final class LiveState extends ViewModel {
         requested = window;
         if (current == null) current = EditionThought.cached(prefs, window);
         if (current != null && (!ThoughtLibrary.accepts(client.app,current)
-                || !VisibleThought.claim(prefs,window,current.thoughtId,VisibleThought.Source.ISSUED))) {
+                || !VisibleThought.claimIssued(client,current))) {
             prefs.edit().remove(EditionThought.CACHE + window).apply();
             current = null;
         }
@@ -452,7 +454,7 @@ public final class LiveState extends ViewModel {
                     EditionThought received = result.thought;
                     if (received != null && ThoughtLibrary.accepts(client.app,received)
                             && (current == null || current.thought.equals(received.thought))
-                            && VisibleThought.claim(prefs,window,received.thoughtId,VisibleThought.Source.ISSUED)) {
+                            && VisibleThought.claimIssued(client,received)) {
                         current = received;
                         current.cache(prefs);
                         ThoughtLibrary.record(client.app,prefs,window,current.thoughtId);

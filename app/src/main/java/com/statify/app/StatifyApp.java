@@ -14,6 +14,8 @@ public class StatifyApp extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
-        if (Agreement.current(client().prefs)) client().resume();
+        client().restoreAtStartup();
+        StatifyWidgets.observe(this, client().prefs);
+        StatifyWidgets.refresh(this);
     }
 }
