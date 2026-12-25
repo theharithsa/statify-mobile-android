@@ -6,7 +6,7 @@ The candidate replaces the browse list with **Settings → Check for updates** a
 
 Agreement 5 precedes the optional **Sync saved readings** choice. It restores public thought, story and wisdom references on each enrolled phone. The account grant, offline queue and pending deletion are independent of Cloud history, usage measurement and encrypted writing backup. New writing backup enrollment stays gated.
 
-The weekly refresh accepts up to 560 KiB of cumulative additions. The editorial target is seven verified thoughts and seven independently checked sacred readings a week. Never display a held entry to fill a quota.
+The weekly reader opens the verse reference within its pinned edition. The weekly refresh accepts up to 560 KiB of cumulative additions. The editorial target is seven verified thoughts and seven independently checked sacred readings a week. Never display a held entry to fill a quota.
 
 An intermediate debug build passed focused JVM tests for `SavedBookmarkTest` and `PauseHistoryTest`. On an API 37 emulator in airplane mode, OfflineRunner passed 6 saved-sync cases, 23 saved reading, thought and backup cases and 5 history and local saving flows. Those checks used synthetic responses. Re-run the complete suite on the final revision. Verify the policy and disclosures, authenticated two-device restore, backend availability and Play artifact before reporting release. No production telemetry, deployment, approval or store status follows from these local results.
 

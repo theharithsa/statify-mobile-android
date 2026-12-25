@@ -354,6 +354,10 @@ public final class OnlineLibraryTest {
         JSONObject line=new JSONObject(copy.getJSONObject("thoughts").getJSONArray("thoughts").getJSONObject(0).toString())
                 .put("id",id).put("text",title);
         JSONObject note=new JSONObject().put("thought",title).put("reflection",text).put("reviewed",true);
+        assertEquals("https://example.org/#V30",DailyCard.Wisdom.source("wisdom-tree-other","tree",
+                "Matthew 11:30","fixture","https://example.org/#V28"));
+        assertEquals("https://example.org/#119:105",DailyCard.Wisdom.source("wisdom-dawn-other","dawn",
+                "Psalm 119:105, part","fixture","https://example.org/#:~:text=previous"));
         String bookId="wisdom-river-abcde01234567890";
         JSONObject book=new JSONObject(copy.getJSONArray("wisdom").getJSONObject(0).toString())
                 .put("id",bookId).put("line","A fixture from the same edition.");
