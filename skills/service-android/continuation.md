@@ -125,3 +125,7 @@ The Android CI verifier rejects skipped tests. The candidate adds explicit launc
 ## Review for #23
 
 The candidate changes only active flags for [eleven noon-only IDs](../../docs/noon-retirement.md). Compared both mirrored libraries with the proposed content checker. All eleven were classified as retirements, with zero text edits and zero additions. The two candidate JSON files are byte-identical. The Android debug JVM task passed offline. The local foundation suite passed 62 tests. Reconcile pending reviewed additions and the two mobile and service copies before publishing. Approval and deployment are separate.
+
+### Integrated test follow-up
+
+An animation-disabled API 37 run caught an early share-editor assertion. The editor was displayed only after the test queried the activity lifecycle. With a bounded wait for the live button, that journey and two new offline event tests passed. The tests exercise all three opens, withdrawal, story collapse, bookmarking and private editor entry. None uses a configured sender. Rerun the entire suite and inspect the checks on the final PR head.

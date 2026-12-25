@@ -660,15 +660,22 @@ public class AppFlows {
         }
     }
     private void editorTap(String name) {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
-            for(Activity current:ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)){
-                if(!(current instanceof ThoughtShare))continue;
-                View target=find(current.getWindow().getDecorView(),name);
-                assertNotNull(name,target);assertTrue(target.performClick());return;
-            }
-            fail("Share editor is not visible");
-        });
-        SystemClock.sleep(500);
+        // Main-looper idle can precede the new activity's RESUMED event.
+        AtomicBoolean tapped=new AtomicBoolean();
+        long deadline=SystemClock.elapsedRealtime()+5000;
+        while(!tapped.get() && SystemClock.elapsedRealtime()<deadline){
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+                for(Activity current:ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)){
+                    if(!(current instanceof ThoughtShare))continue;
+                    View target=find(current.getWindow().getDecorView(),name);
+                    if(target==null||!target.isEnabled()||!target.isShown())continue;
+                    assertTrue(target.performClick());tapped.set(true);return;
+                }
+            });
+            if(!tapped.get())SystemClock.sleep(30);
+        }
+        assertTrue("No resumed share editor with control "+name,tapped.get());
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
     }
     void shot(String file) throws Exception {
         SystemClock.sleep(900);
@@ -824,6 +831,49 @@ public class AppFlows {
         }
         assertEquals(11,books.size());assertEquals(7,headlines.size());
         assertNull(library.evening(DailyCard.FIRST.minusDays(1)));
+    }
+
+    private static final class Events implements Usage.State,Usage.Sink {
+        private Boolean answer;
+        final java.util.List<Usage.Action> recorded=new java.util.ArrayList<>();
+        public Boolean choice(){return answer;}
+        public void choose(boolean yes){answer=yes;}
+        public int masks(){return 0;}
+        public void masks(int masks){}
+        public boolean start(){assertEquals(Boolean.TRUE,answer);return true;}
+        public void stop(){}
+        public void count(int days){assertTrue(days>=1 && days<=7);}
+        public void record(Usage.Action action){recorded.add(action);}
+    }
+    private void observe(Events events){
+        screen.onActivity(a->{
+            a.usage=a.live.usage=new Usage(events,events);
+            a.usage.choose(false);
+        });
+    }
+
+    @Test public void analyticsCountsOnlyDeliberateEveningOpensAfterYes(){
+        client.companion=true;client.fixtureDate=DailyCard.FIRST;
+        client.prefs.edit().putBoolean("motion",false).commit();
+        begin();see("Open one line of wisdom");
+        Events events=new Events();observe(events);
+        tap("Open one line of wisdom");tap("Close wisdom");
+        assertTrue(events.recorded.isEmpty());
+        tap("Settings");tap("Analytics");tap("Yes, share");tap("Back");
+        tap(ThoughtLibrary.text(app,"life-004"));tap("Close reflection");
+        tap("Open one line of wisdom");tap("Close wisdom");
+        tap("Settings");tap("Analytics");tap("No, thanks");tap("Back");
+        tap("Open one line of wisdom");tap("Close wisdom");
+        assertEquals(java.util.Arrays.asList(Usage.Action.REFLECTION,Usage.Action.WISDOM),events.recorded);
+    }
+
+    @Test public void analyticsDoesNotCountStoryCollapseSaveOrPrivateWriting(){
+        client.fixtureDate=DailyCard.FIRST;begin();see(DAILY);
+        Events events=new Events();observe(events);
+        tap("Settings");tap("Analytics");tap("Yes, share");tap("Back");
+        tap(DAILY);tap("Save good thing");tap(DAILY);
+        tap("Write privately");tap("Back");
+        assertEquals(java.util.Collections.singletonList(Usage.Action.GOOD_NEWS),events.recorded);
     }
 
     @Test public void januaryMotionWalkthrough() throws Exception {
