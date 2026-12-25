@@ -1,5 +1,13 @@
 # Release impact and verification plan
 
+## Build 20 rollout
+
+[Issue #56](https://github.com/theharithsa/statify-mobile-android/issues/56) keeps internal build 19 available for a real, authorized Google Play restore. Closed testers get build 20 with new enrollment unavailable. [Check](testing.md#build-20-checks) the separate Play certificate and hosted availability signal. Build 20 supersedes the earlier same-bundle rollout plan.
+
+Before enabling general enrollment, verify on a Play-installed device with an authorized test account and only synthetic data. Generate a recovery key, back up one note, sign out, sign back in and restore with that key. Check exact text, rotation, rejection of the old key and removal. Do not include writing, keys or credentials in evidence.
+
+After verification, the website can send `X-Statify-Backup: restore-verified-v4` on the existing `/library.json` HTTPS response. Only a successful checked copy or a conditional 304 for the current copy grants access for 30 minutes in memory. An absent header on refresh closes enrollment. There is no new request or user identifier. This controls visibility and client enrollment, not server authorization. Existing key holders retain recovery access.
+
 ## Build 19 rollout
 
 [Issue #54](https://github.com/theharithsa/statify-mobile-android/issues/54) supersedes build 18 for closed testing. Verify agreement 4, account deletion, Play data declarations, the production pauseHistory and reportEdition routes and reviewed book sources before distribution. Follow the [test matrix](testing.md#build-19-checks). Use the same Play-signed bundle for internal and closed testing. Keep production distribution unchanged. Widget use can affect test-week returns, so do not infer unaided return rates.

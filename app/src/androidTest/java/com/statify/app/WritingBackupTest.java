@@ -17,6 +17,7 @@ public final class WritingBackupTest {
     private boolean lost,offline;
     private int sent;
     @Before public void setup(){
+        OnlineLibrary.backupHeader("restore-verified-v4");
         flow.start();flow.begin();flow.see("Write");
         store=flow.client.prefs;
         book=new PauseBook(store);
@@ -38,6 +39,7 @@ public final class WritingBackupTest {
         };
     }
     @After public void close(){
+        OnlineLibrary.backupHeader(null);
         flow.client.backupTransport=null;
         book.clear();flow.close();
     }
@@ -113,6 +115,32 @@ public final class WritingBackupTest {
         assertTrue(WritingBackup.unpack(decoded).isEmpty());
         assertEquals(2,sent);
         assertFalse(flow.client.writingBackup.pending());
+    }
+    @Test public void closedTrackCannotCreateAnUnverifiedBackupOrLoseLocalRecovery()throws Exception{
+        OnlineLibrary.backupHeader(null);
+        assertFalse(OnlineLibrary.backupAvailable());
+        OnlineLibrary.backupHeader("draft");
+        assertFalse(OnlineLibrary.backupAvailable());
+        assertTrue(book.release(note,note.line,System.currentTimeMillis()));
+        flow.tap("Settings");flow.tap(WritingBackup.PAGE);
+        flow.see("Restore to Saved");
+        flow.screen.onActivity(a->{
+            assertNull(flow.find(a.content,"Generate recovery key"));
+            assertNull(flow.find(a.content,"Encrypted backup off"));
+        });
+        assertTrue(act("create",WritingKeys.newRecoveryKey()).startsWith("New backups"));
+        assertEquals(0,sent);
+        assertFalse(WritingBackup.enabled(store));
+    }
+    @Test public void closingEnrollmentDoesNotStrandAnExistingCopy()throws Exception{
+        String code=WritingKeys.newRecoveryKey();
+        assertTrue(book.storeWriting(note));
+        assertTrue(act("create",code).startsWith("Encrypted"));
+        book.clear();
+        OnlineLibrary.backupHeader(null);
+        assertTrue(act("restore",code).startsWith("Restored"));
+        assertEquals(note.line,book.items().get(0).line);
+        assertTrue(act("delete","").contains("deleted"));
     }
     @Test public void settingsIsSecureAndRecoveryCannotOverwriteNewerWriting(){
         long now=System.currentTimeMillis();

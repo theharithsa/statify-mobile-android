@@ -165,6 +165,16 @@ final class OnlineLibrary {
         if(!BuildConfig.DEBUG)throw new IllegalStateException();
         restored=false;tag=null;disk=null;pendingNotes=null;use(null,Collections.emptySet());
     }
+    // Public rollout only. Never send a flag, key, usage choice or identifier to Hosting.
+    // No persistent enrolment capability on a stale or offline installation.
+    private static volatile long backupUntil;
+    static void backupHeader(String header){
+        backupUntil="restore-verified-v4".equals(header)
+                ? android.os.SystemClock.elapsedRealtime()+30*60_000L : 0;
+    }
+    static boolean backupAvailable(){
+        return backupUntil>android.os.SystemClock.elapsedRealtime();
+    }
     private static final Object fetchLock=new Object();
     static void fetch(Context app){
         synchronized(fetchLock){download(app);}
@@ -179,13 +189,19 @@ final class OnlineLibrary {
             conn.setRequestProperty("Accept","application/json");
             conn.setRequestProperty("Cache-Control","no-cache");
             if(tag!=null&&disk!=null)conn.setRequestProperty("If-None-Match",tag);
-            if(conn.getResponseCode()!=200)return;
+            int status=conn.getResponseCode();
+            if(status==304&&disk!=null&&tag!=null){
+                backupHeader(conn.getHeaderField("X-Statify-Backup"));
+                return;
+            }
+            if(status!=200)return;
             String json=read(conn);
             OnlineLibrary next=new OnlineLibrary(json,disk);
             if(next.version<BUNDLED_VERSION)return;
             String nextTag=conn.getHeaderField("ETag");
             if(store(app).edit().putString("copy",json).putString("etag",nextTag).commit()){
                 synchronized(OnlineLibrary.class){disk=next;tag=nextTag;}
+                backupHeader(conn.getHeaderField("X-Statify-Backup"));
                 StatifyWidgets.refresh(app);
             }
         }catch(IOException|JSONException|RuntimeException invalid){ /* Keep the last complete revision. */ }

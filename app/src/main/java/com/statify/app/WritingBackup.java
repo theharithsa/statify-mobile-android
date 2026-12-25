@@ -64,6 +64,10 @@ final class WritingBackup {
             if(callback!=null)callback.accept("Try again when your account is ready.");
             return;
         }
+        if("create".equals(action)&&!OnlineLibrary.backupAvailable()){
+            if(callback!=null)callback.accept("New backups aren’t available on this build yet.");
+            return;
+        }
         running=true;
         String session=prefs.getString("writing.session",null);
         if(session==null){session=UUID.randomUUID().toString();prefs.edit().putString("writing.session",session).apply();}
