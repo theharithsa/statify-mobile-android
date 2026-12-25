@@ -1,3 +1,9 @@
+## Android 0.12.1 · build 24
+
+[Issue #64](https://github.com/theharithsa/statify-mobile-android/issues/64) · Inspected base `814304983144c96679e156c1c6449a86ba4bbf39` · [Checks](../../docs/testing.md#build-24-checks)
+
+Build 23 stays an unpublished Play draft. Its debug APK implied portrait hardware from an activity orientation. Build 24 explicitly makes the feature optional. Verify signed bundle coverage in Play separately from local checks.
+
 ## Android 0.12.0 · build 23
 
 [Issue #62](https://github.com/theharithsa/statify-mobile-android/issues/62) · Inspected base `976a38c5235fcdc94729c2ff9bb57ede3a1ee1fc` · [Verification](../../docs/testing.md#build-23-checks)

@@ -1,5 +1,9 @@
 # Foundation checks
 
+## Build 24 checks
+
+[Issue #64](https://github.com/theharithsa/statify-mobile-android/issues/64) · Repeat the [build 23 checks](#build-23-checks) for this candidate. Verify the package is `com.theharithsa.statify`, version 0.12.1 (24). Run `aapt2 dump badging` on the debug APK and on an APK generated from the signed release bundle. Confirm `android.hardware.screen.portrait` appears only as `uses-feature-not-required`. Check the scanner delegate keeps its original orientation and **Restore with a key** remains available without scanning. Compare Play’s supported devices before starting rollout.
+
 ## Build 23 checks
 
 [Issue #62](https://github.com/theharithsa/statify-mobile-android/issues/62) · Use synthetic accounts and writing. Keep keys, QR codes, note text, account details and install identifiers out of logs and screenshots.

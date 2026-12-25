@@ -1,5 +1,11 @@
 # Release impact and verification plan
 
+## Build 24 rollout
+
+[Issue #64](https://github.com/theharithsa/statify-mobile-android/issues/64) · Android 0.12.1 · [Checks](testing.md#build-24-checks)
+
+Keep the build 23 Play draft unpublished. Use build 24 for the candidate and carry forward the [prior rollout checks](#build-23-rollout). Confirm the signed bundle marks portrait support optional, then check Play’s device comparison for the devices previously excluded by the scanner. Record Play acceptance and availability independently of local package analysis.
+
 ## Build 23 rollout
 
 [Issue #62](https://github.com/theharithsa/statify-mobile-android/issues/62) · Android 0.12.0 · [Checks](testing.md#build-23-checks)
