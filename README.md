@@ -4,11 +4,11 @@ A thought each morning and evening, with one local story when a suitable report 
 
 [Statify website and guides](https://statify.today/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Logo files](output/brand) · [Project board](https://github.com/users/theharithsa/projects/10)
 
-## Android 0.4.2 draft · build 10
+## Android 0.4.2 · internal testing · build 10
 
-This draft fixes a crash that could interrupt profile loading after Google sign-in. It preserves the Statify URL when applying the timeout to each of the 13 service calls.
+This update fixes a crash that could interrupt profile loading after Google sign-in. It preserves the Statify URL when applying the timeout to each of the 13 service calls.
 
-At the [latest Play check](docs/live-android.md#internal-testing-snapshot), internal testing offered 0.4.1 (9) and the closed Alpha release 0.3.0 (3) was in review. Build 10 has not been uploaded.
+Google Play made [0.4.2 (10)](https://github.com/theharithsa/statify-mobile-android/releases/tag/v0.4.2) available to the existing internal group on 25 December 2026. If you are enrolled, update through Google Play. Check that your profile, city search and current edition load. See the [release record and remaining phone checks](docs/live-android.md#internal-testing-snapshot).
 
 This build uses [statify.today](https://statify.today/) for Statify service requests, [privacy and deletion](https://statify.today/docs/privacy.html) and support. Check [the domain and callable routes](docs/live-android.md#statify-service-addresses) before installing a configured build.
 

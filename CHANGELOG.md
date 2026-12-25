@@ -2,7 +2,9 @@
 
 The current template version and migration history are recorded in [docs/template-changelog.md](docs/template-changelog.md). Generated applications may use this root file for their own releases; keep template provenance separate.
 
-## Unreleased · Android 0.4.2 draft · build 10
+## Android 0.4.2 · internal testing · build 10
+
+25 December 2026 · [0.4.2 (10)](https://github.com/theharithsa/statify-mobile-android/releases/tag/v0.4.2) replaced 0.4.1 (9) on the internal track. The release includes the earlier retirement of eleven noon-only thoughts. Closed testing and production were unchanged.
 
 Fixed a crash that could prevent Statify from loading your profile after Google sign-in. Android keeps the original Statify address when setting a request timeout. The fix applies to all 13 service calls, including editions, history and account actions.
 

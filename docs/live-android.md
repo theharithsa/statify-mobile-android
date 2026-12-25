@@ -12,7 +12,7 @@ Use [debug App Check](https://firebase.google.com/docs/app-check/android/debug-p
 
 From build 9, the app calls `https://statify.today/api/<function>`. [StatifyEndpoint](../app/src/main/java/com/statify/app/StatifyEndpoint.java) defines all 13 destinations. [LiveClient](../app/src/main/java/com/statify/app/LiveClient.java) passes the fixed URL to the [Firebase Functions SDK](https://firebase.google.com/docs/reference/android/com/google/firebase/functions/FirebaseFunctions) so Firebase Auth and App Check still accompany the request. Only the request body carries user choices. Hosting must rewrite each POST directly to its matching callable. The client has no alternate origin.
 
-The 0.4.2 draft gives each call its own reference and applies the two-minute client timeout with [setTimeout](https://firebase.google.com/docs/reference/android/com/google/firebase/functions/HttpsCallableReference). In Firebase Functions for Android 23.0.1, the copying method can lose a custom URL before the first request leaves the device. Preserve the original reference. The hosting service can still time out earlier.
+Version 0.4.2 gives each call its own reference and applies the two-minute client timeout with [setTimeout](https://firebase.google.com/docs/reference/android/com/google/firebase/functions/HttpsCallableReference). In Firebase Functions for Android 23.0.1, the copying method can lose a custom URL before the first request leaves the device. Preserve the original reference. The hosting service can still time out earlier.
 
 The sign-in page and Settings open [Privacy & account deletion](https://statify.today/docs/privacy.html). **Contact Statify** opens the [contact section](https://statify.today/docs/privacy.html#contact). The browser receives no account data in either URL. Google sign-in, Firebase Auth, App Check and messaging still connect to Google. Original articles and credits open their owners’ sites when tapped.
 
@@ -32,9 +32,16 @@ Before rollout, verify the Play signing certificate’s SHA-1 registration for G
 
 ## Internal testing snapshot
 
-**25 December 2026 IST · Google Play observation**
+**25 December 2026 · 09:15 IST · Android 0.4.2 (10)**
 
-Google Play offered **0.4.1 (9)** on the internal track. The closed Alpha release **0.3.0 (3)** was in review. Recheck both tracks before a release decision.
+Google Play showed **Available to internal testers** on the existing Statify Android internal QA list. Build 10 replaced build 9, with no older bundles retained. No closed or production rollout was made. Google Play may display the temporary name `com.theharithsa.statify (unreviewed)`.
+
+- [Issue #28](https://github.com/theharithsa/statify-mobile-android/issues/28) and [PR #29](https://github.com/theharithsa/statify-mobile-android/pull/29) cover the Firebase timeout fix. The tree of [release v0.4.2](https://github.com/theharithsa/statify-mobile-android/releases/tag/v0.4.2) at `908e584cfdd54d8d09390c438e667f08c8b2a6e0` matched the built source at `a5a621caf253998cfe4910e8ec82f552cb2a9290`.
+- [Android checks](https://github.com/theharithsa/statify-mobile-android/actions/runs/51718785880) and [foundation](https://github.com/theharithsa/statify-mobile-android/actions/runs/51718785822) passed. Local runs passed 36 JVM, 40 offline API 37 and 66 foundation tests. All 13 live routes rejected unsigned requests.
+- The signed upload SHA-256 was `2531c8acb735a169376409e16b987855b9183871113e25f53fc4f923a5414809`. Its embedded R8 mapping matched the retained file. Play flagged missing native symbols for the bundled AndroidX DataStore library.
+- The locally signed 9 → 10 upgrade preserved test notes and preferences. The release check still needs a Play-installed update and [certified phone verification](#verify-a-play-installation) for sign-in, profile recovery, city search, the current edition and real reminders. A replacement needs an unused higher version code and the same Firebase and URL safeguards.
+
+**0.4.1 (9)** on the internal track. The closed Alpha release **0.3.0 (3)** was in review. Recheck both tracks before a release decision.
 
 **0.4.2 (10) · draft only**
 
