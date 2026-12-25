@@ -1,0 +1,46 @@
+{
+  "Rig Veda": {
+    "sourceUrl": "https://en.wikisource.org/wiki/The_Hymns_of_the_Rigveda/Book_10/Hymn_191",
+    "excerpt": "One and the same be your resolve, and be your minds of one accord. United be the thoughts of all that all may happily agree."
+  },
+  "Upanishads": {
+    "sourceUrl": "https://archive.org/download/selectionsupanis00xxxxuoft/selectionsupanis00xxxxuoft.pdf#page=5",
+    "excerpt": "From the Unreal lead me to the Real;\nFrom Darkness lead me to Light"
+  },
+  "Greek": {
+    "sourceUrl": "https://en.wikisource.org/wiki/The_Discourses_of_Epictetus%3B_with_the_Encheiridion_and_Fragments/The_Encheiridion_or_Manual#:~:text=Men%20are%20disturbed%20not",
+    "excerpt": "Men are disturbed not by the things which happen, but by the opinions about the things"
+  },
+  "Sikh": {
+    "sourceUrl": "https://en.wikisource.org/wiki/The_Sikh_Religion/Volume_1/Japji#:~:text=But%20he%20who%20heareth",
+    "excerpt": "he who heareth and obeyeth and loveth God in his heart, Shall wash off his impurity in the place of pilgrimage within him."
+  },
+  "Bhagavad Gita": {
+    "sourceUrl": "https://archive.org/download/in.ernet.dli.2015.386852/2015.386852.Srimad-Bhagavad.pdf#page=139",
+    "excerpt": "“As a lamp in a spot sheltered from the wind, does not flicker,”—even such has been the simile used for a Yogi of subdued mind, practising concentration in the Self."
+  },
+  "Quran": {
+    "sourceUrl": "https://sacred-texts.com/book/the-qur-an-part-ii-xvii-cxiv/chapter-xciv-the-chapter-of-have-we-not-expanded",
+    "excerpt": "Verily, with difficulty is ease! verily, with difficulty is ease!"
+  },
+  "Bible": {
+    "sourceUrl": "https://ebible.org/eng-web/MAT11.htm#V28",
+    "excerpt": "Come to me, all you who labor and are heavily burdened, and I will give you rest."
+  },
+  "Avesta": {
+    "sourceUrl": "https://avestaml.com/read/yasna/11/",
+    "excerpt": "I celebrate my praises for good thoughts, good words, and good deeds"
+  },
+  "Jain": {
+    "sourceUrl": "https://archive.org/download/in.ernet.dli.2015.484769/2015.484769.The-sacred.pdf#page=137",
+    "excerpt": "(The function) of souls, (i.e , mundane souls is to) support each other."
+  },
+  "Buddhist": {
+    "sourceUrl": "https://www.gutenberg.org/files/2017/2017-h/2017-h.htm#:~:text=For%20hatred%20does%20not%20cease",
+    "excerpt": "hatred does not cease by hatred at any time: hatred ceases by love, this is an old rule."
+  },
+  "Jewish": {
+    "sourceUrl": "https://en.wikisource.org/wiki/Bible_(Jewish_Publication_Society_1917)/Psalms#:~:text=Weeping%20may%20tarry%20for%20the%20night",
+    "excerpt": "Weeping may tarry for the night, But joy cometh in the morning."
+  }
+}

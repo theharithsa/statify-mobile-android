@@ -14,6 +14,8 @@ import android.view.animation.LinearInterpolator;
 final class Orbit extends View {
     private static final float TURN = (float) (Math.PI * 2);
     private final Artwork art;
+    private Butterfly butterfly;
+    void useButterfly(boolean dark){butterfly=new Butterfly(dark);}
     private final Rect visibleArea = new Rect();
     private final ViewTreeObserver.OnScrollChangedListener viewport = this::updatePlayback;
     private ValueAnimator clock;
@@ -67,7 +69,7 @@ final class Orbit extends View {
         if (clock != null) return;
         clock = ValueAnimator.ofFloat(0, TURN);
         clock.setInterpolator(new LinearInterpolator());
-        clock.setDuration(art.history ? 10500 : 8800);
+        clock.setDuration(butterfly!=null ? 5984 : art.history ? 10500 : 8800);
         clock.setRepeatCount(ValueAnimator.INFINITE);
         clock.addUpdateListener(a -> {
             phase = (float) a.getAnimatedValue();
@@ -90,6 +92,7 @@ final class Orbit extends View {
     }
 
     @Override protected void onDraw(Canvas canvas) {
+        if(butterfly!=null){butterfly.draw(canvas,getWidth(),getHeight(),phase);return;}
         art.draw(canvas, getWidth() / 2f, getHeight() / 2f, getWidth(), getHeight(), phase);
     }
 

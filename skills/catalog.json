@@ -136,6 +136,7 @@
       ],
       "entrypoints": [
         "scripts/check_foundation.py",
+        "scripts/verify_wisdom.py",
         "scripts/check_links.py",
         "scripts/check_docs_impact.py",
         "scripts/build_public_docs.py",
@@ -165,6 +166,9 @@
       ],
       "entrypoints": [
         "app/src/main/java/com/statify/app/MainActivity.java",
+        "app/src/main/java/com/statify/app/DailyCard.java",
+        "app/src/main/java/com/statify/app/Butterfly.java",
+        "app/src/main/java/com/statify/app/WisdomArt.java",
         "app/src/main/java/com/statify/app/ReadingLayer.java",
         "app/src/main/java/com/statify/app/Reflection.java",
         "app/src/main/java/com/statify/app/ReleaseLetters.java",

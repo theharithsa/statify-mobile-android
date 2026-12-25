@@ -5,6 +5,12 @@ description: Maintain Statify Android sign-in, city clocks, statify.today routin
 
 # Android
 
+## Morning and evening readings
+
+One closed Daily card follows the edition. Seven morning summaries and eleven sourced evening lines are packaged for review. Nine traditions take turns. The opening follows the card’s bounds, then reveals each stroke, source and paragraph. The new butterfly uses the existing visibility-aware animation clock.
+
+Before release, verify the signed upgrade, content judgement, publishers, screen reader, frame pacing and two unassisted readers. The test package does not activate the public feed. Its emergency withdrawal needs a new build. Keep automation and deployment separate.
+
 ## Open a reflection
 
 Tap a thought with a reviewed companion to read it offline. The butterfly and the same line of type travel together. Back reverses the transition. Write about it opens the private editor. Let it go clears the editor immediately and the remaining letters drift away. Only life-004 has a checked reflection. A missing companion or a sensitive edition stays still.
@@ -46,8 +52,8 @@ Keep all five journey identifiers in .github/android-pr.json aligned with AppFlo
 
 Keep a reviewed thought’s ID, slots, category and original wording for old records. Set `active` to false when none of its slots is still offered. Count only active thoughts for coverage. Review the Android and backend changes together, check at least 60 ordinary lines at both 6 am and 6 pm, and compare the two library files before releasing.
 
-## Optional daily card
+## Daily card ownership
 
-Keep [the consent flow](../../docs/statify.md#one-good-thing) and [Play disclosure draft](../../docs/live-android.md#daily-card-and-play-disclosure-draft) aligned. GoodThings owns local consent, the one-time question and device-only saves. Keep the first pause date only until a second distinct date or a choice. Let it go suppresses the prompt and card across rotation. Never attach public card data or choices to reminders, private writing, Firebase requests, analytics or cloud history.
+Use [the reader contract](../../docs/statify.md#one-good-thing) and [disclosure draft](../../docs/live-android.md#daily-card-and-play-disclosure-draft). GoodThings owns the local switch, suppression and saved items. The dedicated bundled shelf keeps each saved story ID tied to immutable text in the APK. Retain past records when extending the calendar. DailyCard uses one fixed shuffle per nine dates. Keep the three Hindu books on one rotating turn. Compare every passage with the approved fixture via scripts/verify_wisdom.py and review the source scan before changing either file.
 
-GoodThing owns the bounded HTTPS GET, strict JSON and saved-copy parser. Keep the website, private judge and Android validators aligned. Accept at most seven dated items and only the reviewed NASA Earth Observatory article path. Exclude index pages, query strings and redirects. Preserve Statify’s AI byline, NASA as original source and the disclaimer in Today, Saved and all share ratios. Run [daily card checks](../../docs/testing.md#daily-card-checks). Use a fresh foreground request to verify emergency shutdown. Keep deployment, off-switch changes and distribution separate from code review.
+GoodThing validates the bounded public file independently. Accept only the reviewed NASA Earth Observatory article path there. Never import editorial seed permissions into the Internet parser. Preserve attribution and the NASA disclaimer only on NASA items. Check the [device journeys](../../docs/testing.md#daily-card-checks). Never include a line, tradition, URL, card preference, or private response in analytics, cloud history or reminders.

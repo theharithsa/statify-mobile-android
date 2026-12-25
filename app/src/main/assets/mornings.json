@@ -1,0 +1,65 @@
+[
+  {
+    "title": "300 million stars in one picture",
+    "text": "NASA has shared the first images from its new Roman Space Telescope. One view of the heart of our galaxy holds 300 million stars.",
+    "source": "NASA",
+    "url": "https://science.nasa.gov/mission/roman-space-telescope/first-images/",
+    "interest": "science",
+    "date": "2027-01-01",
+    "id": "jan27-roman"
+  },
+  {
+    "title": "The oryx came home",
+    "text": "The Arabian oryx vanished from the wild in the 1970s. People bred it and set it free again. Today more than 1,200 adults live wild.",
+    "source": "IUCN",
+    "url": "https://iucn.org/press-release/202612/sei-whale-and-arabian-oryx-recoveries-highlight-conservation-wins-iucn-red",
+    "interest": "nature",
+    "date": "2027-01-02",
+    "id": "jan27-oryx"
+  },
+  {
+    "title": "One instrument, sixteen countries",
+    "text": "Sixteen countries came together to honour the oud, a musical instrument they share. UNESCO has added it to its list of living heritage.",
+    "source": "UNESCO",
+    "url": "https://ich.unesco.org/en/RL/oud-instrument-practices-skills-and-performing-arts-02245",
+    "interest": "people",
+    "date": "2027-01-03",
+    "id": "jan27-oud"
+  },
+  {
+    "title": "A rare seabird nests in Dublin",
+    "text": "Five pairs of roseate terns nested at Dublin Port in 2026. BirdWatch Ireland says nesting had never been confirmed there before.",
+    "source": "BirdWatch Ireland",
+    "url": "https://birdwatchireland.ie/roseate-terns-nest-in-dublin-port-for-the-first-time/",
+    "interest": "nature",
+    "date": "2027-01-04",
+    "id": "jan27-terns"
+  },
+  {
+    "title": "A list of 9,600 possible planets",
+    "text": "Europe’s Gaia mission has published a list of about 9,600 planet candidates around other stars. Some were already known, and about 550 are considered as good as confirmed.",
+    "source": "ESA",
+    "url": "https://www.cosmos.esa.int/web/gaia/dr4-exoplanets",
+    "interest": "science",
+    "date": "2027-01-05",
+    "id": "jan27-gaia"
+  },
+  {
+    "title": "Signs of recovery for sei whales",
+    "text": "IUCN projections suggest there may be about 45,000 adult sei whales in 2026, up from about 15,000 in the mid-1970s. They are still listed as Vulnerable.",
+    "source": "IUCN",
+    "url": "https://iucn.org/press-release/202612/sei-whale-and-arabian-oryx-recoveries-highlight-conservation-wins-iucn-red",
+    "interest": "nature",
+    "date": "2027-01-06",
+    "id": "jan27-whales"
+  },
+  {
+    "title": "Carpets made of flowers",
+    "text": "In Belgium, Italy, Malta, Mexico and Spain, children and adults make carpets from flowers and other natural materials. UNESCO now lists it as living heritage.",
+    "source": "UNESCO",
+    "url": "https://www.unesco.org/en/articles/mexico-belgium-spain-italy-and-malta-share-new-inscription-representative-list-intangible-cultural",
+    "interest": "people",
+    "date": "2027-01-07",
+    "id": "jan27-carpets"
+  }
+]

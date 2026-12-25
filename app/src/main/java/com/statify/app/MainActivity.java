@@ -36,6 +36,7 @@ public class MainActivity extends Surface {
     TextView joinButton, sharedCount, joinHint;
     int historyIndex,homeOffset;
     LinearLayout goodPanel;
+    Orbit todayArt;
     ReadingLayer reading;
     private boolean goodTab;
     private String expandedGood;
@@ -118,7 +119,7 @@ public class MainActivity extends Surface {
     }
     @Override protected void onStop(){
         live.goods.background(isChangingConfigurations());
-        if (goodPanel != null) goodPanel.removeAllViews();
+        if (goodPanel != null && reading==null) goodPanel.removeAllViews();
         if (!isChangingConfigurations()) expandedGood = null;
         live.listen(null,null);cancelLocation();locatedOnce=false;super.onStop();
     }
@@ -147,10 +148,6 @@ public class MainActivity extends Surface {
         clock.removeCallbacks(tick);
         ZonedDateTime now=ZonedDateTime.now(zone());
         ZonedDateTime next=Edition.nextAt(now);
-        if (live.goods.enabled()) {
-            ZonedDateTime midnight=now.toLocalDate().plusDays(1).atStartOfDay(now.getZone());
-            if (midnight.isBefore(next)) next=midnight;
-        }
         long delay=Duration.between(now,next).toMillis();
         EditionThought shown=live.current;
         if(HOME.equals(page)&&shown!=null)delay=Math.min(delay,shown.expiresMs-now.toInstant().toEpochMilli());
@@ -412,7 +409,8 @@ public class MainActivity extends Surface {
         flex(local,type(confirmed.city+"  ·  "+date(recorded),14,MUTED,false));
         click(local,()->open(CITY));
         local.setMinimumHeight(dp(48));
-        Orbit orbit=artwork(s,Math.min(216,Math.max(130,height()/4-14)),false);
+        Orbit orbit=todayArt=artwork(s,Math.min(216,Math.max(136,height()/4-37)),false);
+        orbit.useButterfly(dark);
         label(period[s]+" edition",14,MUTED,8);
         if(shown==null&&(live.waiting||live.busy)){
             label("One moment…",18,MUTED,12);space();body=root;return;
@@ -476,35 +474,52 @@ public class MainActivity extends Surface {
 
     // Draw only this panel when the request completes. Preserve writing, scroll and Orbit.
     private void updateGoodThing() {
-        if (goodPanel==null || !HOME.equals(page)) return;
+        if (goodPanel==null || !HOME.equals(page) || reading!=null) return;
         goodPanel.removeAllViews();
         if (City.restore(prefs)==null || shownWindow!=currentWindow()) return;
         LinearLayout previous=body;
         body=goodPanel;
         try {
-            if (live.goods.offer()) {
-                divider(20);
-                label("Would you like one good thing from the world too?",20,INK,18);
-                label("Download a daily read written and checked with AI. Change this anytime in Settings.",14,MUTED,8);
-                LinearLayout answers=row(12);
-                flex(answers,pill("Yes",false,()->chooseGoodThing(true)));
-                answers.addView(new View(this),dp(10),1);
-                flex(answers,pill("No thanks",false,()->chooseGoodThing(false)));
-                return;
-            }
-            ZoneId clockZone=zone();
-            GoodThing item=live.goods.forDay(LocalDate.now(clockZone),clockZone.getId());
-            if (item==null) return;
-            boolean expanded=item.id.equals(expandedGood);
-            divider(16);
-            LinearLayout header=row(0);
-            header.setMinimumHeight(dp(58));
-            flex(header,type("One good thing today",16,INK,true));
+            if(!live.goods.visible())return;
+            LocalDate day=live.client.cardDate(LocalDate.ofEpochDay(Math.floorDiv(shownWindow,4)));
+            boolean evening=Math.floorMod(shownWindow,4)==3;
+            DailyCard.Wisdom book=evening?DailyCard.library(this).evening(day):null;
+            GoodThing item=evening?null:live.goods.forDay(day,zone().getId());
+            if(book==null&&item==null)return;
+            boolean expanded=item!=null&&item.id.equals(expandedGood);
+            LinearLayout header=new LinearLayout(this);
+            header.setGravity(Gravity.CENTER_VERTICAL);
+            header.setMinimumHeight(dp(112));
+            header.setPadding(dp(15),dp(15),dp(16),dp(15));
+            android.graphics.drawable.GradientDrawable background=capsule(dark?0xff15120f:0xfffaf8f3,
+                    dark?0xff4b4236:0xffe4ddce);
+            background.setCornerRadius(dp(28));
+            header.setBackground(background);header.setClipToOutline(true);
+            LinearLayout.LayoutParams box=new LinearLayout.LayoutParams(-1,-2);
+            box.setMargins(dp(18),dp(16),dp(18),dp(12));
+            body.addView(header,box);
+            header.addView(new WisdomArt(this,evening?book.art:"river",true),dp(84),dp(80));
+            LinearLayout words=column();
+            words.setPadding(dp(10),0,dp(10),0);
+            words.addView(type(evening?"Tonight, from the "+book.origin():"One good thing today",
+                    evening?14:19,evening?(dark?0xffe3bc7a:0xff765018):INK,true));
+            TextView hint=type(evening?"Open one line of wisdom":expanded?"Close the story":"Open today’s story",
+                    evening?19:14,evening?INK:(dark?0xffe3bc7a:0xff765018),evening);
+            hint.setPadding(0,dp(6),0,0);words.addView(hint);
+            flex(header,words);
             header.addView(new Glyph(this,expanded?DOWN:RIGHT,INK,17),dp(22),dp(24));
             androidx.core.view.ViewCompat.setStateDescription(header,expanded?"Expanded":"Collapsed");
-            click(header,()->{expandedGood=expanded?null:item.id;updateGoodThing();});
+            click(header,()->{
+                if(reading!=null||shownWindow!=currentWindow()||!live.goods.visible())return;
+                if(evening){
+                    reading=new ReadingLayer(this,header,"Wisdom");
+                    reading.wisdom(book);
+                }else{
+                    expandedGood=expanded?null:item.id;
+                    updateGoodThing();
+                }
+            });
             if (expanded) goodDetails(item,false);
-            divider(0);
         } finally { body=previous; }
     }
 
@@ -526,7 +541,8 @@ public class MainActivity extends Surface {
         });
         if (saved) mark.p.setStyle(android.graphics.Paint.Style.FILL_AND_STROKE);
         icon(actions,"Share good thing",Glyph.SHARE,()->ThoughtShare.openGoodThing(this,item,dark));
-        label(GoodThing.DISCLAIMER,13,MUTED,2);
+        if("NASA".equals(item.source))label(GoodThing.DISCLAIMER,13,MUTED,2);
+        option("Report a mistake","",()->reportReading(item.title+" · "+item.source));
         body.addView(new View(this),-1,dp(12));
     }
 
@@ -562,7 +578,7 @@ public class MainActivity extends Surface {
             if(shownWindow!=currentWindow()||live.needsRefresh(currentWindow())){draw(0);return;}
             ThoughtShare.open(this,text,Math.floorMod(shownWindow,4),dark);
         });
-        LinearLayout pair=row(14);
+        LinearLayout pair=row(8);
         flex(pair,pill(item.line.isEmpty()?"Write privately":"Edit writing",true,()->startWriting(item)));
         pair.addView(new View(this),dp(10),1);
         joinButton=pill("I’m here",false,()->{
@@ -952,11 +968,11 @@ public class MainActivity extends Surface {
         label("Your experience",23,INK,32);divider(16);
         option(CITY,prefs.getString("city",""),()->open(CITY));
         option(CUSTOM,"",()->open(CUSTOM));
-        option("One good thing",live.goods.enabled()?"On":"Off",()->{
+        option("Daily card",live.goods.enabled()?"On":"Off",()->{
             chooseGoodThing(!live.goods.enabled());
             draw(0);
         });
-        label("Download one AI-written summary for Today when available. Saved copies stay on this phone.",14,MUTED,8);
+        label("A good story in the morning and a line of wisdom in the evening. Turn off to hide both and stop downloads. Saved stories stay on this phone.",14,MUTED,8);
         divider(16);
         option(LOOK,prefs.contains("dark")?dark?"Dark":"Light":"System",()->open(LOOK));
         option(ALERTS,live.client.notifications()?"On":"Off",()->open(ALERTS));

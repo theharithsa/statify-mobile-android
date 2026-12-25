@@ -32,6 +32,15 @@ final class GoodThing {
         record = new JSONObject(fields).toString();
     }
 
+    static GoodThing bundled(JSONObject record) throws org.json.JSONException {
+        Map<String,String> fields=new LinkedHashMap<>();
+        for(String field:Arrays.asList("id","date","interest","title","text","source","url"))
+            fields.put(field,record.getString(field));
+        if(!fields.get("id").matches("jan27-[a-z]+")||!fields.get("url").startsWith("https://")
+                ||!plain(fields.get("title"),1,90)||!plain(fields.get("text"),20,420))
+            throw new org.json.JSONException("Invalid local card");
+        return new GoodThing(fields);
+    }
     String copy() { return "{\"enabled\":true,\"items\":[" + record + "]}"; }
 
     private static boolean plain(String s, int min, int max) {
@@ -49,7 +58,7 @@ final class GoodThing {
                 || !plain(f.get("text"),20,420) || !"NASA".equals(f.get("source"))
                 || !Arrays.asList("science","nature","people").contains(f.get("interest"))) return false;
         String link = f.get("url"), id = f.get("id"), date = f.get("date"), text = f.get("text");
-        if (id == null || !id.matches("[a-z0-9][a-z0-9-]{2,63}") || link == null || link.length() > 512
+        if (id == null || id.startsWith("jan27-") || !id.matches("[a-z0-9][a-z0-9-]{2,63}") || link == null || link.length() > 512
                 || !link.matches("https://science\\.nasa\\.gov/earth/earth-observatory/[a-z0-9-]+/")
                 || link.endsWith("/image-of-the-day/") || date == null ||
                 !date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") || date.startsWith("0000")) return false;

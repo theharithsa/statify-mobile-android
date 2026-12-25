@@ -29,7 +29,7 @@ public class AppFlows {
         app=ApplicationProvider.getApplicationContext();
         client=(OfflineClient)LiveClient.get(app);
         client.prefs.edit().clear().commit();
-        client.companion=false;
+        client.companion=false;client.fixtureDate=null;
         client.cancelled=client.empty=client.sensitive=client.unregistered=false;
         client.pending=null;client.pendingPresence=null;client.reader="offline-test";client.editionRequests=0;
         client.full=client.oldProfile=client.failPresence=false;
@@ -689,21 +689,10 @@ public class AppFlows {
 
     private static final String OFFER="Would you like one good thing from the world too?";
     private static final String DAILY="One good thing today";
-    private void previousPause() {
-        screen.onActivity(a->{
-            String prior=Edition.id(a.shownWindow-4);
-            a.live.goods.paused(prior,false);
-            a.live.goods.paused(prior.substring(0,11)+(prior.endsWith("1")?"3":"1"),false);
-            assertNull(find(a.content,OFFER));
-            assertNull(find(a.content,DAILY));
-            assertEquals(0,client.goodRequests);
-        });
-    }
-
     private void publicFile() {
-        screen.onActivity(a->client.publicFile=GoodThingFileTest.data(java.time.LocalDate.now(a.zone())));
+        client.fixtureDate=DailyCard.FIRST.minusDays(3);
+        client.publicFile=GoodThingFileTest.data(client.fixtureDate);
     }
-
     private void goodShot(String file) throws Exception {
         if (!"true".equals(InstrumentationRegistry.getArguments().getString("captureGoods"))) return;
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
@@ -713,12 +702,9 @@ public class AppFlows {
         shot(file);
     }
 
-    @Test public void optInIsOnceAndTheSavedCopyOpensOfflineWithItsSource() throws Exception {
-        begin();see("Helpful");previousPause();publicFile();
-        client.count=4;tap("I’m here");see(OFFER);
-        screen.recreate();see(OFFER);goodShot("offer");
-        assertEquals(0,client.goodRequests);
-        tap("Yes");see(DAILY);goodShot("closed");
+    @Test public void dailySwitchAndSavedCopyOpenOffline() throws Exception {
+        publicFile();begin();see("Helpful");see(DAILY);
+        screen.onActivity(a->assertNull(find(a.content,OFFER)));
         assertEquals(1,client.goodRequests);
         screen.onActivity(a->assertNull(find(a.content,GoodThingFileTest.TITLE)));
         tap(DAILY);see(GoodThingFileTest.TITLE);see(GoodThing.BYLINE);see(GoodThing.DISCLAIMER);
@@ -730,7 +716,7 @@ public class AppFlows {
             tap("Settings");tap("Appearance");tap("Light");tap("Back");tap("Back");
         }
         assertTrue(client.historyActions.isEmpty());
-        tap("Settings");tap("One good thing");tap("Back");see("Helpful");
+        tap("Settings");tap("Daily card");tap("Back");see("Helpful");
         screen.onActivity(a->{assertNull(find(a.content,DAILY));assertNull(find(a.content,OFFER));});
         client.publicFile=null;
         screen.close();
@@ -757,8 +743,9 @@ public class AppFlows {
         assertEquals(1,client.goodRequests);
     }
 
-    @Test public void releaseDefersQuestionUntilReopenAndNoIsSticky() {
-        begin();see("Helpful");previousPause();
+    @Test public void releaseHidesBothUntilTheNextVisit() {
+        client.fixtureDate=DailyCard.FIRST;
+        begin();see(DAILY);
         tap("Write privately");
         screen.onActivity(a->((EditText)find(a.content,"What’s on your mind?")).setText("Synthetic"));
         tap("Let it go");see("You paused today.");
@@ -766,24 +753,19 @@ public class AppFlows {
         screen.onActivity(a->{assertNull(find(a.content,OFFER));assertNull(find(a.content,DAILY));});
         screen.moveToState(androidx.lifecycle.Lifecycle.State.CREATED);
         screen.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
-        see(OFFER);tap("No thanks");
-        screen.onActivity(a->{
-            a.live.goods.paused(Edition.id(a.shownWindow+2),false);
-            assertNull(find(a.content,OFFER));
-        });
-        assertEquals(0,client.goodRequests);
+        see(DAILY);assertEquals(0,client.goodRequests);
     }
 
     @Test public void lateDownloadIsDiscardedAfterOptOutAndReleaseHidesExistingCard() {
-        begin();see("Helpful");publicFile();
+        publicFile();
         client.pendingGood=new com.google.android.gms.tasks.TaskCompletionSource<>();
-        tap("Settings");tap("One good thing");tap("Back");see("Helpful");
+        begin();see("Helpful");
         assertEquals(1,client.goodRequests);
-        tap("Settings");tap("One good thing");tap("Back");
-        screen.onActivity(a->client.pendingGood.setResult(GoodThing.read(client.publicFile,java.time.LocalDate.now(a.zone()))));
+        tap("Settings");tap("Daily card");tap("Back");
+        screen.onActivity(a->client.pendingGood.setResult(GoodThing.read(client.publicFile,client.fixtureDate)));
         screen.onActivity(a->assertNull(find(a.content,DAILY)));
         client.pendingGood=null;
-        tap("Settings");tap("One good thing");tap("Back");see(DAILY);
+        tap("Settings");tap("Daily card");tap("Back");see(DAILY);
         tap("Write privately");
         screen.onActivity(a->((EditText)find(a.content,"What’s on your mind?")).setText("Synthetic"));
         tap("Let it go");see("You paused today.");
@@ -798,7 +780,7 @@ public class AppFlows {
     }
 
     @Test public void noFileBadFileAndMissingDayLeaveTheReaderAlone() {
-        begin();see("Helpful");previousPause();tap("Save thought");see(OFFER);tap("Yes");
+        client.fixtureDate=DailyCard.FIRST.minusDays(2);begin();see("Helpful");tap("Save thought");
         assertEquals(1,client.goodRequests);
         screen.onActivity(a->assertNull(find(a.content,DAILY)));
         for (byte[] bytes:new byte[][]{new byte[]{'{','}'},
@@ -816,27 +798,88 @@ public class AppFlows {
         assertEquals(3,client.goodRequests);
     }
 
-    @Test public void reactionCanTriggerOneOfferAndSignOutErasesTheCopy() {
-        begin();see("Helpful");previousPause();publicFile();tap("Helpful");see(OFFER);tap("Yes");
-        tap(DAILY);tap("Save good thing");see("Remove saved good thing");
+    @Test public void dailySeedsStayOfflineAndRotateOncePerTradition(){
+        DailyCard library=DailyCard.library(app);
+        java.util.Set<String> books=new java.util.HashSet<>();
+        java.util.Set<String> headlines=new java.util.HashSet<>();
+        for(int round=0;round<3;round++){
+            java.util.Set<String> groups=new java.util.HashSet<>();
+            for(int i=0;i<9;i++){
+                java.time.LocalDate d=DailyCard.FIRST.plusDays(round*9+i);
+                DailyCard.Wisdom w=library.evening(d);
+                assertNotNull(w);
+                assertSame(w,library.evening(d));assertTrue(groups.add(w.tradition));books.add(w.art);
+                if(library.testWeek(d))assertTrue(headlines.add(library.morning(d).title));
+                else assertNull(library.morning(d));
+                screen.onActivity(a->new WisdomArt(a,w.art,false).seek(3930));
+            }
+        }
+        assertEquals(11,books.size());assertEquals(7,headlines.size());
+        assertNull(library.evening(DailyCard.FIRST.minusDays(1)));
+    }
+
+    @Test public void januaryMotionWalkthrough() throws Exception {
+        if(!"true".equals(InstrumentationRegistry.getArguments().getString("recordJanuary")))return;
+        client.fixtureDate=DailyCard.FIRST;
+        client.companion=true;
+        client.prefs.edit().putBoolean("dark",true).commit();
+        begin();see("Tap the thought");see("Open one line of wisdom");
+        String title=ThoughtLibrary.text(app,"life-004");
+        SystemClock.sleep(950);
+        try(FileOutputStream out=app.openFileOutput("motion-ready",Context.MODE_PRIVATE)){out.write(1);}
+        SystemClock.sleep(2300);
+        tap(title);see("Write about it");SystemClock.sleep(3200);
+        screen.onActivity(a->a.getOnBackPressedDispatcher().onBackPressed());
+        SystemClock.sleep(1650);
+        screen.onActivity(a->a.scroll.fullScroll(View.FOCUS_DOWN));
+        SystemClock.sleep(650);
+        tap("Open one line of wisdom");see("Report a mistake");SystemClock.sleep(4700);
+        screen.onActivity(a->a.getOnBackPressedDispatcher().onBackPressed());
+        SystemClock.sleep(2000);
+    }
+
+    @Test public void eveningCardOpensFromItsBoundsAndReturns() throws Exception {
+        client.fixtureDate=DailyCard.FIRST;
+        client.companion=true;
+        client.prefs.edit().putBoolean("dark",true).commit();
+        DailyCard.Wisdom book=DailyCard.library(app).evening(client.fixtureDate);
+        begin();see("Open one line of wisdom");
         screen.onActivity(a->{
-            assertEquals(1,a.live.goods.savedItems().size());
+            assertNull(find(a.content,book.line));assertNull(find(a.content,DAILY));
+            a.scroll.fullScroll(View.FOCUS_DOWN);
+        });
+        boolean capture="true".equals(InstrumentationRegistry.getArguments().getString("captureJanuary"));
+        if(capture)shot("evening");
+        tap("Open one line of wisdom");see(book.line);see("Report a mistake");
+        if(capture){SystemClock.sleep(3200);shot("wisdom");}
+        screen.onActivity(a->{
+            assertTrue(a.reading.panel.getClipToOutline());
+            assertEquals(1f,find(a.reading.panel,book.line).getScaleX(),0f);
+            a.getOnBackPressedDispatcher().onBackPressed();
+        });
+        see("Open one line of wisdom");
+        SystemClock.sleep(1100);
+        screen.onActivity(a->assertNull(a.reading));
+        tap("Settings");tap("Daily card");tap("Back");see("Helpful");
+        screen.onActivity(a->assertNull(find(a.content,"Open one line of wisdom")));
+        assertEquals(0,client.goodRequests);
+    }
+
+    @Test public void bundledMorningCanBeSavedAndErasedOnSignOut() throws Exception {
+        client.fixtureDate=DailyCard.FIRST.plusDays(3);
+        begin();see(DAILY);tap(DAILY);see("Report a mistake");
+        see("A rare seabird nests in Dublin");
+        screen.onActivity(a->assertNull(find(a.content,GoodThing.DISCLAIMER)));
+        if("true".equals(InstrumentationRegistry.getArguments().getString("captureJanuary"))){
+            screen.onActivity(a->a.scroll.fullScroll(View.FOCUS_DOWN));shot("morning");
+        }
+        tap("Save good thing");see("Remove saved good thing");
+        screen.onActivity(a->{
+            assertEquals("BirdWatch Ireland",a.live.goods.savedItems().get(0).source);
             a.live.end(a,false);
         });
         see("Sign in with Google");
         for (String key:client.prefs.getAll().keySet()) assertFalse(key.startsWith("good."));
-        assertEquals(1,client.goodRequests);
-    }
-
-    @Test public void ignoredQuestionNeverReappearsOrStartsANetworkRequest() {
-        begin();see("Helpful");previousPause();tap("Helpful");see(OFFER);
-        screen.close();
-        screen=ActivityScenario.launch(MainActivity.class);
-        see("Write privately");
-        screen.onActivity(a->{
-            assertNull(find(a.content,OFFER));
-            assertNull(find(a.content,DAILY));
-        });
         assertEquals(0,client.goodRequests);
     }
 
