@@ -29,6 +29,8 @@ class LiveClient {
     private FirebaseFunctions functions;
     private Task<?> tail = Tasks.forResult(null);
     private boolean historySending;
+    volatile boolean ending;
+    private boolean registrationPending;
     // A destroyed Activity may return in this process. The bundle gets a random
     // handle only. Never put the words, the item, or an Activity in saved state.
     private String resumeKey, resumeReader, resumeText;
@@ -135,6 +137,10 @@ class LiveClient {
             throw new IllegalStateException("Google sign-in is unavailable in this build.");
         CheckProvider.install();
         auth = FirebaseAuth.getInstance();
+        auth.addAuthStateListener(current -> {
+            if (active()) StatifyWidgets.refresh(app);
+            else StatifyWidgets.redact(app);
+        });
         functions = FirebaseFunctions.getInstance();
     }
 
@@ -149,13 +155,23 @@ class LiveClient {
         return false;
     }
 
-    void resume() {
+    // A widget update can start this process. Restore locally, but leave token
+    // registration to the first foreground launch, once per process.
+    void restoreAtStartup() {
         if (!Agreement.current(prefs) || !configured()) return;
-        if (!Agreement.existing(prefs)) {
-            clearNoticesAndShares();
-            return;
-        }
-        if (restoreAccount() && notifications()) refreshToken();
+        if (Agreement.existing(prefs)) registrationPending = restoreAccount() && notifications();
+        else clearNoticesAndShares();
+    }
+
+    void refreshOnFirstOpen() {
+        if (!registrationPending) return;
+        registrationPending = false;
+        refreshToken();
+    }
+
+    void resume() {
+        restoreAtStartup();
+        refreshOnFirstOpen();
     }
 
     Task<Map<String,Object>> signIn(Activity activity) {
@@ -440,8 +456,10 @@ class LiveClient {
     private synchronized void clearReader(SharedPreferences.Editor boundary) {
         avatar.clear();
         forgetWriting();
+        registrationPending = false;
         // Finish the account boundary before showing sign-in, even on immediate process exit.
         boolean erased = boundary.commit();
+        StatifyWidgets.redact(app);
         clearNoticesAndShares();
         historySending = false;
         if (!erased) throw new IllegalStateException("Couldn’t clear this device. Please try again.");

@@ -1,9 +1,17 @@
 ---
 name: service-android
-description: Maintain Statify Android sign-in, local visit days, city clocks, online and offline readings, saved bookmarks, thought sharing, corrections, reports, private writing, optional analytics, reminders and device tests.
+description: Maintain Statify Android sign-in, home screen widgets, local visit days, city clocks, online and offline readings, saved bookmarks, thought sharing, corrections, reports, private writing, optional analytics, reminders and device tests.
 ---
 
 # Android
+
+## Android 0.9.0 · build 18
+
+Follow [issue #52](https://github.com/theharithsa/statify-mobile-android/issues/52), the [widget tests](../../docs/testing.md#build-18-widget-checks) and [release plan](../../docs/release-plan.md#build-18-rollout). Keep the four launcher providers private. `WidgetPicker` must delegate placement to the launcher and explain manual placement. `WidgetViews` must overwrite text, count and accessibility labels when reapplying neutral views.
+
+`WidgetState` reads the verified current edition or previews the local selection without advancing history, contacting the service or counting a day. Respect the selected city’s 6 am and 6 pm boundaries. Keep the expiry guard with `VisibleThought` through offline recovery. Never show unknown server wording, sensitive or held text, a private note, a tradition or a photo. Revoke the previous display on an account boundary. Preserve foreground-only token registration and the existing consent gate.
+
+`StatifyWidgets` coalesces changes and shares one inexact, non-waking alarm. Android can defer delivery. `WidgetRoute` accepts only the four fixed destinations. Resolve actual content through HomeEdition at tap time and protect active drafts. Never count a widget update as an opening, analytics action or shared visit.
 
 ## Android 0.8.1 · build 17
 

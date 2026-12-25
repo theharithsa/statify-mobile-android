@@ -1,0 +1,7 @@
+<resources>
+    <color name="widget_paper">#070707</color>
+    <color name="widget_ink">#FDFAF4</color>
+    <color name="widget_glow">#3A2A10</color>
+    <color name="widget_accent">#FFCF6B</color>
+    <color name="widget_gold">#FFCF6B</color>
+</resources>

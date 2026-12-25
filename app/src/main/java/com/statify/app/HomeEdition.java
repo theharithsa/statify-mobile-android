@@ -17,6 +17,17 @@ final class HomeEdition {
     private final int gold;
     private final int accent;
     private final int slot;
+    private View thoughtTarget, writeTarget, dailyTarget;
+
+    // Shortcuts use the same guarded actions as a tap on the current edition.
+    View widgetTarget(StatifyWidgets.Kind kind){
+        switch(kind){
+            case THOUGHT:return thoughtTarget;
+            case WRITE:return writeTarget;
+            case GOOD:return dailyTarget;
+            default:return null;
+        }
+    }
 
     HomeEdition(MainActivity host, EditionThought edition) {
         a=host;
@@ -76,6 +87,7 @@ final class HomeEdition {
         String[] reflection=shown!=null&&shown.sensitive?null:Reflection.find(a,thought);
         if(reflection!=null&&!reflection[0].equals(id))reflection=null;
         a.bindReflection(quote,orbit,reflection);
+        thoughtTarget=quote;
         LinearLayout tools=a.row(0);
         tools.setPadding(a.dp(26),0,a.dp(26),0);
         LinearLayout hint=new LinearLayout(a);
@@ -165,6 +177,7 @@ final class HomeEdition {
     // Only the two doors change when a public news download finishes.
     void doors(){
         if (a.goodPanel==null || !MainActivity.HOME.equals(a.page) || a.reading!=null || window!=a.shownWindow) return;
+        dailyTarget=writeTarget=null;
         a.goodPanel.removeAllViews();
         if(window!=a.currentWindow()||City.restore(a.prefs)==null)return;
         LinearLayout pair=new LinearLayout(a){
@@ -203,6 +216,7 @@ final class HomeEdition {
                         a.usage.record(Usage.Action.GOOD_NEWS);
                     }
                 });
+                dailyTarget=left;
                 pair.addView(left,new LinearLayout.LayoutParams(0,-1,1));
                 View split=new View(a);split.setBackgroundColor(a.SOFT);
                 pair.addView(split,a.dp(1),-1);
@@ -213,6 +227,7 @@ final class HomeEdition {
                 day.toString().equals(a.live.pausedDate)?"You paused today.":"Keep it, or let it go",()->{
             if(active())a.startWriting(item());
         });
+        writeTarget=write;
         pair.addView(write,new LinearLayout.LayoutParams(0,-1,1));
     }
 

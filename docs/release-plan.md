@@ -1,5 +1,11 @@
 # Release impact and verification plan
 
+## Build 18 rollout
+
+[Issue #52](https://github.com/theharithsa/statify-mobile-android/issues/52) covers Android 0.9.0 (18) following build 17. Run the [widget checks](testing.md#build-18-widget-checks) and all required CI on the exact PR revision. Package the verified client and retain its mapping and digest. Update from 17 in place on internal testing before promoting the identical bundle to closed Alpha. Track Google Play submission and publication separately.
+
+Four private providers use existing local reading state and one optional expiry alongside the current edition marker. No new permission, server endpoint, analytics event, recording or note migration is needed. Stop rollout on draft loss, stale personal content after sign-out, unintended background visits or launch failures. Remove an affected widget from the launcher and ship a corrected higher version code. Preserve local notes by updating in place.
+
 ## Build 17 rollout
 
 [Issue #50](https://github.com/theharithsa/statify-mobile-android/issues/50) follows [build 16](#build-16-rollout). Android 0.8.1 (17) changes the reading transition, window background, Profile, city lookup and private writing. Keep agreement 3, existing analytics choices and foreground approximate permission. Review Google thumbnail traffic and city registration against the published notice and Play disclosures.

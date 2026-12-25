@@ -1,5 +1,13 @@
 # Changelog
 
+## Android 0.9.0 · build 18 · 25 December 2026
+
+[Issue #52](https://github.com/theharithsa/statify-mobile-android/issues/52) · [Widget guide](docs/live-android.md#pin-a-widget)
+
+- Add Today’s thought, Days here, Write and Daily reading to the Android home screen. Find them in Statify’s Settings or the launcher’s widget list.
+- Read an edition preview, open its reflection, continue writing or return to the daily story or wisdom. Refreshing widgets never counts as a visit.
+- Protect writing and drafts inside Statify. Hide the thought and day count on sign-out. The existing agreement and analytics choice remain in effect.
+
 ## Android 0.8.1 · build 17 testing candidate · 25 December 2026
 
 [Issue #50](https://github.com/theharithsa/statify-mobile-android/issues/50) · [Upgrade plan](docs/release-plan.md#build-17-rollout)

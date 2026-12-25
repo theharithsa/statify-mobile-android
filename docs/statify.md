@@ -1,5 +1,11 @@
 # Statify experience and implementation plan
 
+## Home screen widgets · build 18
+
+[Issue #52](https://github.com/theharithsa/statify-mobile-android/issues/52) extends Today through four optional, resizable [home screen widgets](live-android.md#pin-a-widget). The two larger widgets show a reviewed thought or distinct local visit days. Two small shortcuts open the current writing editor or daily reading. Keep in-app and launcher pinning available independently. Android controls placement. Use the system theme and preserve a legible static butterfly and the warm accent.
+
+The app remains the authority for account checks, public reading updates, access to private writing and visit recording. Widget taps request a destination only. A widget must never submit a vote, alter a draft or mark a visit in the background.
+
 ## Reading and writing · build 17
 
 Library version 4 pairs each of the 160 active thoughts with its own reviewed explanation. All 59 earlier pairs are unchanged. The 101 additions passed a separate editorial review. Sensitive editions and withdrawn reflections still omit the explanation.

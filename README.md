@@ -4,6 +4,10 @@ A thought each morning and evening, with a private space to write.
 
 [Statify website and guides](https://statify.today/) · [Design review](output/pdf/Statify.pdf) · [Video walkthrough](output/Statify.mp4) · [Example Story PNG](output/Statify-story.png) · [Butterfly logo](assets/brand/statify-master.svg) · [Play icon](assets/brand/statify-play-512.png) · [Project board](https://github.com/users/theharithsa/projects/10)
 
+## Android 0.9.0 · home screen widgets
+
+In **Settings → Home screen widgets**, choose Today’s thought, Days here, Write or Daily reading. Confirm placement in Android. You can add any combination and resize them independently. [Pin a widget](docs/live-android.md#pin-a-widget) · [Build 18 testing status](https://github.com/theharithsa/statify-mobile-android/issues/52)
+
 ## Android 0.8.1 · build 17 testing candidate
 
 Tap a thought on Today. When a reviewed reflection is available, the same line and butterfly move up to make room for the explanation. Tap the heading or use Back to return. The sky continues behind the status bar in both themes.

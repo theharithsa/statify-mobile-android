@@ -30,7 +30,7 @@ final class Usage {
     }
 
     // Never interpret the old draft's default-on "usage" preference as explicit consent.
-    private static final String CONSENT = "usage.opt-in.v1";
+    static final String CONSENT = "usage.opt-in.v1";
     private static final String WEEK = "usage.jan-2027";
     private static final int ALL_DAYS = 0x7f;
     private final State state;
@@ -53,6 +53,7 @@ final class Usage {
         this.sink = sink;
     }
 
+    static boolean answered(SharedPreferences prefs) { return prefs.contains(CONSENT); }
     boolean answered() { return state.choice() != null; }
     boolean enabled() { return Boolean.TRUE.equals(state.choice()); }
 

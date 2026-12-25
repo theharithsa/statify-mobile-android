@@ -50,7 +50,7 @@ final class ThoughtLibrary {
 
     static synchronized void reset(){instance=null;}
 
-    private static synchronized ThoughtLibrary load(Context context) {
+    static synchronized ThoughtLibrary load(Context context) {
         if (instance != null) return instance;
         if(OnlineLibrary.data()!=null)try{
             instance=new ThoughtLibrary(OnlineLibrary.data().getJSONObject("thoughts"));
@@ -204,7 +204,7 @@ final class ThoughtLibrary {
         return new ArrayList<>(result);
     }
 
-    private static List<String> recent(SharedPreferences prefs, long window) {
+    static List<String> recent(SharedPreferences prefs, long window) {
         if (!prefs.getBoolean("remember",true)) return Collections.emptyList();
         if (prefs.contains(SEEN)) return Arrays.asList(prefs.getString(SEEN,"").split(","));
         int slot = Math.floorMod(window,4);
