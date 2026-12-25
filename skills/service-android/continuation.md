@@ -1,4 +1,10 @@
-# Android 0.4.2 draft · build 10
+# Android 0.4.2 · internal release · 25 December 2026
+
+[Build 10](../../docs/live-android.md#internal-testing-snapshot) is available to the existing Google Play internal QA group. Reviewed the service, deployment, testing, documentation and handoff guidance against `908e584cfdd54d8d09390c438e667f08c8b2a6e0`. Updated README, changelog, Android release evidence, this skill, its continuation and the catalog.
+
+Keep closed testing and production separate. Follow [the Play device procedure](../../docs/live-android.md#verify-a-play-installation) and track real-device acceptance under [issue #5](https://github.com/theharithsa/statify-mobile-android/issues/5). Coordinate a new code with all Android candidates before issuing a replacement. Never restore the timeout-copy implementation.
+
+# Earlier Android 0.4.2 draft · build 10
 
 Reviewed base `ef1e9cdae8285bd952ff7ba18512fdcdaf7766ca` for [issue #28](https://github.com/theharithsa/statify-mobile-android/issues/28). The [Play observation](../../docs/live-android.md#internal-testing-snapshot) showed internal 0.4.1 (9) and closed Alpha 0.3.0 (3) in review on 25 December 2026 IST. Build 10 carries the timeout correction forward without changing routes, account data or the package. Keep it local pending review. Verify the next available version code before any upload, including on later product branches.
 
