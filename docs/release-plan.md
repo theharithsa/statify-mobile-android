@@ -1,5 +1,9 @@
 # Release impact and verification plan
 
+## Android 0.14.0 · build 26
+
+[Issue #70](https://github.com/theharithsa/statify-mobile-android/issues/70) · Select the existing closed Alpha group and retain the current production and internal tracks. Include the Space-only path in reviewer instructions. Verify the app bundle code, eligibility, pending changes and rollout state in Google Play Console. Disable the editorial switch to withdraw the mode. Do not downgrade user data.
+
 ## Build 25 rollout
 
 [Issue #66](https://github.com/theharithsa/statify-mobile-android/issues/66) · Android 0.13.0 · [Checks](testing.md#build-25-checks)

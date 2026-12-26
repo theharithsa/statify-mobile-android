@@ -1,5 +1,8 @@
 # Foundation checks
 
+## Android 0.14.0 · build 26
+
+[Issue #70](https://github.com/theharithsa/statify-mobile-android/issues/70) · Use the signed Play package for the closed test. Check the current calendar, upgrade retention and the existing upload certificate. No offline client, unsigned starter prose or synthetic sign-in belongs in Play. Install the signed 25 and 26 artifacts sequentially in the isolated emulator without clearing the app. Validate the manifest, signing fingerprint, mapping and Firebase registration. Keep the live Google Play and instrumented test results separate.
 
 ## Space preview
 
