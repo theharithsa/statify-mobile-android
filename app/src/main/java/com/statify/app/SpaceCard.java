@@ -3,6 +3,8 @@ package com.statify.app;
 import android.content.Context;
 import android.graphics.*;
 import android.text.*;
+import android.graphics.text.LineBreaker;
+import android.os.Build;
 import java.util.Random;
 
 /** A public fact only. The illustration comes from the same seed and scene as the reader. */
@@ -58,8 +60,9 @@ final class SpaceCard {
         int size=height>1400?96:84;
         do{
             p.setTextSize(size);
-            lines=StaticLayout.Builder.obtain(text,0,text.length(),p,896).setIncludePad(false)
-                    .setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED).build();
+            StaticLayout.Builder layout=StaticLayout.Builder.obtain(text,0,text.length(),p,896).setIncludePad(false);
+            if(Build.VERSION.SDK_INT>=29)layout.setBreakStrategy(LineBreaker.BREAK_STRATEGY_BALANCED);
+            lines=layout.build();
             size-=2;
         }while(lines.getHeight()>height*.292f&&size>=26);
         c.save();c.translate(92,top+height*.043f);lines.draw(c);c.restore();
