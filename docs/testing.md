@@ -1,5 +1,11 @@
 # Foundation checks
 
+## Android 0.17.0 · build 29
+
+[Issue #76](https://github.com/theharithsa/statify-mobile-android/issues/76) · Run ReaderGuideTest with OfflineRunner. Use its synthetic morning and evening editions to open and bookmark a story and a verse. Back closes the reader before leaving its chapter. Verify no chapter offers the wrong edition or a restricted item. Check returning from Saved, Calendar, Saved & sync and the secure editor. Recreate the chapter menu and widget selector. Cycle all four previews and compare early, full and gold wings. Verify the visit count stays unchanged. Check Skip and reduced motion.
+
+Repeat the first reading with 200% type on a small screen. Scroll the middle and confirm Back, Chapters and the bottom action remain usable. Exercise launcher pinning separately from the preview. Never capture real writing, keys or account details.
+
 ## Android 0.16.0 · build 28
 
 [Issue #74](https://github.com/theharithsa/statify-mobile-android/issues/74) · Run ReaderGuideTest with OfflineRunner on a fresh synthetic account. Follow both tap targets, rotate on the reading, save and find the same words in Saved. Verify Skip, the optional secure editor, the immersive edition, disabled motion, and Settings replay without another visit. Also run AppFlows.capacityMessageLeavesNewAccountOutsideToday and the full device suite.

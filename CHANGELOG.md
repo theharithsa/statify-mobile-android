@@ -1,5 +1,9 @@
 # Changelog
 
+## Android 0.17.0 · build 29
+
+[Issue #76](https://github.com/theharithsa/statify-mobile-android/issues/76) · Jump to a chapter from the guide. Open Saved, check writing backup, try the current story or verse, preview four home screen widgets and see how the butterfly grows without adding visits.
+
 ## Android 0.16.0 · build 28
 
 [Issue #74](https://github.com/theharithsa/statify-mobile-android/issues/74) · Try a complete first reading after setup. Open today’s words, save them if you like and write privately. Replay the walkthrough or explore the optional tips from Settings → How to use Statify.

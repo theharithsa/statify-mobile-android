@@ -1,5 +1,9 @@
 # Release impact and verification plan
 
+## Android 0.17.0 · build 29
+
+[Issue #76](https://github.com/theharithsa/statify-mobile-android/issues/76) · Guide chapters use existing reading and device controls. No new permission, sync default, logging, server change or migration. Check the chapters after first setup and from Settings. Verify current card eligibility, reduced motion and large text before distribution. If navigation regresses, pause rollout and restore the previous guide in a higher build.
+
 ## Android 0.16.0 · build 28
 
 [Issue #74](https://github.com/theharithsa/statify-mobile-android/issues/74) · Existing accounts can replay the introduction in Settings. Only successful first setup opens it automatically. Verify that a failed registration remains on setup, a widget cannot bypass onboarding, and existing saved readings survive an upgrade. No data migration, new permissions or backend deployment. For a regression, pause distribution and restore the previous entry flow in a higher build.
