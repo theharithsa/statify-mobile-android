@@ -34,6 +34,7 @@ android {
         applicationId statifyId
         minSdk 26
         targetSdk 36
+        buildConfigField 'boolean', 'SPACE_PREVIEW', providers.gradleProperty('spacePreview').orElse('false').get().toBoolean().toString()
         versionCode 25
         versionName '0.13.0'
         testInstrumentationRunner 'com.statify.app.OfflineRunner'

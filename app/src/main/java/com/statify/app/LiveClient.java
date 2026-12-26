@@ -347,6 +347,14 @@ class LiveClient {
                 });
     }
 
+    Task<Map<String,Object>> spaceCalendar(String day) {
+        return submit(() -> call(StatifyEndpoint.CURRENT_EDITION, Collections.singletonMap("spaceDays",day)));
+    }
+
+    Task<Map<String,Object>> reportSpace(String id) {
+        return submit(() -> call(StatifyEndpoint.REPORT_EDITION, Collections.singletonMap("spaceFact",id)));
+    }
+
     Task<Map<String,Object>> getProfile() {
         return submit(()->profileFor(uid()));
     }
@@ -404,6 +412,7 @@ class LiveClient {
         if (sync) {
             List<String> selected = new ArrayList<>();
             for (String slug : Edition.categories) if (topics.contains(slug)) selected.add(slug);
+            if (topics.contains(SpaceFacts.TOPIC)) selected.add(SpaceFacts.TOPIC);
             body.put("topics", selected);
             if (!style.isEmpty()) body.put("thoughtStyle", style);
         }
@@ -412,7 +421,10 @@ class LiveClient {
 
     Task<Map<String,Object>> register(City city, boolean reminders, boolean sync,
                                        Set<String> topics, String style) {
-        Map<String,Object> request = preferences(sync, topics, style);
+        // Only a calendar response from a capable server permits the new topic on the wire.
+        Set<String> supported=new LinkedHashSet<>(topics);
+        if(!prefs.getBoolean(SpaceFacts.OPEN,false)) supported.remove(SpaceFacts.TOPIC);
+        Map<String,Object> request = preferences(sync, supported, style);
         return submit(() -> register(city, reminders, request));
     }
 
@@ -436,7 +448,9 @@ class LiveClient {
     }
 
     Task<Map<String,Object>> updatePreferences(boolean enabled, Set<String> topics, String style) {
-        Map<String,Object> body = preferences(enabled, topics, style);
+        Set<String> supported=new LinkedHashSet<>(topics);
+        if(!prefs.getBoolean(SpaceFacts.OPEN,false))supported.remove(SpaceFacts.TOPIC);
+        Map<String,Object> body = preferences(enabled, supported, style);
         return submit(() -> call(StatifyEndpoint.UPDATE_PREFERENCES, body));
     }
 

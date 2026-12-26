@@ -132,7 +132,7 @@ final class Butterfly {
         c.restore();
     }
 
-    private static void upper(Path path, float f, float b, float x0, int k) {
+    static void upper(Path path, float f, float b, float x0, int k) {
         float u = k / 21f, z = sin(u * Math.PI);
         float w = z * (9 + 6 * sin(f + 4 * u));
         float x = 226 - 95 * u + 7 * z + 9 * b;
@@ -146,7 +146,7 @@ final class Butterfly {
                 53 + 24 * u, -44 - 7 * u + w, 5 + 47 * u, -5 - 41 * u);
     }
 
-    private static void lower(Path path, float f, float b, float x0, int k) {
+    static void lower(Path path, float f, float b, float x0, int k) {
         float u = k / 13f, w = sin(u * Math.PI) * (9 + 5 * sin(f + 4 * u));
         float x = 165 - 63 * u + x0, y = 44 - 19 * u + 6 * b;
         path.moveTo(8 + 50 * u, 1 + 19 * u);

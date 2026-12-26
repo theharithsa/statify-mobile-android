@@ -1,5 +1,16 @@
 # Foundation checks
 
+
+## Space preview
+
+[Issue #68](https://github.com/theharithsa/statify-mobile-android/issues/68)
+
+Use an isolated API 26 emulator with two cores, 1536 MB and a 720 × 1280 display. Run SpaceModeTest with OfflineRunner and the five existing flows in .github/android-pr.json. Repeat enterReadWriteReturn at 200% text. Confirm that switching back preserves the synthetic entry and day count. Check that the release bundle contains no space.json. Exercise SpaceSceneTest for the fixed seed, all mappings, missing scenes and mixtures.
+
+The initial Sun, Moon and Saturn probe measured 174 frames with zero janky frames, p95 10 ms. That measurement covers the cached picture and moving stars only. The integrated tests rendered all 21 scenes and the fallback at both distances, exercised entry, skip, recreation, manual return, ordinary mode and saved writing. The debug and release builds, release lint and 66 JVM tests passed locally.
+
+Keep the public switch off pending reviewed copy and a handset trial. Check TalkBack order, silent mode, interrupted audio, graphics failure and a signed upgrade with existing local data before rollout. Reviewer instructions should describe selecting only Space in Personalisation. Avoid promoting the discovery in the public listing.
+
 ## Build 25 checks
 
 [Issue #66](https://github.com/theharithsa/statify-mobile-android/issues/66) · Check the signed 0.13.0 (25) bundle, package name, optional portrait hardware and support range as in [build 24](#build-24-checks).
