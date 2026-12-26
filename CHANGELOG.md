@@ -1,5 +1,10 @@
 # Changelog
 
+
+## Unreleased · Space preview
+
+[Issue #68](https://github.com/theharithsa/statify-mobile-android/issues/68) · Added a separate Space preview with fact-specific artwork, an optional soundtrack, offline readings and a return to ordinary categories.
+
 ## Android 0.13.0 · build 25 · 26 December 2026
 
 [Issue #66](https://github.com/theharithsa/statify-mobile-android/issues/66) · [Link another phone](docs/live-android.md#build-25)

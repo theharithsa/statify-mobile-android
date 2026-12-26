@@ -212,7 +212,7 @@ public final class LiveState extends ViewModel {
                 selected.clear();
                 if ("categories".equals(profile.get("topicMode")) && profile.get("topics") instanceof List) {
                     for (Object item : (List<?>) profile.get("topics")) {
-                        if (Arrays.asList(Edition.categories).contains(item)) selected.add((String)item);
+                        if (Arrays.asList(Edition.categories).contains(item) || SpaceFacts.TOPIC.equals(item)) selected.add((String)item);
                     }
                 }
                 // Device permission and an FCM token never carry over between installations.

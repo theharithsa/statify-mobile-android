@@ -1,3 +1,9 @@
+## Space preview
+
+[Issue #68](https://github.com/theharithsa/statify-mobile-android/issues/68) · Inspected base `2e91f5146535a121772792932f1cb6f9ea2ea127`
+
+Only Space enters the alternate home. Mixed selections use the ordinary reader and a stable edition cadence. Keep the topic outside ThoughtLibrary. Only an affirmative calendar reply enables the category in release. Keep fixtures synthetic in debug and exclude draft prose from the bundle. The private preview uses the supplied local material and a separate offline identity.
+
 ## Android 0.13.0 · build 25
 
 [Issue #66](https://github.com/theharithsa/statify-mobile-android/issues/66) · Inspected base `824ef783134a51a3ad724fc805f1c1fc06fef12a` · [Verification](../../docs/testing.md#build-25-checks)

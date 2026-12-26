@@ -5,6 +5,15 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+
+## Space preview
+
+Check a gold glint for today even after all contours fill. Keep the small illustration in frame as its reading opens. Only offer the category with both a current and a far reading.
+
+[Issue #68](https://github.com/theharithsa/statify-mobile-android/issues/68) · [Verification](../../docs/testing.md#space-preview)
+
+Only Space enters the alternate home. Mixed selections use the ordinary reader and a stable edition cadence. Keep the topic outside ThoughtLibrary. Only an affirmative calendar reply enables the category in release. Keep fixtures synthetic in debug and exclude draft prose from the bundle. The private preview uses the supplied local material and a separate offline identity.
+
 ## Android 0.13.0 · build 25
 
 [Issue #66](https://github.com/theharithsa/statify-mobile-android/issues/66) · [Checks](../../docs/testing.md#build-25-checks) · [Rollout](../../docs/release-plan.md#build-25-rollout)

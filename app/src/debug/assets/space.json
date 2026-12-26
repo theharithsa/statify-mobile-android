@@ -1,0 +1,320 @@
+{
+  "version": 1,
+  "facts": [
+    {
+      "id": "space-morning-01",
+      "slot": "morning",
+      "scene": "sun",
+      "name": "Fixture",
+      "text": "Illustration 1 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 1.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-morning-02",
+      "slot": "morning",
+      "scene": "station",
+      "name": "Fixture",
+      "text": "Illustration 2 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 2.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-morning-03",
+      "slot": "morning",
+      "scene": "sun",
+      "name": "Fixture",
+      "text": "Illustration 3 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 3.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-morning-04",
+      "slot": "morning",
+      "scene": "earth",
+      "name": "Fixture",
+      "text": "Illustration 4 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 4.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-morning-05",
+      "slot": "morning",
+      "scene": "sun",
+      "name": "Fixture",
+      "text": "Illustration 5 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 5.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-morning-06",
+      "slot": "morning",
+      "scene": "galaxy",
+      "name": "Fixture",
+      "text": "Illustration 6 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 6.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-morning-07",
+      "slot": "morning",
+      "scene": "venus",
+      "name": "Fixture",
+      "text": "Illustration 7 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 7.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-evening-01",
+      "slot": "evening",
+      "scene": "blue-star",
+      "name": "Fixture",
+      "text": "Illustration 8 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 8.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-evening-02",
+      "slot": "evening",
+      "scene": "voyager",
+      "name": "Fixture",
+      "text": "Illustration 9 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 9.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-evening-03",
+      "slot": "evening",
+      "scene": "moon",
+      "name": "Fixture",
+      "text": "Illustration 10 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 10.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-evening-04",
+      "slot": "evening",
+      "scene": "red-star",
+      "name": "Fixture",
+      "text": "Illustration 11 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 11.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-evening-05",
+      "slot": "evening",
+      "scene": "milky-way",
+      "name": "Fixture",
+      "text": "Illustration 12 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 12.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-evening-06",
+      "slot": "evening",
+      "scene": "moon",
+      "name": "Fixture",
+      "text": "Illustration 13 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 13.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-evening-07",
+      "slot": "evening",
+      "scene": "saturn",
+      "name": "Fixture",
+      "text": "Illustration 14 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 14.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-far-01",
+      "slot": "far",
+      "scene": "saturn",
+      "name": "Fixture",
+      "text": "Illustration 15 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 15.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-far-02",
+      "slot": "far",
+      "scene": "nebula",
+      "name": "Fixture",
+      "text": "Illustration 16 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 16.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-far-03",
+      "slot": "far",
+      "scene": "blue-star",
+      "name": "Fixture",
+      "text": "Illustration 17 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 17.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-far-04",
+      "slot": "far",
+      "scene": "red-star",
+      "name": "Fixture",
+      "text": "Illustration 18 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 18.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-far-05",
+      "slot": "far",
+      "scene": "saturn",
+      "name": "Fixture",
+      "text": "Illustration 19 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 19.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-far-06",
+      "slot": "far",
+      "scene": "sun",
+      "name": "Fixture",
+      "text": "Illustration 20 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 20.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    },
+    {
+      "id": "space-far-07",
+      "slot": "far",
+      "scene": "moon",
+      "name": "Fixture",
+      "text": "Illustration 21 for offline testing.",
+      "reading": [
+        "Synthetic test paragraph.",
+        "Second test paragraph."
+      ],
+      "close": "Test detail 21.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/",
+      "reviewed": false
+    }
+  ]
+}

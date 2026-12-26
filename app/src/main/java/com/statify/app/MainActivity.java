@@ -30,6 +30,7 @@ public class MainActivity extends Surface {
     final ArrayList<String> stack=new ArrayList<>();
     LiveState live;
     Usage usage;
+    SpaceMode universe;
     boolean syncChoice=true;
     EditionBook book;
     PauseBook pauses;
@@ -69,6 +70,7 @@ public class MainActivity extends Surface {
         book=new EditionBook(prefs);
         pauses=new PauseBook(prefs);
         selection=live.selected;
+        universe=new SpaceMode(this);
         getOnBackPressedDispatcher().addCallback(this,new androidx.activity.OnBackPressedCallback(true){
             @Override public void handleOnBackPressed(){requestBack();}
         });
@@ -224,6 +226,7 @@ public class MainActivity extends Surface {
     private String checkedReader;
     private TextView refreshControl;
     private void editionBoundary(){
+        universe.fetch();
         if(idleToday())draw(0);
         checkLibrary(false,false);
         schedule();
@@ -307,13 +310,13 @@ public class MainActivity extends Surface {
         if(target!=null){
             switch(target){
                 case AUTHENTICATED:enterAccount();return;
-                case HOME:live.visit(currentWindow());reset(HOME);schedule();syncSaves();return;
+                case HOME:live.visit(currentWindow());if(universe.returned())return;reset(HOME);schedule();syncSaves();return;
                 case WELCOME:
                     checkNumber++;checkingWords=fetchingWords=false;checkedReader=null;checkedAt=-1;
                     savedPage.reset();live.drawVisit=null;homeEdition=null;
                     getIntent().removeExtra("editionId");
                     reset(Agreement.INTRO);return;
-                case CITY:reset(CITY);return;
+                case CITY:reset(CITY);universe.fetch();return;
                 case TOPICS:open(TOPICS);return;
                 case REVIEW:stack.add(CITY);draw(1);return;
                 case SETUP:open(INTRO);return;
@@ -340,6 +343,7 @@ public class MainActivity extends Surface {
     }
     @Override protected void onResume(){
         super.onResume();
+        universe.resume();
         if(live.ending||!Agreement.current(prefs)||!live.client.active()||!usage.answered()||live.waitingForAdmission())return;
         if(ALERTS.equals(page)||(idleToday()&&
                 (shownWindow!=currentWindow()||live.needsRefresh(currentWindow()))))draw(0);
@@ -353,7 +357,7 @@ public class MainActivity extends Surface {
         super.onUserInteraction();
         widgetRoute.cancel();
     }
-    @Override protected void onPause(){clock.removeCallbacks(tick);super.onPause();}
+    @Override protected void onPause(){universe.pause();clock.removeCallbacks(tick);super.onPause();}
     void open(String target){
         if(live.busy)return;
         if(OPTIONS.equals(target))usage.record(Usage.Action.SETTINGS);
@@ -372,6 +376,7 @@ public class MainActivity extends Surface {
     }
     AlertDialog leaveWriting;
     private void requestBack(){
+        if(universe.skip())return;
         if(reading!=null){reading.close();return;}
         if(!LINE.equals(page)||live.writing==null||live.draft==null||
                 live.writing.line.equals(live.draft)){back();return;}
@@ -383,6 +388,7 @@ public class MainActivity extends Surface {
                 .setPositiveButton("Discard changes",(dialog,which)->back()).show();
     }
     @Override protected void onDestroy(){
+        universe.destroy();
         if(reading!=null)reading.dispose();
         if(leaveWriting!=null)leaveWriting.dismiss();
         if(isFinishing()&&LINE.equals(page))live.client.forgetWriting();
@@ -411,9 +417,10 @@ public class MainActivity extends Surface {
         goodPanel=null;
         sharedCount=null;
         begin();
+        try { universe.prepare(); } catch(RuntimeException | OutOfMemoryError unavailable) { universe.fallback(); }
         if(SAVED.equals(page))HomeEdition.sky(this);
         if(!HOME.equals(page)&&!WELCOME.equals(page)&&!Agreement.screen(page)){
-            LinearLayout bar=pinHeader(page,stack.size()>1?this::requestBack:null);
+            LinearLayout bar=pinHeader(PROFILE.equals(page)&&universe.inside()?"Your sky":page,stack.size()>1?this::requestBack:null);
             if(SAVED.equals(page))savedPage.header(bar);
             if(City.restore(prefs)==null){
                 if(stack.size()==1){
@@ -434,6 +441,7 @@ public class MainActivity extends Surface {
             case TOPICS:pickCategories();break;
             case INTRO:intro();break;
             case HOME:home();break;
+            case SpaceMode.FACT:case SpaceMode.FAR:universe.reading();break;
             case REPORT:report();break;
             case PROFILE:profile();break;
             case SAVED:savedPage.show(savedThoughts());break;
@@ -450,6 +458,7 @@ public class MainActivity extends Surface {
         }
         if(HOME.equals(page)||LINE.equals(page)||PROFILE.equals(page))pinSupport();
         mount(direction,HOME.equals(page)?homeOffset:SAVED.equals(page)?savedPage.offset:0);
+        universe.drawn();
         widgetRoute.ready();
         checkCityWhenReady();
         if(!secure)getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -635,7 +644,13 @@ public class MainActivity extends Surface {
         cloud.setPadding(dp(12),dp(22),dp(12),dp(16));
         body.addView(cloud,-1,-2);
         space();
-        Set<String> available=ThoughtLibrary.categories(this);
+        Set<String> available=new HashSet<>(ThoughtLibrary.categories(this));
+        List<String> options=new ArrayList<>(Arrays.asList(categories));
+        List<String> names=new ArrayList<>(Arrays.asList(labels));
+        TextView[] spaceChip=new TextView[1];
+        if(universe.chip()){
+            options.add(5,SpaceFacts.TOPIC);names.add(5,"Space");available.add(SpaceFacts.TOPIC);
+        }
         selection.retainAll(available);
         List<String> optIn=new ArrayList<>();
         for(int i=0;i<categories.length;i++)
@@ -646,7 +661,9 @@ public class MainActivity extends Surface {
         TextView next=button(editing?"Use these categories":"Continue with my choices",true,12,()->{
             if(selection.isEmpty())return;
             live.sync=true;
-            if(editing)back();else open(INTRO);
+            universe.continueWith(spaceChip[0],()->{
+                if(editing)back();else open(INTRO);
+            });
         });
         if(!editing)button("Skip for now",false,10,()->{
             selection.clear();live.sync=false;live.style="";open(INTRO);
@@ -656,10 +673,12 @@ public class MainActivity extends Surface {
             next.setEnabled(!selection.isEmpty());next.setAlpha(selection.isEmpty()?.35f:1f);
         };
         int[] sizes={20,18,19,17,20,18,16,17,18,16};
-        for(int j=0;j<categories.length;j++){
-            String item=categories[j];
+        for(int j=0;j<options.size();j++){
+            String item=options.get(j);
             if(!available.contains(item))continue;
-            TextView chip=type(labels[j],sizes[j],INK,true);
+            int normal=j-(spaceChip[0]==null?0:1);
+            TextView chip=type(names.get(j),sizes[normal],INK,true);
+            if(SpaceFacts.TOPIC.equals(item))spaceChip[0]=chip;
             chip.setGravity(Gravity.CENTER);chip.setMinHeight(dp(49));chip.setPadding(dp(16),dp(9),dp(16),dp(9));
             Runnable style=()->{
                 boolean selected=selection.contains(item);
@@ -698,6 +717,16 @@ public class MainActivity extends Surface {
         shownWindow=currentWindow();
         City confirmed=City.restore(prefs);
         if(confirmed==null)return;
+        try {
+            if(universe.home()){
+                if(Agreement.current(prefs)&&live.client.active()&&usage.answered())live.visit(shownWindow);
+                body=root;
+                if(started)live.countOpening(shownWindow,false);
+                return;
+            }
+        }catch(RuntimeException | OutOfMemoryError failure){
+            universe.fallback();home();return;
+        }
         HomeEdition.sky(this);
         if(checkingWords){space();center("One moment…",16,MUTED,0);space();body=root;return;}
         if(started)live.countOpening(shownWindow,false);
@@ -710,6 +739,7 @@ public class MainActivity extends Surface {
         if(shown==null&&(live.waiting||live.busy)){
             space();center("One moment…",18,MUTED,12);space();body=root;return;
         }
+
         if(Agreement.current(prefs)&&live.client.active()&&usage.answered()) live.visit(shownWindow);
         homeEdition=new HomeEdition(this,shown);
         homeEdition.draw();
@@ -941,7 +971,7 @@ public class MainActivity extends Surface {
     }
     void intro(){
         if(live.chosen==null){button("Choose a city",true,20,this::back);return;}
-        artwork(2,120,true);
+        if(universe.inside())universe.profile();else artwork(2,120,true);
         label("Your day in "+live.chosen.city,31,INK,10);
         label("6 am and 6 pm. Each edition follows "+live.chosen.zone.replace('_',' ')+" time.",16,MUTED,14);
         divider(20);
@@ -1053,7 +1083,7 @@ public class MainActivity extends Surface {
         String title=item.title(this);
         if(readingWriting&&!item.line.isEmpty()){readKeptWriting(item,title);return;}
         label(title==null?"Private writing":title,23,INK,20);
-        label("Keep it saves your words in Saved. Let it go keeps an encrypted copy only on this phone for 24 hours. Recover or erase it in Settings → Saved & sync → Writing & backup.",14,MUTED,14);
+        label(universe.inside()?"Keep as a star saves your words in Saved. Let it drift gives you 24 hours to recover them on this phone in Writing & backup.":"Keep it saves your words in Saved. Let it go keeps an encrypted copy only on this phone for 24 hours. Recover or erase it in Settings → Saved & sync → Writing & backup.",14,MUTED,14);
         if(DeviceSync.active(prefs,DeviceSync.WRITING)){
             label(live.client.writingBackup.needsKey()?"Restore your key in Saved & sync to unlock encrypted writing.":
                     "Kept writing syncs with end-to-end encryption. Save your key in Saved & sync before signing out.",14,MUTED,10);
@@ -1090,7 +1120,7 @@ public class MainActivity extends Surface {
         warning.setVisibility(View.GONE);
         warning.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE);
         LinearLayout choices=row(18);
-        TextView save=pill("Keep it",true,()->{
+        TextView save=pill(universe.inside()?"Keep as a star":"Keep it",true,()->{
             PauseBook.Item updated=writingTarget(item).write(line.getText().toString(),LocalDateTime.now(zone()));
             if(updated.line.isEmpty())return;
             if(!storeWriting(updated,warning))return;
@@ -1098,7 +1128,7 @@ public class MainActivity extends Surface {
             recordPause(item,true);
             back();
         });
-        TextView release=pill("Let it go",false,()->{
+        TextView release=pill(universe.inside()?"Let it drift":"Let it go",false,()->{
             if(PauseBook.clean(line.getText().toString()).isEmpty())return;
             Runnable discard=()->{
                 if(!live.client.active()||!pauses.release(writingTarget(item),line.getText().toString(),System.currentTimeMillis())){
@@ -1193,6 +1223,7 @@ public class MainActivity extends Surface {
                 }).show();
     }
     void profile(){
+        if(universe.inside())universe.profile();
         LinearLayout.LayoutParams portrait=new LinearLayout.LayoutParams(dp(80),dp(80));
         portrait.gravity=Gravity.CENTER_HORIZONTAL;
         portrait.topMargin=dp(20);
@@ -1240,6 +1271,7 @@ public class MainActivity extends Surface {
         androidx.core.view.ViewCompat.setAccessibilityHeading(heading,true);
     }
     void settings(){
+        if(universe.inside())universe.settings();
         group("Your day");
         option(CITY,prefs.getString("city",""),()->open(CITY));
         option(CUSTOM,"",()->open(CUSTOM));
@@ -1262,8 +1294,8 @@ public class MainActivity extends Surface {
         option("Policy notes","",()->openSource(StatifyEndpoint.PRIVACY));
         option("Credits","",()->{
             usage.record(Usage.Action.CREDITS);
-            new AlertDialog.Builder(this).setTitle("City data")
-                .setMessage("City data by GeoNames · CC BY 4.0")
+            new AlertDialog.Builder(this).setTitle(universe.chip()?"Credits":"City data")
+                .setMessage("City data by GeoNames · CC BY 4.0"+(universe.chip()?"\n\nPictures are drawn by Statify. Space facts are written and checked with AI by Statify, using public pages from NASA and ISRO. They haven’t reviewed or approved them.":""))
                 .setPositiveButton("GeoNames",(d,i)->openSource("https://www.geonames.org/"))
                 .setNeutralButton("License",(d,i)->openSource("https://creativecommons.org/licenses/by/4.0/"))
                 .setNegativeButton("Close",null).show();

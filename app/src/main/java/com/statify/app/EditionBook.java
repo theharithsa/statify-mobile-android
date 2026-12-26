@@ -13,6 +13,8 @@ final class EditionBook {
     Set<String> categories() {
         Set<String> selected = new LinkedHashSet<>(data.getStringSet("categories", Collections.emptySet()));
         selected.retainAll(Arrays.asList(Edition.categories));
+        if (SpaceFacts.open(data) && data.getStringSet("categories", Collections.emptySet()).contains("space"))
+            selected.add("space");
         return selected;
     }
 
