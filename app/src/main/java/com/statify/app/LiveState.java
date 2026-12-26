@@ -23,7 +23,7 @@ public final class LiveState extends ViewModel {
     CityLocator.Issue cityIssue;
     final Set<String> selected = new LinkedHashSet<>();
     final List<City> results = new ArrayList<>();
-    enum Destination { HOME, WELCOME, AUTHENTICATED, CITY, REVIEW, TOPICS, SETUP }
+    enum Destination { FIRST_READING, HOME, WELCOME, AUTHENTICATED, CITY, REVIEW, TOPICS, SETUP }
     Destination destination;
     EditionThought current;
     private long presenceWindow = -1;
@@ -321,6 +321,7 @@ public final class LiveState extends ViewModel {
 
     private void save(boolean moved) {
         if (chosen == null || busy) return;
+        boolean firstSetup = !moved && City.restore(prefs) == null;
         begin();
         client.register(chosen, reminders, sync, selected, style).onSuccessTask(response -> {
             persist();
@@ -338,7 +339,7 @@ public final class LiveState extends ViewModel {
             clear();
             restore();
             if (moved) message = "Your editions now follow " + chosen.display() + ". To change it, open Your city in Settings.";
-            finish(Destination.HOME);
+            finish(firstSetup ? Destination.FIRST_READING : Destination.HOME);
         });
     }
 

@@ -5,6 +5,10 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Android 0.16.0 · build 28
+
+[Issue #74](https://github.com/theharithsa/statify-mobile-android/issues/74) · Keep the first reading separate from consent, sign-in and city setup. Successful first registration opens ReaderGuide. Returning readers can replay it from Settings. Use the exact HomeEdition or current fact, normal bookmark checks and the secure editor. Never copy writing into the guide or advance it on a timer. Keep Skip and the primary action outside the scroll area. Use ReaderGuideTest, AppFlows and the device checks in [testing](../../docs/testing.md).
+
 ## Android 0.15.0 · guide and Space surfaces
 
 [Issue #72](https://github.com/theharithsa/statify-mobile-android/issues/72)

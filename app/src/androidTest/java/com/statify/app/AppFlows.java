@@ -132,7 +132,7 @@ public class AppFlows {
         tap("Search");tap("Bengaluru, IN");see("What moves you?");
     }
     void begin(){
-        topics();tap("Life");tap("Continue with my choices");tap("See my edition");
+        topics();tap("Life");tap("Continue with my choices");tap("See my edition");tap("Skip");
     }
     // These five journey names match the Android PR verification contract.
     @Test public void launch(){
@@ -205,10 +205,12 @@ public class AppFlows {
         screen.onActivity(a->{assertNull(a.live.count);assertEquals(View.GONE,a.sharedCount.getVisibility());});
     }
     @Test public void capacityMessageLeavesNewAccountOutsideToday(){
-        client.full=true;begin();
+        client.full=true;
+        topics();tap("Life");tap("Continue with my choices");tap("See my edition");
+        screen.onActivity(a->assertNull(find(a.content,"Read today’s words")));
         see("Statify is full for now. Thank you for coming. Please try again another day.");
         assertNull(City.restore(client.prefs));
-        client.full=false;tap("See my edition");see("Write");
+        client.full=false;tap("See my edition");tap("Skip");see("Write");
     }
     @Test public void legacyTopicsNeverOptSomeoneIntoRestrictedCategories(){
         client.returning=client.oldProfile=true;signIn();see("Write");
@@ -628,7 +630,7 @@ public class AppFlows {
     @Test public void manualCityWithoutPermissions(){
         int notifications=app.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS);
         int coarse=app.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION);
-        topics();tap("Skip for now");tap("See my edition");see("Write");
+        topics();tap("Skip for now");tap("See my edition");tap("Skip");see("Write");
         assertFalse(client.notifications());assertFalse(client.learning());assertFalse(client.sync());
         assertEquals(coarse,app.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION));
         assertEquals(notifications,app.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS));
@@ -636,7 +638,7 @@ public class AppFlows {
     @Test public void automaticCityFollowsAnUnambiguousMove(){
         signIn();see("City name");
         screen.onActivity(a->{a.live.automatic=true;a.live.search("Bengaluru","IN",false);});
-        see("What moves you?");tap("Skip for now");tap("See my edition");see("Write");
+        see("What moves you?");tap("Skip for now");tap("See my edition");tap("Skip");see("Write");
         screen.onActivity(a->a.live.search("London","GB",true));
         see("Your editions now follow London, GB. To change it, open Your city in Settings.");
         assertEquals("Europe/London",client.prefs.getString("zone",""));
@@ -789,7 +791,7 @@ public class AppFlows {
         SystemClock.sleep(800);shot("signin");
         topics();shot("topics-empty");tap("Life");tap("Emotions");tap("Gentle");tap("Love");shot("topics");
         tap("Continue with my choices");shot("setup");
-        tap("See my edition");see("Write");shot("light");
+        tap("See my edition");tap("Skip");see("Write");shot("light");
         tap("Profile");shot("profile");tap("Back");
         tap("Share thought");shot("share-light");editorTap("Close");
         tap("Settings");tap("Appearance");tap("Dark");tap("Back");tap("Back");see("Write");shot("dark");

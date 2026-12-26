@@ -1,5 +1,11 @@
 # Foundation checks
 
+## Android 0.16.0 · build 28
+
+[Issue #74](https://github.com/theharithsa/statify-mobile-android/issues/74) · Run ReaderGuideTest with OfflineRunner on a fresh synthetic account. Follow both tap targets, rotate on the reading, save and find the same words in Saved. Verify Skip, the optional secure editor, the immersive edition, disabled motion, and Settings replay without another visit. Also run AppFlows.capacityMessageLeavesNewAccountOutsideToday and the full device suite.
+
+On a 360 × 640 dp phone, repeat at 200% text. Check that the middle scrolls and Skip and the bottom action stay reachable. The motion sequence is horizon rise, change of edition framing, reading reveal, bookmark fill and the daily butterfly stroke. All advances require input. No animation is required for comprehension.
+
 ## Android 0.15.0 · build 27
 
 [Issue #72](https://github.com/theharithsa/statify-mobile-android/issues/72) · Run SpaceSurfacesTest with OfflineRunner, plus the ordinary AppFlows journeys, SpaceModeTest, WidgetRouteTest, WidgetStateTest and WidgetHostTest. On a 720 × 1280 Android 8 emulator, check that Next and Back never cover Google sign-in. Continue through first setup, then replay the guide from Settings. Follow a previous edition from the launcher and check a withdrawn fact falls back. Verify all four widget sizes and three share ratios with synthetic inputs. Confirm the share editor can switch aspect and contrast and close on both the current and far reading. No test draft belongs in a release.

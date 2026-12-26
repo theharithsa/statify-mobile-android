@@ -19,20 +19,6 @@ public final class SpaceSurfacesTest {
     @Before public void start(){flow.start();}
     @After public void close(){flow.close();}
 
-    @Test public void guideLeavesSignInAvailableAndReopensFromSettings() throws Exception {
-        flow.see("A minute for you.");
-        if(capture){android.os.SystemClock.sleep(920);flow.shot("intro");}
-        flow.tap("Next");flow.see("Tap to go deeper.");
-        flow.tap("Next");flow.tap("Next");flow.see("Come back anytime.");
-        flow.see("Sign in with Google");flow.tap("Back");flow.see("Make it yours.");
-        flow.topics();flow.tap("Life");flow.tap("Continue with my choices");
-        flow.see("Start with the words.");
-        if(capture)flow.shot("setup");
-        flow.tap("See my edition");flow.tap("Settings");flow.tap("How to use Statify");
-        flow.tap("Next");flow.see("Keep what matters.");flow.tap("Next");flow.see("Write for yourself.");
-        flow.tap("Next");flow.see("Set your own pace.");
-    }
-
     @Test public void shareOpensFromSkyAndFarReading() throws Exception {
         enter();
         flow.tap("Share");flow.editorTap("Portrait\n4:5");flow.editorTap("Invert");
@@ -46,7 +32,7 @@ public final class SpaceSurfacesTest {
     private void enter(){
         flow.client.prefs.edit().putBoolean(SpaceFacts.PREVIEW,true).putBoolean("motion",false)
                 .putBoolean("universe.sound",false).commit();
-        flow.topics();flow.tap("Space");flow.tap("Continue with my choices");flow.tap("See my edition");
+        flow.topics();flow.tap("Space");flow.tap("Continue with my choices");flow.tap("See my edition");flow.tap("Skip");
         flow.see("Your sky");
     }
     @Test public void widgetsOpenTheirOwnEditionAndNeverCountAVisit() throws Exception {

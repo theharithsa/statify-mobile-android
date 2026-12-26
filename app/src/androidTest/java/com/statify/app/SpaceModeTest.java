@@ -37,7 +37,7 @@ public final class SpaceModeTest {
         flow.screen.onActivity(a->assertNull(flow.find(a.content,"Space")));
     }
     @Test public void mixedHasOrdinaryHome(){
-        preview();flow.tap("Life");flow.tap("Continue with my choices");flow.tap("See my edition");
+        preview();flow.tap("Life");flow.tap("Continue with my choices");flow.tap("See my edition");flow.tap("Skip");
         flow.see("Profile");
         flow.screen.onActivity(a->assertFalse(a.universe.inside()));
     }
@@ -48,7 +48,7 @@ public final class SpaceModeTest {
         flow.screen.onActivity(a->{
             if(a.motion())assertTrue(a.universe.skip());
         });
-        flow.tap("See my edition");flow.see("Your sky");
+        flow.tap("See my edition");flow.tap("Skip");flow.see("Your sky");
         flow.screen.onActivity(a->{
             if(a.motion())assertTrue(a.prefs.getBoolean("universe.travelled",false));
         });
@@ -72,7 +72,7 @@ public final class SpaceModeTest {
         SpaceFacts book=new SpaceFacts(flow.app,flow.client.prefs);
         assertEquals(21,book.facts.size());
         assertEquals("nebula",SpaceScene.forKey("new-planet").name);
-        flow.tap("Continue with my choices");flow.tap("See my edition");flow.see("Your sky");
+        flow.tap("Continue with my choices");flow.tap("See my edition");flow.tap("Skip");flow.see("Your sky");
         if("true".equals(InstrumentationRegistry.getArguments().getString("spaceCaptures")))android.os.SystemClock.sleep(1600);photo("sky");
         int visits=Visits.count(flow.client.prefs);
         flow.tap("Go closer");flow.see("Travel on");flow.see("Report this fact");photo("closer");

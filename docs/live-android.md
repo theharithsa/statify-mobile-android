@@ -1,5 +1,16 @@
 # Statify on Android
 
+## Your first reading
+
+Take a minute to notice what’s on your mind. Statify offers one reading each morning and evening, at 6 am and 6 pm in your chosen city.
+
+1. After setup, tap **Read today’s words**. Tap the words themselves to see the rest of the reading.
+2. Tap **Save for later** if you want to return to it. Open your profile picture, then **Saved**, to find it again. **Continue** works either way.
+3. **Write** opens your private editor. Only **Keep it** puts a note in Saved. With **Let it go**, you have 24 hours to recover it on this phone.
+4. Tap **Start my day** to go home. The butterfly marks the days you visit. Missing a day never takes a line away.
+
+You can skip the tour. To try again, open **Settings → How to use Statify**. At the end, **More ways to use Statify** covers reminders, widgets, topics and sharing.
+
 ## Build 25
 
 [Issue #66](https://github.com/theharithsa/statify-mobile-android/issues/66) · Android 0.13.0

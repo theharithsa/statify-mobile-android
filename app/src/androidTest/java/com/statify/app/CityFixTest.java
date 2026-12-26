@@ -49,7 +49,7 @@ public final class CityFixTest {
             assertTrue(there.clear);
             flow.screen.onActivity(a->a.live.nearby(here,false));
             flow.see("Nearest city");assertNull(flow.client.registration);
-            flow.tap(here.city.display());flow.tap("Skip for now");flow.tap("See my edition");flow.see("Write");
+            flow.tap(here.city.display());flow.tap("Skip for now");flow.tap("See my edition");flow.tap("Skip");flow.see("Write");
             assertEquals(here.city.id,flow.client.registration.get("city"));
             assertTrue(flow.client.prefs.getBoolean("automatic",false));
             assertFalse(flow.client.registration.containsKey("latitude"));
@@ -81,7 +81,7 @@ public final class CityFixTest {
             });
             flow.see(suburb.nearbyHub.display());
             assertNull(flow.client.registration);
-            flow.tap(suburb.nearbyHub.display());flow.tap("Skip for now");flow.tap("See my edition");flow.see("Write");
+            flow.tap(suburb.nearbyHub.display());flow.tap("Skip for now");flow.tap("See my edition");flow.tap("Skip");flow.see("Write");
             assertEquals(suburb.nearbyHub.id,flow.client.registration.get("city"));
             flow.screen.onActivity(a->{
                 flow.client.registration=null;
