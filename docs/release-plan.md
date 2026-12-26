@@ -1,5 +1,13 @@
 # Release impact and verification plan
 
+## Build 25 rollout
+
+[Issue #66](https://github.com/theharithsa/statify-mobile-android/issues/66) · Android 0.13.0 · [Checks](testing.md#build-25-checks)
+
+Publish the [device guide](live-android.md#build-25) and account protection before distributing the signed bundle. Prefer internal testing first and reuse the checked bundle in closed Alpha. No production rollout. Monitor aggregate admission, sync and restore failures. Never emit QR, challenge, envelope, account or writing fields as analytics.
+
+If linking regresses, stop promotion. Keep the trusted registry and existing device reads intact. Repair the client in a higher version. Reverting to the older automatic enrollment would undo protection. No new Android runtime permissions or analytics destinations are introduced.
+
 ## Build 24 rollout
 
 [Issue #64](https://github.com/theharithsa/statify-mobile-android/issues/64) · Android 0.12.1 · [Checks](testing.md#build-24-checks)

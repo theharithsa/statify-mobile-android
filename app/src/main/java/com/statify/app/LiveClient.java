@@ -186,7 +186,7 @@ class LiveClient {
     }
 
     void refreshOnFirstOpen() {
-        if (!registrationPending) return;
+        if (!registrationPending || !prefs.getBoolean(DeviceSync.TRUSTED,false)) return;
         registrationPending = false;
         refreshToken();
     }
@@ -196,15 +196,90 @@ class LiveClient {
         refreshOnFirstOpen();
     }
 
-    Task<Map<String,Object>> signIn(Activity activity) {
-        if (!Agreement.current(prefs)) return failure("Read and agree to the policy notes first.");
-        if (!configured()) return failure("Google sign-in is unavailable in this build.");
+    // Authentication establishes the cloud identity. Reader access is granted only
+    // after the server has admitted this installation. Never stage a foreign account.
+    Task<Map<String,Object>> authenticate(Activity activity) {
+        if (!Agreement.current(prefs) || !configured()) return failure("Sign in unavailable.");
         return GoogleLogin.choose(activity).onSuccessTask(credential -> {
             initialize();
             return FirebaseAppCheck.getInstance().getAppCheckToken(false)
                     .onSuccessTask(token -> auth.signInWithCredential(credential))
-                    .onSuccessTask(login -> completeGoogleSignIn());
+                    .onSuccessTask(login -> Tasks.forResult(EMPTY));
         });
+    }
+    void leaveUnapproved(){
+        if(auth!=null)auth.signOut();
+    }
+    Task<Map<String,Object>> signIn(Activity activity) {
+        return login(activity,null);
+    }
+    Task<Map<String,Object>> login(Activity activity,LinkEnvelope link) {
+        if(!Agreement.current(prefs)||ending||!configured())return failure("Sign in unavailable.");
+        Task<Map<String,Object>> flow=authenticate(activity).onSuccessTask(done->{
+            final String user=uid();
+            if(!Agreement.current(prefs)||ending||user.isEmpty()||(Agreement.existing(prefs)&&!active()))
+                return failure("Sign in again.");
+            Task<String> handoff;
+            if(link==null)handoff=Tasks.forResult("");
+            else {
+                if(link.expired())return failure("Expired link.");
+                Map<String,Object> body=new HashMap<>();
+                body.put("op","linkClaim");
+                body.put("challenge",link.challenge());
+                handoff=call(StatifyEndpoint.PAUSE_HISTORY,DeviceSync.request(app,user,body))
+                        .onSuccessTask(reply->Tasks.call(PhoneLink.IO,()->link.open(user,(String)reply.get("box"))));
+            }
+            return handoff.onSuccessTask(key->{
+                if(!user.equals(uid())||ending||!Agreement.current(prefs))return failure("Session changed.");
+                return profileFor(user).onSuccessTask(reply->{
+                    if(!user.equals(uid())||ending||!Agreement.current(prefs))return failure("Session changed.");
+                    if("link-required".equals(reply.get("admission"))){
+                        leaveUnapproved();
+                        return Tasks.forResult(reply);
+                    }
+                    if(!"full".equals(reply.get("admission"))&&(!"admitted".equals(reply.get("admission"))||
+                            !Boolean.TRUE.equals(reply.get("linked"))||!Boolean.TRUE.equals(reply.get("deviceAllowed"))))
+                        return failure("Check the device link.");
+                    return completeGoogleSignIn().onSuccessTask(done2->{
+                        if(link==null||key.isEmpty()||!"enabled".equals(reply.get("writing"))
+                                ||!prefs.getBoolean(DeviceSync.WRITING,false))return Tasks.forResult(reply);
+                        DeviceSync.status(prefs,reply);
+                        return restoreLink(user,key,reply,true);
+                    });
+                });
+            });
+        });
+        flow.addOnCompleteListener(done->{
+            if(link!=null)link.close();
+            if(!done.isSuccessful()&&!active())leaveUnapproved();
+        });
+        return flow;
+    }
+
+    // A transient read failure must not silently discard a completed handoff.
+    // Try once more in memory. Never replace a conflicting local key.
+    private Task<Map<String,Object>> restoreLink(String user,String key,Map<String,Object> reply,boolean retry){
+        com.google.android.gms.tasks.TaskCompletionSource<Map<String,Object>> result=
+                new com.google.android.gms.tasks.TaskCompletionSource<>();
+        writingBackup.run("linked",key,message->{
+            if(!user.equals(uid())||!active()||ending||!Agreement.current(prefs)){
+                result.trySetException(new IllegalStateException());return;
+            }
+            if(writingBackup.keyAvailable()||!prefs.getBoolean(DeviceSync.WRITING,false)){
+                result.trySetResult(reply);return;
+            }
+            if(retry&&!DeviceSync.blocked(prefs)&&!WritingBackup.enabled(prefs)){
+                restoreLink(user,key,reply,false).addOnCompleteListener(next->{
+                    if(next.isSuccessful())result.trySetResult(next.getResult());
+                    else result.trySetException(new IllegalStateException());
+                });
+                return;
+            }
+            Map<String,Object> recovery=new HashMap<>(reply);
+            recovery.put("writingRecovery",true);
+            result.trySetResult(recovery);
+        });
+        return result.getTask();
     }
 
     Task<Map<String,Object>> completeGoogleSignIn() {
@@ -273,7 +348,13 @@ class LiveClient {
     }
 
     Task<Map<String,Object>> getProfile() {
-        return submit(() -> call(StatifyEndpoint.GET_PROFILE, DeviceSync.request(app,uid(),Collections.singletonMap("admission",true))));
+        return submit(()->profileFor(uid()));
+    }
+    private Task<Map<String,Object>> profileFor(String user){
+        Map<String,Object> request=new HashMap<>();
+        request.put("admission",true);
+        request.put("linkVersion",1);
+        return call(StatifyEndpoint.GET_PROFILE,DeviceSync.request(app,user,request));
     }
 
     Task<Map<String,Object>> devices(Activity activity,String op,String target) {
@@ -284,7 +365,23 @@ class LiveClient {
         Operation operation=()->Agreement.current(prefs)&&user.equals(uid())&&!ending
                 ?call(StatifyEndpoint.PAUSE_HISTORY,DeviceSync.request(app,uid(),request)):failure("Session changed.");
         if("syncDevices".equals(op))return submit(operation);
-        if(!"syncRemove".equals(op)&&!"syncLink".equals(op))return failure("Unknown operation.");
+        if(!"syncRemove".equals(op))return failure("Unknown operation.");
+        return verifiedChange(activity,user,operation);
+    }
+    Task<Map<String,Object>> offer(Activity activity,String user,String challenge,String box,String revision,boolean writing){
+        if(!active()||!user.equals(uid())||ending||DeviceSync.blocked(prefs))return failure("Link unavailable.");
+        return verifiedChange(activity,user,()->{
+            if(!user.equals(uid())||!Agreement.current(prefs)||ending||DeviceSync.blocked(prefs)
+                    ||writing!=DeviceSync.active(prefs,DeviceSync.WRITING)
+                    ||(writing&&(!revision.equals(prefs.getString(WritingBackup.REV,""))||
+                       writingBackup.pending()||!writingBackup.keyAvailable())))
+                return failure("Retry linking.");
+            Map<String,Object> request=new HashMap<>();
+            request.put("revision",revision);request.put("op","linkOffer");request.put("challenge",challenge);request.put("box",box);
+            return call(StatifyEndpoint.PAUSE_HISTORY,DeviceSync.request(app,user,request));
+        });
+    }
+    private Task<Map<String,Object>> verifiedChange(Activity activity,String user,Operation operation){
         return GoogleLogin.choose(activity).onSuccessTask(credential -> submit(() -> {
             FirebaseUser signedIn=auth.getCurrentUser();
             if(signedIn==null||!user.equals(uid()))return failure("Sign in again.");
@@ -390,8 +487,7 @@ class LiveClient {
         else if (!history.removal().isEmpty()) return failure("Finish removing history first.");
         String owner=uid();
         Map<String,Object> request=Collections.singletonMap("op",op);
-        return submit(() -> call(StatifyEndpoint.PAUSE_HISTORY, "list".equals(op)
-                ?DeviceSync.request(app,owner,request):request).onSuccessTask(result -> {
+        return submit(() -> call(StatifyEndpoint.PAUSE_HISTORY, DeviceSync.request(app,owner,request)).onSuccessTask(result -> {
             Object state = result.get("enabled");
             String grant = PauseHistory.parseGrant(result.get("grant"));
             if (!(state instanceof Boolean) || (Boolean)state != !grant.isEmpty() ||
@@ -476,7 +572,10 @@ class LiveClient {
     }
 
     Task<Map<String,Object>> signOut() {
-        return submit(() -> call(StatifyEndpoint.UNREGISTER_DEVICE, DeviceSync.request(app,uid(),EMPTY)).onSuccessTask(this::endSession));
+        String reader=uid();
+        return submit(() -> call(StatifyEndpoint.UNREGISTER_DEVICE, DeviceSync.request(app,uid(),EMPTY))
+                .addOnFailureListener(error->{if(reader.equals(uid())&&active())DeviceSync.failure(prefs,error);})
+                .onSuccessTask(this::endSession));
     }
 
     Task<Map<String,Object>> deleteAccount(Activity activity) {

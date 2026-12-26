@@ -5,6 +5,15 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Android 0.13.0 · build 25
+
+[Issue #66](https://github.com/theharithsa/statify-mobile-android/issues/66) · [Checks](../../docs/testing.md#build-25-checks) · [Rollout](../../docs/release-plan.md#build-25-rollout)
+
+- Keep compact setting labels on the same grid. Native switches read state back from the preference or confirmation result. Daily card is a single row. Respect larger font scales.
+- The new phone shows a temporary public request before Google selection. Only a trusted phone scans it, approves and reauthenticates. Never encode a writing key, raw claim, account or sign-in credential in a QR code. Never instrument, persist, or screenshot transfers.
+- Keep the private claim and ephemeral receiver in memory. Bind the Tink handoff to the exact request and Google UID. Send linkVersion 1 at admission. Check admission before establishing a reader. Respect opt-outs and validate restoration before reporting success. Manual key recovery never grants account admission.
+- Test removal, restart, first launch after upgrade and all four slots. Keep sign-out possible on a removed phone after explicit confirmation. Earlier sections describe their own builds.
+
 ## Android 0.12.1 · build 24
 
 [Issue #64](https://github.com/theharithsa/statify-mobile-android/issues/64) · [Checks](../../docs/testing.md#build-24-checks) · [Rollout](../../docs/release-plan.md#build-24-rollout)

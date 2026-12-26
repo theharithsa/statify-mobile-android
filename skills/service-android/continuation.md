@@ -1,3 +1,9 @@
+## Android 0.13.0 · build 25
+
+[Issue #66](https://github.com/theharithsa/statify-mobile-android/issues/66) · Inspected base `824ef783134a51a3ad724fc805f1c1fc06fef12a` · [Verification](../../docs/testing.md#build-25-checks)
+
+Review PhoneLink, LinkEnvelope, DeviceSettings and the account boundary in LiveClient together. The welcome code is public and single use. Approve it on another linked phone. A paused writer sends no key. Check physical camera scanning, Google reauthentication and signed restore separately from injected transport tests. Prior key QR instructions apply only to older builds.
+
 ## Android 0.12.1 · build 24
 
 [Issue #64](https://github.com/theharithsa/statify-mobile-android/issues/64) · Inspected base `814304983144c96679e156c1c6449a86ba4bbf39` · [Checks](../../docs/testing.md#build-24-checks)

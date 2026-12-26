@@ -1,5 +1,13 @@
 # Changelog
 
+## Android 0.13.0 · build 25 · 26 December 2026
+
+[Issue #66](https://github.com/theharithsa/statify-mobile-android/issues/66) · [Link another phone](docs/live-android.md#build-25)
+
+- Align smaller Settings rows and replace On and Off labels with switches. Remove the extra line below Daily card.
+- Keep normal Google sign-in on the primary phone. Approve another phone from **Manage devices → Link device**. The temporary QR on the new phone contains public information only.
+- Restore synced writing with the transferred key on approved phones. Keep previous sync choices, device removal and manual recovery.
+
 ## Android 0.12.1 · build 24 · 26 December 2026
 
 [Issue #64](https://github.com/theharithsa/statify-mobile-android/issues/64) · [Recovery guide](docs/live-android.md#build-24)

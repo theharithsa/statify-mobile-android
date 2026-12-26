@@ -11,6 +11,7 @@ final class DeviceSync {
             BLOCKED="sync.deviceBlocked", REMOVED="sync.deviceRemoved";
     static final String PAGE="Saved & sync", DEVICES="Manage devices";
     static final int LIMIT=4;
+    static final String TRUSTED="sync.approved.v1";
 
     private DeviceSync(){}
 

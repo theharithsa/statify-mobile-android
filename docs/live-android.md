@@ -1,5 +1,19 @@
 # Statify on Android
 
+## Build 25
+
+[Issue #66](https://github.com/theharithsa/statify-mobile-android/issues/66) · Android 0.13.0
+
+Your first phone uses **Sign in with Google**. Returning on that installation needs no scan. Existing links carry over when you update. You can have four phones in total.
+
+1. On the new phone, choose **Link device** on the welcome screen before selecting a Google account. Keep this screen open.
+2. On a linked phone, open **Settings → Saved & sync → Manage devices → Link device**. Scan the code directly on your new phone. Approve only a phone you control. Verify your Google account when asked.
+3. On the new phone, tap **Continue with Google** and choose the same account within three minutes. If the code expires, request a new one and repeat the scan.
+
+Saved readings and kept writing sync according to your settings. With writing sync on, the linked phone encrypts your writing key for the new phone. If writing is paused, the transfer omits the key. If the backup cannot be unlocked, use **Writing & backup → Restore with a key** after signing in. Find **Recovery key** on a linked phone with your writing. Keep a private copy before signing out.
+
+Choose another phone in **Manage devices** to remove it. Its existing local copies remain. If you remove the primary phone from another, that other phone becomes primary. Rotate the writing key if a phone is lost. Signing out removes the local writing key. Reinstalling or clearing app data makes a new installation that needs approval. If every trusted installation is gone, neither a Google sign-in nor a recovery key alone can approve a new phone.
+
 ## Build 24
 
 [Issue #64](https://github.com/theharithsa/statify-mobile-android/issues/64) · Android 0.12.1

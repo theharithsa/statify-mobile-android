@@ -93,14 +93,13 @@ final class WritingSettings {
                 else run("create",WritingKeys.newRecoveryKey());
             });
         }else if(sync.needsKey()){
-            copy("Get a code on your linked phone in Saved & sync → Writing & backup → Link another phone.");
-            host.button("Scan a code",true,16,()->KeyTransfer.scan(host,key->{if(here())run("restore",key);}));
+            copy("Use Restore with a key. On a phone with your writing, find Recovery key in Saved & sync → Writing & backup.");
         }else if(sync.pending()){
             copy("Your changes will sync when you reconnect. Keep this phone signed in until they finish.");
             host.button("Retry backup",true,16,()->run("sync",""));
         }else if(on){
             copy("Only phones with your key can read your writing. Save the key before signing out. Statify can’t replace it.");
-            host.button("Link another phone",true,16,()->{
+            host.button("Recovery key",true,16,()->{
                 try{KeyTransfer.show(host,sync.key());}
                 catch(Exception unavailable){status("Couldn’t open your key. Check sync and try again.");}
             });

@@ -13,7 +13,7 @@ final class SavedSettings {
             a.button("Retry deleting synced readings",false,12,sync::refresh);
             return;
         }
-        a.option(TITLE,sync.enrolling ? "Connecting…" : sync.enabled() ? "On" : "Off",() -> {
+        a.switchOption(TITLE,sync::enabled,() -> {
             if (sync.enrolling || !a.live.client.active()) return;
             if (sync.enabled()) {
                 a.confirmRemoval("Turn off and delete synced readings?",
@@ -21,6 +21,7 @@ final class SavedSettings {
                         sync::disable);
             } else confirm(a);
         });
+        if (sync.enrolling) a.label("Connecting…",14,a.MUTED,8);
         a.label("Sync up to 4,096 saved thoughts, One good thing stories and wisdom. Available on up to four phones. Private writing has its own encryption key.",14,a.MUTED,12);
         if (sync.failed && !sync.enabled())
             a.label("Couldn’t turn on sync. Check your connection and try again.",14,a.MUTED,12);
@@ -42,7 +43,7 @@ final class SavedSettings {
     static void status(MainActivity a) {
         SavedSync sync = a.live.client.saved;
         a.option(TITLE,sync.removing() ? "Deleting…" : sync.enrolling ? "Connecting…" :
-                sync.enabled() ? "On" : "Off",() -> a.open(DeviceSync.PAGE));
+                "",() -> a.open(DeviceSync.PAGE));
         if (sync.enabled()) details(a,sync);
         if (sync.removing()) a.label("Your cloud deletion is pending. Reconnect to finish.",14,a.MUTED,12);
     }

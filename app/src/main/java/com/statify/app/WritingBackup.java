@@ -30,8 +30,8 @@ final class WritingBackup {
     boolean needsKey(){return NEED_KEY.equals(get(DeviceSync.REMOTE))||(!enabled(prefs)&&"enabled".equals(get(DeviceSync.REMOTE)));}
     String label(){
         if(DeviceSync.blocked(prefs))return "Paused";
-        if(!prefs.getBoolean(DeviceSync.WRITING,false))return "Off";
-        return needsKey()?"Link phone":pending()?"Pending":"On";
+        if(!prefs.getBoolean(DeviceSync.WRITING,false))return "";
+        return needsKey()?"Restore key":pending()?"Pending":"";
     }
     static boolean enabled(SharedPreferences data){return data.contains(WRAP)||data.contains(PENDING);}
     boolean waiting(){return running||pending()||(automatic()&&!enabled(prefs)&&book.hasWriting());}
@@ -111,6 +111,11 @@ final class WritingBackup {
             if(callback!=null)callback.accept("Try again when your account is ready.");
             return;
         }
+        boolean linked="linked".equals(action);
+        if(linked&&(!automatic()||enabled(prefs)||pending())){
+            if(callback!=null)callback.accept("Backup is already set up or paused.");
+            return;
+        }
         boolean first="create".equals(action)||"auto".equals(action);
         if(first&&!automatic()){
             if(callback!=null)callback.accept(OFF);
@@ -186,13 +191,14 @@ final class WritingBackup {
                         else finish.accept("");
                         return;
                     }
-                }else if(!"restore".equals(action)||frame.isEmpty()){finish.accept("No backup found for this account.");return;}
+                }else if((!linked&&!"restore".equals(action))||frame.isEmpty()){finish.accept("No backup found for this account.");return;}
                 String recovery=code.isEmpty()?unwrap():code;
                 Tasks.call(IO,()->{
                     String plain=WritingKeys.open(WritingKeys.recovery(recovery),aad(user,revision),frame);
                     return new WritingMerge(prefs,book.items(true),unpack(plain));
                 }).addOnCompleteListener(opened->{
                     if(!allowed(user)||!token.equals(get("writing.session"))){finish.accept("");return;}
+                    if(linked&&!automatic()){finish.accept(OFF);return;}
                     if(!opened.isSuccessful()){
                         if("pull".equals(action))prefs.edit().putString(DeviceSync.REMOTE,NEED_KEY).apply();
                         finish.accept("Couldn’t unlock the backup. Check your key and try again.");return;
