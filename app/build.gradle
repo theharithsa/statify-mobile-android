@@ -34,8 +34,8 @@ android {
         applicationId statifyId
         minSdk 26
         targetSdk 36
-        versionCode 24
-        versionName '0.12.1'
+        versionCode 25
+        versionName '0.13.0'
         testInstrumentationRunner 'com.statify.app.OfflineRunner'
     }
     buildTypes { release {
@@ -69,6 +69,7 @@ dependencies {
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'androidx.activity:activity:1.12.3'
     implementation 'com.google.zxing:core:3.5.4'
+    implementation 'com.google.crypto.tink:tink-android:1.24.0'
     implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
     implementation 'com.google.android.gms:play-services-location:21.4.0'
     // Play services transitively requests Fragment 1.1, incompatible with Activity Result APIs.

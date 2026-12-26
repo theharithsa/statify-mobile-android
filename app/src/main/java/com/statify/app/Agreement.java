@@ -80,7 +80,7 @@ final class Agreement {
         title(a, INTRO);
         a.label("Keep your saves together",21,a.INK,22);
         a.label("Up to four phones can share your saved thoughts, stories and wisdom. We store their IDs, dates, editions and quote preferences with your account. They can reveal interests or beliefs.",16,a.MUTED,10);
-        a.label("Kept writing, dates and related thoughts are end-to-end encrypted on your phone before upload. Statify makes your key automatically. Link another phone with a code. Save your key before signing out. We can’t replace it.",16,a.MUTED,12);
+        a.label("Kept writing, dates and related thoughts are end-to-end encrypted on your phone before upload. Statify makes your key automatically. Scan the new phone’s code to approve it. Statify briefly relays the encrypted key for that phone. Save your key before signing out. We can’t replace it.",16,a.MUTED,12);
         android.widget.CheckBox choice=new android.widget.CheckBox(a);
         choice.setText("Sync my saves");
         choice.setTextColor(a.INK);

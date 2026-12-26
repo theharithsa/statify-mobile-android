@@ -137,34 +137,52 @@ public final class LiveState extends ViewModel {
     private Map<String,Object> admitted;
     private String acceptedFor;
     boolean waitingForAdmission(){
-        return City.restore(prefs)==null&&!client.uid().equals(acceptedFor);
+        return (City.restore(prefs)==null||(!prefs.getBoolean(DeviceSync.TRUSTED,false)&&client.networkLibrary()))
+                &&!client.uid().equals(acceptedFor);
     }
     private boolean admitted(Map<String,Object> reply){
+        if("link-required".equals(reply.get("admission"))){
+            prefs.edit().remove(DeviceSync.TRUSTED).apply();
+            client.leaveUnapproved();
+            message="This account already has a phone. Choose Link device, then scan the code with your linked phone.";
+            finish(null);return false;
+        }
         if("full".equals(reply.get("admission"))){message=FULL;finish(null);return false;}
         try{
             if(!"admitted".equals(reply.get("admission")))throw new IllegalArgumentException();
             DeviceSync.status(prefs,reply);
             acceptedFor=client.uid();
+            prefs.edit().putBoolean(DeviceSync.TRUSTED,true).apply();
+            client.refreshOnFirstOpen();
             return true;
         }catch(IllegalArgumentException invalid){
             message="Couldn’t check your place. Please try again.";finish(null);return false;
         }
     }
 
-    void signIn(Activity activity) {
-        if (!Agreement.current(prefs) || busy) return;
+    void signIn(Activity activity) { signIn(activity,null); }
+    void signIn(Activity activity,LinkEnvelope link) {
+        if (!Agreement.current(prefs) || busy) { if(link!=null)link.close(); return; }
         if (!client.configured()) {
+            if(link!=null)link.close();
             message = "Google sign-in hasn’t been configured for this build.";
             changed();
             return;
         }
         begin();
         admitted=null;acceptedFor=null;
-        client.signIn(activity).onSuccessTask(done->client.getProfile()).addOnCompleteListener(task -> {
+        Task<Map<String,Object>> access=link==null?client.signIn(activity):client.login(activity,link);
+        access.onSuccessTask(reply->reply.containsKey("admission")?Tasks.forResult(reply):client.getProfile()).addOnCompleteListener(task -> {
+            if(link!=null&&!task.isSuccessful()){
+                message="Couldn’t link this phone. Scan a fresh code, approve it, then use the same Google account.";
+                finish(null);return;
+            }
             if (!task.isSuccessful()) { failure(task.getException()); return; }
             if(!admitted(task.getResult()))return;
             if(City.restore(prefs)==null)admitted=task.getResult();
             restore();
+            if(Boolean.TRUE.equals(task.getResult().get("writingRecovery"))&&activity instanceof MainActivity)
+                ((MainActivity)activity).toast("Phone linked. Writing couldn’t be restored. In Saved & sync, choose Writing & backup → Restore with a key.");
             finish(Destination.AUTHENTICATED);
         });
     }
@@ -178,7 +196,7 @@ public final class LiveState extends ViewModel {
             if (!task.isSuccessful()) { failure(task.getException()); return; }
             if(!client.active()||!user.equals(client.uid())){finish(null);return;}
             if(!admitted(task.getResult()))return;
-            if(!usage.answered()){admitted=task.getResult();finish(Destination.AUTHENTICATED);return;}
+            if(!usage.answered()||City.restore(prefs)!=null){admitted=task.getResult();finish(Destination.AUTHENTICATED);return;}
             Object data = task.getResult().get("profile");
             if (data == null) {
                 restore();
@@ -376,7 +394,7 @@ public final class LiveState extends ViewModel {
         if (busy) return;
         boolean leaveCloud=acknowledgedRemoteRemoval&&client.saved.removing()&&DeviceSync.blocked(prefs);
         usage.stop();
-        if (!client.restoreAccount()) {
+        if ((!delete&&prefs.getBoolean(DeviceSync.REMOVED,false))||!client.restoreAccount()) {
             if (delete) {
                 // Signing in with a new credential could create an account before agreement.
                 message = "Your session has expired. Nothing was deleted. Verify deletion by email using your original Google account.";
@@ -401,6 +419,9 @@ public final class LiveState extends ViewModel {
                 .addOnCompleteListener(task -> {
                     client.ending = ending = false;
                     StatifyWidgets.refresh(client.app);
+                    if(!task.isSuccessful()&&!delete&&prefs.getBoolean(DeviceSync.REMOVED,false)){
+                        message="This phone can’t sync. Sign out again to clear only this phone.";finish(null);return;
+                    }
                     if (!task.isSuccessful()) { failure(task.getException()); return; }
                     finishExit(delete ? "Account deletion requested. You’re signed out and local history is cleared." : "");
                 });

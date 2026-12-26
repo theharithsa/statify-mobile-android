@@ -136,7 +136,7 @@ public class AppFlows {
     }
     // These five journey names match the Android PR verification contract.
     @Test public void launch(){
-        see("Sign in with Google");see("Privacy & account deletion");
+        see("Sign in with Google");see("Link device");see("Privacy & account deletion");
         assertFalse(client.active());assertNull(City.restore(client.prefs));
         screen.onActivity(a->{
             assertNull(find(a.body,"Continue as guest"));

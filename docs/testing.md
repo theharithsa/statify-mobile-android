@@ -1,5 +1,13 @@
 # Foundation checks
 
+## Build 25 checks
+
+[Issue #66](https://github.com/theharithsa/statify-mobile-android/issues/66) · Check the signed 0.13.0 (25) bundle, package name, optional portrait hardware and support range as in [build 24](#build-24-checks).
+
+- On a clean disposable emulator run the full JVM and instrumentation suites. In PreferencesTest check label alignment and native switch state through cancellation. Review both themes and 200% text. Keep 48 dp touch targets.
+- DeviceLinkTest substitutes Google identity and the relay. Exercise primary admission, link-required refusal, invalid admission, QR decoding, same-account encrypted restore with Android Keystore, mismatch, opt-out, dropped reads and wrong keys. LinkEnvelopeTest checks malformed data, expiration, cancellation, replay and binding. Never record codes, identifiers, keys or actual notes.
+- For live verification use two certified test phones with the same test Google account and synthetic notes. Check regular primary login, rejection before approval, the scan direction, explicit approval, reauthentication, restore across restarts, and no fifth phone. Exercise remote removal, lost primary promotion, timed-out sign-in and revoked-device sign-out. Report actual camera and network evidence separately from emulator results.
+
 ## Build 24 checks
 
 [Issue #64](https://github.com/theharithsa/statify-mobile-android/issues/64) · Repeat the [build 23 checks](#build-23-checks) for this candidate. Verify the package is `com.theharithsa.statify`, version 0.12.1 (24). Run `aapt2 dump badging` on the debug APK and on an APK generated from the signed release bundle. Confirm `android.hardware.screen.portrait` appears only as `uses-feature-not-required`. Check the scanner delegate keeps its original orientation and **Restore with a key** remains available without scanning. Compare Play’s supported devices before starting rollout.

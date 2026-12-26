@@ -12,6 +12,7 @@ import android.view.*;
 import android.view.animation.PathInterpolator;
 import android.widget.*;
 import androidx.core.view.*;
+import java.util.function.BooleanSupplier;
 
 /** Shared monochrome layout, typography, navigation transitions and insets. */
 abstract class Surface extends androidx.activity.ComponentActivity {
@@ -172,20 +173,79 @@ abstract class Surface extends androidx.activity.ComponentActivity {
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,1);
         lp.setMargins(dp(24),dp(gap),dp(24),0);body.addView(line,lp);
     }
-    void option(String text,String value,Runnable action){
-        LinearLayout l=row(0);l.setMinimumHeight(dp(60));click(l,action);
-        TextView title=type(text,16,INK,false);
-        title.setPadding(0,dp(10),dp(6),dp(10));flex(l,title);
-        if(!value.isEmpty()){
-            TextView tag=type(value,14,MUTED,false);tag.setMaxWidth(dp(115));
-            tag.setPadding(0,0,dp(10),0);l.addView(tag);
+    private LinearLayout preference(String text,String value,boolean selected,Runnable action){
+        LinearLayout l=row(0);
+        l.setBaselineAligned(false);
+        l.setMinimumHeight(dp(48));
+        click(l,action);
+        TextView title=type(text,15,INK,selected);
+        TextView tag=value.isEmpty()?null:type(value,14,MUTED,false);
+        // Keep both labels readable when a long city or a large font needs another line.
+        int available=dp(getResources().getConfiguration().screenWidthDp)-l.getPaddingLeft()-l.getPaddingRight();
+        if(tag!=null && title.getPaint().measureText(text)+tag.getPaint().measureText(value)+dp(32)>available){
+            LinearLayout pair=column();
+            pair.setPaddingRelative(0,dp(8),dp(12),dp(8));
+            pair.addView(title);
+            pair.addView(tag);
+            flex(l,pair);
+        }else{
+            title.setPaddingRelative(0,dp(8),dp(12),dp(8));
+            flex(l,title);
+            if(tag!=null){
+                tag.setGravity(Gravity.END);
+                tag.setPaddingRelative(0,dp(8),dp(8),dp(8));
+                l.addView(tag);
+            }
         }
-        l.addView(new Glyph(this,RIGHT,MUTED,16),dp(17),dp(24));divider(0);
+        return l;
+    }
+    void option(String text,String value,Runnable action){
+        LinearLayout l=preference(text,value,false,action);
+        Glyph arrow=new Glyph(this,RIGHT,MUTED,16);
+        arrow.setScaleX(getResources().getConfiguration().getLayoutDirection()==View.LAYOUT_DIRECTION_RTL?-1:1);
+        l.addView(arrow,dp(12),dp(24));
+        divider(0);
+    }
+    // One native, full-width switch exposes its label and checked state together.
+    // Re-read the setting after the request. A pending confirmation must not flip it.
+    void switchOption(String text,BooleanSupplier checked,Runnable action){
+        Switch control=new Switch(this,null,0);
+        control.setShowText(false);
+        control.setText(text);
+        control.setTextSize(15);
+        control.setTypeface(regular);
+        control.setTextColor(INK);
+        control.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        control.setIncludeFontPadding(false);
+        control.setLineSpacing(0,1.12f);
+        control.setPaddingRelative(dp(24),dp(8),dp(24),dp(8));
+        control.setMinHeight(dp(48));
+        control.setSwitchPadding(dp(12));
+        control.setSwitchMinWidth(dp(44));
+        ColorStateList tint=new ColorStateList(
+                new int[][]{{android.R.attr.state_checked},{}},new int[]{INK,dark?0xff898989:0xff777777});
+        GradientDrawable track=capsule(INK,0);
+        track.setSize(dp(44),dp(24));
+        track.setColor(tint);
+        control.setTrackDrawable(track);
+        control.setSplitTrack(false);
+        GradientDrawable knob=capsule(PAPER,0);
+        knob.setSize(dp(24),dp(24));
+        knob.setStroke(dp(3),tint);
+        control.setThumbDrawable(knob);
+        control.setChecked(checked.getAsBoolean());
+        control.setOnCheckedChangeListener((button,requested)->{
+            action.run();
+            button.setChecked(checked.getAsBoolean());
+        });
+        click(control,()->{if(!motion())control.jumpDrawablesToCurrentState();});
+        body.addView(control,-1,-2);
+        divider(0);
     }
     void choice(String text,boolean checked,Runnable action){
-        LinearLayout l=row(0);l.setMinimumHeight(dp(58));click(l,action);
-        flex(l,type(text,17,INK,checked));l.setSelected(checked);
-        if(checked)l.addView(new Glyph(this,CHECK,INK,22),dp(24),dp(26));
+        LinearLayout l=preference(text,"",checked,action);
+        l.setSelected(checked);
+        if(checked)l.addView(new Glyph(this,CHECK,INK,20),dp(20),dp(24));
         divider(0);
     }
     GradientDrawable capsule(int fill,int border){
