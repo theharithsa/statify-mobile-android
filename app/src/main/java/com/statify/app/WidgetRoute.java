@@ -16,7 +16,7 @@ final class WidgetRoute {
     private String session;
     private long deadline;
     private View queued;
-    private boolean focus;
+    private boolean focus,lookingUp;
 
     WidgetRoute(MainActivity host){a=host;}
 
@@ -51,6 +51,7 @@ final class WidgetRoute {
     }
 
     void cancel(){
+        lookingUp=false;
         tap=null;
         session=null;
         queued=null;
@@ -61,12 +62,52 @@ final class WidgetRoute {
                 && eligible() && session.equals(WidgetTap.session(a.live.client));
     }
 
+    private void deliverSpace(WidgetTap request,SpaceFacts.Fact fact){
+        if(tap!=request)return;
+        if(!current()||!a.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)){
+            cancel();return;
+        }
+        cancel();
+        focus=request.destination==Kind.WRITE;
+        try {a.universe.usePin(request,fact);}
+        finally {focus=false;}
+    }
+
+    private void spacePin(WidgetTap request){
+        if(tap!=request||!current()||lookingUp||
+                !a.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED))return;
+        SpaceFacts.Fact exact=a.universe.pinned(request,null);
+        String day=Visits.date(request.window).toString();
+        if(exact!=null||!WidgetTap.isSpace(request.id)||!a.live.client.networkLibrary()
+                ||!Visits.date(request.window).isBefore(Visits.date(a.currentWindow()))){
+            deliverSpace(request,exact);return;
+        }
+        // The seven-day response rolls forward. Recheck a pin from yesterday against
+        // its own date without replacing today's cache or trusting text in the intent.
+        lookingUp=true;
+        a.live.client.spaceCalendar(day).addOnCompleteListener(result->{
+            if(tap!=request)return;
+            SpaceFacts.Fact approved=null;
+            if(result.isSuccessful()&&Boolean.TRUE.equals(result.getResult().get("open"))){
+                String json=new org.json.JSONObject(result.getResult()).toString();
+                if(json.length()<=110000)approved=a.universe.pinned(request,new SpaceFacts(json));
+            }
+            deliverSpace(request,approved);
+        });
+        a.clock.postDelayed(()->deliverSpace(request,null),Math.max(0,deadline-SystemClock.elapsedRealtime()-150));
+    }
+
     // A fresh launch can still be checking words. Wait for a laid-out target so
     // the original artwork can lift into the reader.
     void ready(){
         if(tap==null)return;
         if(!current()){
             cancel();
+            return;
+        }
+        if(a.universe.canOpenPin()&&(a.universe.isSkyEdition()||WidgetTap.isSpace(tap.id))){
+            WidgetTap request=tap;
+            a.clock.post(()->spacePin(request));
             return;
         }
         if(a.homeEdition==null)return;

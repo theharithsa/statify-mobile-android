@@ -64,6 +64,61 @@ final class WidgetArt {
         }
     }
 
+    void sky(String kind,SpaceScene scene,String words,int days,boolean visited){
+        Path bounds=new Path();
+        bounds.addRoundRect(0,0,w,h,radius,radius,Path.Direction.CW);
+        c.clipPath(bounds);
+        c.drawColor(evening?0xff070b15:0xff101e34);
+        SpaceCard.stars(c,w,h,scene.name);
+        if("days".equals(kind)){
+            boolean wide=w>h*1.38f;
+            float wingW=wide?w*.51f:w*.75f;
+            Butterfly.widget(c,true,days,visited,1.9f,wide?w*.45f:w*.125f,h*.07f,wingW,h*(wide?.86f:.49f));
+            String value=String.valueOf(days);
+            fit(value,h*(wide?.56f:.32f),-.06f,GOLD,w*(wide?.38f:.5f));
+            c.drawText(value,w*.1f,h*(wide?.62f:.89f),p);
+            float x=wide?w*.1f:w*.125f+p.measureText(value);
+            String caption=days==1?"day here":"days here";
+            fit(caption,Math.min(16,h*.095f),0,LIGHT,w*.92f-x);
+            c.drawText(caption,x,h*(wide?.83f:.88f),p);
+            return;
+        }
+        if("write".equals(kind)){
+            boolean wide=w>h*1.45f;
+            SpaceMark.draw(c,scene,wide?w*.8f:w*.24f,wide?h*.5f:h*.24f,
+                    Math.min(w*.42f,h*.86f),GOLD);
+            float x=w*.1f;
+            fit("Write",Math.min(h*.36f,54),-.04f,LIGHT,w*(wide?.5f:.76f));
+            c.drawText("Write",x,h*(wide?.53f:.68f),p);
+            fit("A private note",Math.min(h*.15f,15),0,SpaceMode.CYAN,w*(wide?.55f:.8f));
+            c.drawText("A private note",x,h*(wide?.8f:.87f),p);
+            return;
+        }
+        boolean all="all".equals(kind);
+        float pad=Math.min(w*.09f,20),bottom=all?h*226/350:h;
+        float header=Math.min(55,bottom*.27f);
+        SpaceMark.draw(c,scene,w-pad-header*.38f,header*.61f,header*1.13f,SpaceMode.CYAN);
+        String title=evening?"Evening sky":"Morning sky";
+        fit(title,Math.min(15,header*.36f),.01f,GOLD,w-2*pad-header);
+        c.drawText(title,pad,header*.72f,p);
+        if(!sentence(words,-1,pad,header,w-pad*2,bottom-header-pad*.65f,
+                all?37:32,1.08f,LIGHT,false,13))
+            sentence("Go closer",-1,pad,header,w-pad*2,bottom-header,22,1.04f,LIGHT,false);
+        if(!all)return;
+        float foot=h-bottom;
+        p.setColor(0x44cde6ff);c.drawRect(0,bottom,w,bottom+1,p);
+        c.drawRect(w*.5f,bottom+foot*.17f,w*.5f+1,h-foot*.17f,p);
+        Butterfly.widget(c,true,days,visited,2f,pad,bottom+foot*.12f,w*.27f,foot*.4f);
+        String count=days+(days==1?" day here":" days here");
+        fit(count,Math.min(20,foot*.23f),-.02f,LIGHT,w*.5f-pad*2);
+        c.drawText(count,pad,h-foot*.18f,p);
+        float x=w*.5f+pad;
+        fit("Write",Math.min(28,foot*.34f),-.03f,GOLD,w*.5f-pad*2);
+        c.drawText("Write",x,bottom+foot*.49f,p);
+        fit("A private note",Math.min(14,foot*.18f),0,SpaceMode.CYAN,w*.5f-pad*2);
+        c.drawText("A private note",x,h-foot*.19f,p);
+    }
+
     /** Move through the original sentence, skipping tiny words and punctuation. */
     static int goldWord(String[] words, int hour) {
         int start = hour >= 11 ? words.length - 1 : Math.max(0, hour) * words.length / 12;
@@ -87,12 +142,16 @@ final class WidgetArt {
      */
     private boolean sentence(String text, int hour, float x, float top, float width, float height,
                              int max, float spacing, int color, boolean alignTop) {
+        return sentence(text,hour,x,top,width,height,max,spacing,color,alignTop,18);
+    }
+    private boolean sentence(String text, int hour, float x, float top, float width, float height,
+                             int max, float spacing, int color, boolean alignTop,int minimum) {
         String[] words = text.trim().split("\\s+");
         int at = hour < 0 ? -1 : goldWord(words, hour);
         int n = words.length;
         float[] widths = new float[n], cost = new float[n + 1];
         int[] next = new int[n], rows = new int[n + 1];
-        for (int size = max; size >= 18; size--) {
+        for (int size = max; size >= minimum; size--) {
             float step = size * spacing;
             if (step > height) continue;
             font(size, -.05f, color);

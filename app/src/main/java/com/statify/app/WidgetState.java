@@ -14,6 +14,7 @@ import org.json.JSONObject;
 /** A local launcher snapshot. Rendering it never opens an edition or counts a visit. */
 final class WidgetState {
     private static final WidgetState LOCKED = new WidgetState(null, null, 0, false, 0, null);
+    final SpaceScene scene;
     final boolean ready, evening, preview, visitedToday;
     final String thought, thoughtId, account;
     final int days, editionHour;
@@ -24,6 +25,7 @@ final class WidgetState {
         this.evening = ready && Edition.slot(local.getHour()) == 3;
         this.window = ready ? Edition.windowAt(local) : 0;
         this.editionHour = ready ? Math.floorMod(local.getHour() - 6, 12) : 0;
+        this.scene=line==null?null:line.scene;
         this.thought = line == null ? null : line.text;
         this.thoughtId = line == null ? "" : line.id;
         this.days = days;
@@ -80,10 +82,15 @@ final class WidgetState {
     }
 
     private static final class Preview {
+        final SpaceScene scene;
         final String id, text;
         final long until;
         final boolean localPreview;
         Preview(String id, String text, long until, boolean localPreview) {
+            this(id,text,until,localPreview,null);
+        }
+        Preview(String id,String text,long until,boolean localPreview,SpaceScene scene) {
+            this.scene=scene;
             this.id = id;
             this.text = text;
             this.until = until;
@@ -95,6 +102,12 @@ final class WidgetState {
         SharedPreferences prefs = client.prefs;
         String pin = VisibleThought.id(prefs, window);
         Set<String> categories = new EditionBook(prefs).categories();
+        if(SpaceFacts.only(categories)||SpaceFacts.mixed(categories,window)){
+            SpaceFacts book=new SpaceFacts(client.app,prefs);
+            SpaceFacts.Fact fact=book.forWindow(window,false);
+            if(fact!=null&&book.forWindow(window,true)!=null)
+                return new Preview(fact.id,fact.text,Long.MAX_VALUE,false,fact.scene);
+        }
         String raw = prefs.getString(EditionThought.CACHE + window, null);
         String id;
         long expiry = Long.MAX_VALUE;

@@ -191,8 +191,11 @@ final class SpaceSky extends View implements SensorEventListener {
         c.translate(getWidth()*(306-111*k)/390f,(detail ? getWidth()*975/450f*(.659f-.414f*k) : getHeight()*.659f*bottom)+unit*4*(float)Math.sin(t*.4));
         c.scale(unit*(.13f+.87f*k*k),unit*(.13f+.87f*k*k));
         c.rotate(-12+Math.max(-20,Math.min(20,spin*18)));
+        drawCraft(c,paint,fact.scene,k);
+    }
+    static void drawCraft(Canvas c,Paint paint,SpaceScene scene,float k){
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.5f/(.34f+.66f*k));paint.setColor(0xffdeedff);
-        if(fact.scene.name.equals("station")){
+        if(scene.name.equals("station")){
             c.drawRect(-168,-4,168,5,paint);
             for(int s:new int[]{-1,1})for(int x:new int[]{92,148})for(int y:new int[]{-1,1}){
                 c.save();c.scale(s,y);c.drawLine(x,5,x,19,paint);

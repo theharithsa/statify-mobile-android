@@ -76,6 +76,8 @@ final class SpaceFacts {
             }catch(Exception ignored){ /* An unavailable pack returns to the ordinary home. */ }
         } else if(open(prefs)) load(prefs.getString(CALENDAR,""),false);
     }
+    SpaceFacts(String reviewedCalendar){load(reviewedCalendar,false);}
+
     private void load(String raw,boolean sample) {
         try {
             JSONArray list=new JSONObject(raw).getJSONArray("facts");

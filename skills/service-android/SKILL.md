@@ -5,6 +5,12 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Android 0.15.0 · guide and Space surfaces
+
+[Issue #72](https://github.com/theharithsa/statify-mobile-android/issues/72)
+
+Keep Google sign-in available on every slide. Show contextual tips in first setup and make the tour replayable from Settings. Mention hidden details without spoiling them. A Space widget follows the same city, calendar, topic cadence and session as home. Bind taps to the fact ID and edition. Never include a note in a widget, a share or an intent. Render the same scene locally for each export ratio, including the spacecraft overlay. Exercise SpaceSurfacesTest alongside the ordinary widget suite.
+
 ## Android 0.14.0 · build 26
 
 [Issue #70](https://github.com/theharithsa/statify-mobile-android/issues/70) · Use the signed Play package for the closed test. Check the current calendar, upgrade retention and the existing upload certificate. No offline client, unsigned starter prose or synthetic sign-in belongs in Play.

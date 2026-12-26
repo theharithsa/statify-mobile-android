@@ -13,13 +13,17 @@ final class WidgetViews {
     static RemoteViews make(Context context, String kind, int widthDp, int heightDp,
                             String thought, int days, boolean evening, boolean ready,
                             boolean visitedToday, int editionHour) {
+        return make(context,kind,widthDp,heightDp,thought,days,evening,ready,visitedToday,editionHour,null);
+    }
+    static RemoteViews make(Context context,String kind,int widthDp,int heightDp,String thought,int days,
+                            boolean evening,boolean ready,boolean visitedToday,int editionHour,SpaceScene scene) {
         boolean all = "all".equals(kind);
         boolean open = ready && days > 0;
         String words = open && thought != null && !thought.trim().isEmpty() ? thought : null;
         String start = context.getString(R.string.widget_open);
         String read = (words == null ? WidgetArt.TODAY + "." : words) + " Open its explanation";
         String visit = days + (days == 1 ? " day" : " days") + " here. Open Statify";
-        String write = "Write about today’s thought";
+        String write = scene==null?"Write about today’s thought":"Write about this space fact";
         RemoteViews card = new RemoteViews(context.getPackageName(),
                 all ? R.layout.widget_all : R.layout.widget_single);
         if (all) {
@@ -44,7 +48,8 @@ final class WidgetViews {
         Canvas canvas = new Canvas(image);
         canvas.scale(pixelsX / width, pixelsY / height);
         WidgetArt art = new WidgetArt(context, canvas, width, height, evening);
-        art.draw(kind, open ? null : start, words, days, visitedToday, editionHour);
+        if(open&&scene!=null&&words!=null)art.sky(kind,scene,words,days,visitedToday);
+        else art.draw(kind, open ? null : start, words, days, visitedToday, editionHour);
         card.setImageViewBitmap(all ? R.id.widget_art : R.id.widget_root, image);
         return card;
     }

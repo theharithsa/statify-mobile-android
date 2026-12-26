@@ -55,6 +55,7 @@ public abstract class StatifyWidgets extends AppWidgetProvider {
         // Keep a strong reference: SharedPreferences holds listeners weakly. Ignore private note keys.
         listener=(p,key)->{
             if(key==null||key.equals("uid")||key.equals(Agreement.VERSION_KEY)||key.equals(Agreement.DATE_KEY)
+                    ||key.equals(SpaceFacts.OPEN)||key.equals(SpaceFacts.CALENDAR)
                     ||key.equals(Visits.KEY)||key.equals("id")||key.equals("zone")||key.equals("categories")
                     ||key.equals(VisibleThought.WIDGET_UNTIL)||key.equals("style")||key.equals("sync")||key.equals("remember")||key.equals(VisibleThought.KEY)
                     ||key.startsWith(EditionThought.CACHE)||key.equals("holds")||key.equals(Usage.CONSENT))
@@ -169,7 +170,7 @@ public abstract class StatifyWidgets extends AppWidgetProvider {
             data=WidgetState.neutral();
         }
         RemoteViews views=WidgetViews.make(app,kind.action,width>0?width:kind.width,height>0?height:kind.height,
-                data.thought,data.days,data.evening,data.ready,data.visitedToday,data.editionHour);
+                data.thought,data.days,data.evening,data.ready,data.visitedToday,data.editionHour,data.scene);
         if(kind==Kind.ALL){
             views.setOnClickPendingIntent(R.id.widget_thought,WidgetTap.open(app,id,Kind.THOUGHT,data));
             views.setOnClickPendingIntent(R.id.widget_write,WidgetTap.open(app,id,Kind.WRITE,data));

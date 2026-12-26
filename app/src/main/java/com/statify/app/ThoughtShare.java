@@ -66,7 +66,10 @@ public final class ThoughtShare extends ComponentActivity {
     private Usage usage;
     private String reader;
     private LinearLayout formats;
-    private String thought, source;
+    private String thought, source, skySlot;
+    private SpaceScene scene;
+    private Bitmap sky;
+    private boolean rendering;
     private ImageView preview;
     private TextView caption;
     private LinearLayout page, actions;
@@ -82,13 +85,19 @@ public final class ThoughtShare extends ComponentActivity {
                 .putExtra("thought", thought).putExtra("slot", slot).putExtra("dark", dark));
     }
 
+    static void openSpace(Activity a,SpaceFacts.Fact fact){
+        a.startActivity(new Intent(a,ThoughtShare.class).putExtra("thought",fact.text)
+                .putExtra("source",fact.source).putExtra("scene",fact.scene.name)
+                .putExtra("skySlot",fact.slot).putExtra("factId",fact.id).putExtra("dark",true));
+    }
+
     static void openGoodThing(Activity activity, GoodThing item, boolean dark) {
         activity.startActivity(new Intent(activity, ThoughtShare.class)
                 .putExtra("thought",item.title+"\n"+item.text).putExtra("source",item.source)
                 .putExtra("slot",1).putExtra("dark",dark));
     }
 
-    private String shareTitle() { return source == null ? "Share thought" : "Share good thing"; }
+    private String shareTitle() { return scene!=null?"Share space fact":source == null ? "Share thought" : "Share good thing"; }
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -98,6 +107,10 @@ public final class ThoughtShare extends ComponentActivity {
         thought = getIntent().getStringExtra("thought");
         if (thought == null || thought.trim().isEmpty()) { finish(); return; }
         source = getIntent().getStringExtra("source");
+        if(getIntent().hasExtra("scene")){
+            scene=SpaceScene.forKey(getIntent().getStringExtra("scene"));
+            skySlot=getIntent().getStringExtra("skySlot");
+        }
         slot = getIntent().getIntExtra("slot", 0);
         boolean dark = getIntent().getBooleanExtra("dark", false);
         format = state == null ? 0 : state.getInt("format");
@@ -140,7 +153,7 @@ public final class ThoughtShare extends ComponentActivity {
         header.addView(invert);
 
         preview = new ImageView(this);
-        preview.setContentDescription(source == null ? thought : thought+"\n"+GoodThing.BYLINE+
+        preview.setContentDescription(scene!=null?thought+" Source · "+source:source == null ? thought : thought+"\n"+GoodThing.BYLINE+
                 "\nOriginal source · "+source+("NASA".equals(source)?"\n"+GoodThing.DISCLAIMER:""));
         preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         preview.setMinimumHeight(dp(210));
@@ -183,7 +196,24 @@ public final class ThoughtShare extends ComponentActivity {
         actions.addView(share, column(3));
         setContentView(root);
         if(state==null)track(Usage.Action.SHARE_OPEN);
-        refresh(false);
+        if(scene==null)refresh(false);
+        else {
+            rendering=true;
+            enableActions(false);
+            caption.setText("Drawing the sky…");
+            String id=getIntent().getStringExtra("factId");
+            new Thread(()->{
+                Bitmap image=null;
+                try(SpaceRenderer renderer=new SpaceRenderer(getApplicationContext(),720,1440)){
+                    image=renderer.draw(id,scene,"morning".equals(skySlot),.5f,1,0);
+                }catch(Exception|OutOfMemoryError unavailable){ /* Draw the matching line illustration. */ }
+                Bitmap result=image;
+                runOnUiThread(()->{
+                    if(isDestroyed()||isFinishing())return;
+                    sky=result;rendering=false;refresh(false);enableActions(true);
+                });
+            },"StatifySkyCard").start();
+        }
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -232,6 +262,7 @@ public final class ThoughtShare extends ComponentActivity {
     }
 
     private void refresh(boolean animate) {
+        if(rendering)return;
         for (int i = 0; i < tabs.length; i++) {
             boolean active = i == format;
             tabs[i].setSelected(active);
@@ -240,7 +271,8 @@ public final class ThoughtShare extends ComponentActivity {
         }
         String dimensions = WIDTH + " × " + HEIGHT[format] + " px   ·   PNG";
         caption.setText(dimensions);
-        selectedImage = render(this, thought, slot, inverted, HEIGHT[format],source);
+        selectedImage = scene==null?render(this, thought, slot, inverted, HEIGHT[format],source):
+                SpaceCard.draw(this,sky,scene,thought,source,skySlot,inverted,HEIGHT[format]);
         preview.setImageBitmap(selectedImage);
         if (animate && ValueAnimator.areAnimatorsEnabled() && LiveClient.get(this).prefs.getBoolean("motion",true)) {
             preview.animate().cancel();

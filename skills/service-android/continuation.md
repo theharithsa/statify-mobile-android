@@ -1,3 +1,9 @@
+## Android 0.15.0 · guide and Space surfaces
+
+[Issue #72](https://github.com/theharithsa/statify-mobile-android/issues/72) · Inspected base `134d7ee299d609d59899b7fb0fff923ce80398f3`
+
+Keep Google sign-in available on every slide. Show contextual tips in first setup and make the tour replayable from Settings. Mention hidden details without spoiling them. A Space widget follows the same city, calendar, topic cadence and session as home. Bind taps to the fact ID and edition. Never include a note in a widget, a share or an intent. Render the same scene locally for each export ratio, including the spacecraft overlay. Exercise SpaceSurfacesTest alongside the ordinary widget suite.
+
 ## Android 0.14.0 · build 26
 
 [Issue #70](https://github.com/theharithsa/statify-mobile-android/issues/70) · Reviewed base `99081da55ff2e41b0ab788fb03b5cdff90c012f8`

@@ -1,5 +1,9 @@
 # Release impact and verification plan
 
+## Android 0.15.0 · build 27
+
+[Issue #72](https://github.com/theharithsa/statify-mobile-android/issues/72) · Target the existing closed test group only when authorised. Verify the signing certificate, version code, registration, bundled assets, retained preferences and launcher behavior. Existing readers can open Settings → How to use Statify without repeating setup. The existing Firebase calendar supplies all Space surfaces. A calendar closure returns new widgets to the ordinary reader. No new data permission or analytics field is needed.
+
 ## Android 0.14.0 · build 26
 
 [Issue #70](https://github.com/theharithsa/statify-mobile-android/issues/70) · Select the existing closed Alpha group and retain the current production and internal tracks. Include the Space-only path in reviewer instructions. Verify the app bundle code, eligibility, pending changes and rollout state in Google Play Console. Disable the editorial switch to withdraw the mode. Do not downgrade user data.

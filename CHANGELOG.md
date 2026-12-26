@@ -1,5 +1,9 @@
 # Changelog
 
+## Android 0.15.0 · build 27
+
+[Issue #72](https://github.com/theharithsa/statify-mobile-android/issues/72) · Swipe through a short welcome, learn how to read and save, or revisit How to use Statify in Settings. Space editions now have matching home screen widgets and illustrated share images for Stories, portraits and squares.
+
 ## Android 0.14.0 · build 26
 
 [Issue #70](https://github.com/theharithsa/statify-mobile-android/issues/70) · Adds an optional illustrated reader, evening and morning sound, and the ability to return to the original reader without losing saved writing.

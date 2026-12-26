@@ -755,7 +755,7 @@ public class AppFlows {
             daily.recycle();
         }
     }
-    private void editorTap(String name) {
+    void editorTap(String name) {
         // Main-looper idle can precede the new activity's RESUMED event.
         AtomicBoolean tapped=new AtomicBoolean();
         long deadline=SystemClock.elapsedRealtime()+5000;
