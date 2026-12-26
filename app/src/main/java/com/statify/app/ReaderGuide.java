@@ -102,6 +102,7 @@ final class ReaderGuide {
     }
     private static final class Drawing extends View{
         private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path outline=new Path();
         private final int ink,accent,page;
         private final boolean setup;
         Drawing(MainActivity a,int page,boolean setup){
@@ -117,12 +118,12 @@ final class ReaderGuide {
                 for(int i=0;i<5;i++)c.drawOval(-108+i*8,-28-i*7,108-i*8,28+i*7,p);
                 p.setColor(accent);p.setStyle(Paint.Style.FILL);c.drawCircle(0,0,14,p);c.drawCircle(108,0,6,p);
             }else if(page==2){
-                Path path=new Path();path.moveTo(-106,22);
+                Path path=outline;path.reset();path.moveTo(-106,22);
                 path.cubicTo(-52,-108,-85,99,-29,8);path.cubicTo(33,-92,-31,82,31,6);
                 path.cubicTo(67,-41,21,48,92,-10);p.setStrokeWidth(3.5f);c.drawPath(path,p);
                 p.setColor(accent);c.drawLine(103,-40,103,33,p);
             }else if(page==1&&setup){
-                Path mark=new Path();mark.moveTo(-28,-44);mark.lineTo(28,-44);mark.lineTo(28,44);
+                Path mark=outline;mark.reset();mark.moveTo(-28,-44);mark.lineTo(28,-44);mark.lineTo(28,44);
                 mark.lineTo(0,23);mark.lineTo(-28,44);mark.close();c.drawPath(mark,p);
                 p.setColor(accent);c.drawCircle(0,-15,7,p);
             }else{

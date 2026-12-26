@@ -6,13 +6,16 @@ import android.view.View;
 
 final class SpaceMark extends View {
     private final SpaceScene scene;
+    private final Paint stroke=new Paint(Paint.ANTI_ALIAS_FLAG);
 
     SpaceMark(Context c,SpaceScene s){super(c);scene=s;}
     @Override protected void onDraw(Canvas c){
-        draw(c,scene,getWidth()/2f,getHeight()/2f,getWidth(),0xffcee3ff);
+        draw(c,scene,getWidth()/2f,getHeight()/2f,getWidth(),0xffcee3ff,stroke);
     }
     static void draw(Canvas c,SpaceScene scene,float x,float y,float width,int color){
-        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        draw(c,scene,x,y,width,color,new Paint(Paint.ANTI_ALIAS_FLAG));
+    }
+    private static void draw(Canvas c,SpaceScene scene,float x,float y,float width,int color,Paint paint){
         paint.setStyle(Paint.Style.STROKE);paint.setColor(color);paint.setStrokeWidth(1.25f);
         c.save();c.translate(x,y);float u=width/66f;c.scale(u,u);
         c.rotate(-18);

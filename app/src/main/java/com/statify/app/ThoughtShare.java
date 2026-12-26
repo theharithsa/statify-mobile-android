@@ -200,7 +200,7 @@ public final class ThoughtShare extends ComponentActivity {
         else {
             rendering=true;
             enableActions(false);
-            caption.setText("Drawing the sky…");
+            caption.setText(R.string.drawing_sky);
             String id=getIntent().getStringExtra("factId");
             new Thread(()->{
                 Bitmap image=null;
