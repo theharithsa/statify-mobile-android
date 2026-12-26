@@ -1,5 +1,8 @@
 # Changelog
 
+## Android 0.14.0 · build 26
+
+[Issue #70](https://github.com/theharithsa/statify-mobile-android/issues/70) · Adds an optional illustrated reader, evening and morning sound, and the ability to return to the original reader without losing saved writing.
 
 ## Unreleased · Space preview
 

@@ -1,3 +1,9 @@
+## Android 0.14.0 · build 26
+
+[Issue #70](https://github.com/theharithsa/statify-mobile-android/issues/70) · Reviewed base `99081da55ff2e41b0ab788fb03b5cdff90c012f8`
+
+Use the signed Play package for the closed test. Check the current calendar, upgrade retention and the existing upload certificate. No offline client, unsigned starter prose or synthetic sign-in belongs in Play.
+
 ## Space preview
 
 [Issue #68](https://github.com/theharithsa/statify-mobile-android/issues/68) · Inspected base `2e91f5146535a121772792932f1cb6f9ea2ea127`
