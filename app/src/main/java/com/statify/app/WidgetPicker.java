@@ -36,14 +36,23 @@ final class WidgetPicker {
                 +" Anyone looking at your home screen can see the thought or day count. Your writing stays inside Statify.",15,a.MUTED,false);
         intro.setPadding(0,a.dp(9),0,a.dp(15));
         panel.addView(intro);
+        boolean sky=a.universe.isSkyEdition();
+        if(sky)panel.addView(a.type("Your widgets follow the sky. Tap a fact to go closer.",15,a.INK,false));
         for(StatifyWidgets.Kind kind:StatifyWidgets.Kind.values()){
             View line=new View(a);line.setBackgroundColor(a.SOFT);panel.addView(line,-1,1);
             LinearLayout row=new LinearLayout(a);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0,a.dp(14),0,a.dp(14));
             LinearLayout words=a.column();
-            words.addView(a.type(a.getString(kind.title),17,a.INK,true));
-            TextView hint=a.type(a.getString(kind.detail),14,a.MUTED,false);
+            String name=a.getString(kind.title),detail=a.getString(kind.detail);
+            if(sky)switch(kind){
+                case THOUGHT:name="Today’s sky";detail="Open the space fact you see. 4 × 3, 4 × 2 or 2 × 2.";break;
+                case WRITE:name="Write";break;
+                case ALL:detail="Tap the fact, days or Write separately. 4 × 4.";break;
+                default:break;
+            }
+            words.addView(a.type(name,17,a.INK,true));
+            TextView hint=a.type(detail,14,a.MUTED,false);
             hint.setPadding(0,a.dp(4),a.dp(12),0);
             words.addView(hint);
             a.flex(row,words);
@@ -51,7 +60,7 @@ final class WidgetPicker {
                 Glyph plus=new Glyph(a,"M12 5V19M5 12H19",a.PAPER,18);
                 plus.setBackground(a.capsule(a.INK,0));
                 row.addView(plus,a.dp(31),a.dp(31));
-                row.setContentDescription("Add "+a.getString(kind.title)+(kind==StatifyWidgets.Kind.WRITE?" ":". ")+a.getString(kind.detail));
+                row.setContentDescription("Add "+name+". "+detail);
                 a.click(row,()->{
                     if(kind!=StatifyWidgets.Kind.WRITE)a.usage.record(Usage.Action.WIDGET_PIN);
                     dialog.dismiss();

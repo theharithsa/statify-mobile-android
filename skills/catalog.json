@@ -204,6 +204,12 @@
         "app/src/main/java/com/statify/app/Surface.java",
         "app/src/main/java/com/statify/app/PinnedNavigation.java",
         "app/src/main/java/com/statify/app/ThoughtShare.java",
+        "app/src/main/java/com/statify/app/ReaderGuide.java",
+        "app/src/main/java/com/statify/app/SpaceCard.java",
+        "app/src/main/java/com/statify/app/SpaceMode.java",
+        "app/src/main/java/com/statify/app/SpaceFacts.java",
+        "app/src/main/java/com/statify/app/SpaceSky.java",
+        "app/src/main/java/com/statify/app/SpaceMark.java",
         "app/src/main/java/com/statify/app/GoodThing.java",
         "app/src/main/java/com/statify/app/GoodThings.java",
         "app/src/main/java/com/statify/app/EditionBook.java",
@@ -239,7 +245,7 @@
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "99081da55ff2e41b0ab788fb03b5cdff90c012f8"
+      "lastReviewedRevision": "134d7ee299d609d59899b7fb0fff923ce80398f3"
     },
     {
       "id": "functions",

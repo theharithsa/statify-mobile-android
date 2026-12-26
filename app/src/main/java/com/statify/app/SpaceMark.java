@@ -6,10 +6,18 @@ import android.view.View;
 
 final class SpaceMark extends View {
     private final SpaceScene scene;
-    private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-    SpaceMark(Context c,SpaceScene s){super(c);scene=s;paint.setStyle(Paint.Style.STROKE);paint.setColor(0xffcee3ff);paint.setStrokeWidth(1.2f);}
+    private final Paint stroke=new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    SpaceMark(Context c,SpaceScene s){super(c);scene=s;}
     @Override protected void onDraw(Canvas c){
-        c.translate(getWidth()/2f,getHeight()/2f);float u=getWidth()/66f;c.scale(u,u);
+        draw(c,scene,getWidth()/2f,getHeight()/2f,getWidth(),0xffcee3ff,stroke);
+    }
+    static void draw(Canvas c,SpaceScene scene,float x,float y,float width,int color){
+        draw(c,scene,x,y,width,color,new Paint(Paint.ANTI_ALIAS_FLAG));
+    }
+    private static void draw(Canvas c,SpaceScene scene,float x,float y,float width,int color,Paint paint){
+        paint.setStyle(Paint.Style.STROKE);paint.setColor(color);paint.setStrokeWidth(1.25f);
+        c.save();c.translate(x,y);float u=width/66f;c.scale(u,u);
         c.rotate(-18);
         switch(scene.kind) {
             case 1:
@@ -37,5 +45,6 @@ final class SpaceMark extends View {
                     c.drawCircle((float)Math.cos(t)*r,(float)Math.sin(t)*r*.54f,.45f,paint);
                 }
         }
+        c.restore();
     }
 }

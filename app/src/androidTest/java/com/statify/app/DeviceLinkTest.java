@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.zxing.BinaryBitmap;
+import com.google.zxing.DecodeHintType;
 import com.google.zxing.RGBLuminanceSource;
 import com.google.zxing.common.HybridBinarizer;
 import com.google.zxing.qrcode.QRCodeReader;
@@ -130,7 +131,11 @@ public final class DeviceLinkTest {
             int[] pixels=new int[w*h];
             code.getPixels(pixels,0,w,0,0,w,h);
             RGBLuminanceSource source=new RGBLuminanceSource(w,h,pixels);
-            return new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(source))).getText();
+            BinaryBitmap image=new BinaryBitmap(new HybridBinarizer(source));
+            // The fixture is an axis-aligned single symbol, not a camera frame.
+            // Decode the real pixels with checksum validation and compare all text below.
+            return new QRCodeReader().decode(image,
+                    Collections.singletonMap(DecodeHintType.PURE_BARCODE,Boolean.TRUE)).getText();
         }finally{code.recycle();}
     }
 

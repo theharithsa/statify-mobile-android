@@ -448,6 +448,7 @@ public class MainActivity extends Surface {
             case LINE:writeLine();break;
             case WritingBackup.PAGE:new WritingSettings(this).draw();break;
             case OPTIONS:settings();break;
+            case ReaderGuide.TITLE:new ReaderGuide(this,true);break;
             case LOOK:appearance();break;
             case PRIVACY:privacy();break;
             case DeviceSync.PAGE:syncPage();break;
@@ -470,10 +471,7 @@ public class MainActivity extends Surface {
         HomeEdition.sky(this);
         mark(row(22),33);
         space();
-        artwork(1,Math.max(186,Math.min(262,height()/3)),false).useButterfly(dark,12,false);
-        space();
-        rise(label("A moment\njust for you.",44,INK,12),50);
-        label("A thought each morning and evening. A little space to write, just for you.",18,MUTED,14);
+        new ReaderGuide(this,false);
         space();
         if(!live.message.isEmpty())label(live.message,15,MUTED,14);
         if(live.busy)center("Signing in…",17,MUTED,24);
@@ -488,7 +486,7 @@ public class MainActivity extends Surface {
             google.setContentDescription("Sign in with Google");
             google.setScaleType(ImageView.ScaleType.FIT_CENTER);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(52));
-            lp.setMargins(dp(24),dp(32),dp(24),0);body.addView(google,lp);
+            lp.setMargins(dp(24),dp(13),dp(24),0);body.addView(google,lp);
             click(google,()->live.signIn(this));
             button("Link device",false,10,()->PhoneLink.show(this));
             if(Agreement.existing(prefs)){
@@ -971,7 +969,8 @@ public class MainActivity extends Surface {
     }
     void intro(){
         if(live.chosen==null){button("Choose a city",true,20,this::back);return;}
-        if(universe.inside())universe.profile();else artwork(2,120,true);
+        if(City.restore(prefs)==null)new ReaderGuide(this,true);
+        else if(universe.inside())universe.profile();else artwork(2,120,true);
         label("Your day in "+live.chosen.city,31,INK,10);
         label("6 am and 6 pm. Each edition follows "+live.chosen.zone.replace('_',' ')+" time.",16,MUTED,14);
         divider(20);
@@ -1288,6 +1287,7 @@ public class MainActivity extends Surface {
         option(PRIVACY,"",()->open(PRIVACY));
         option(Agreement.ANALYTICS,"",()->open(Agreement.ANALYTICS));
         group("About Statify");
+        option(ReaderGuide.TITLE,"",()->open(ReaderGuide.TITLE));
         EditionThought shown=live.current;
         if(reportable(shown))option("Report this thought","",()->openReport(shown));
         option("Contact Statify","",()->openSource(StatifyEndpoint.CONTACT));

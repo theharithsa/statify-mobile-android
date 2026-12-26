@@ -64,6 +64,10 @@ final class WidgetTap {
         return PendingIntent.getActivity(app, widget, intent(app, widget, destination, data), PendingIntent.FLAG_IMMUTABLE);
     }
 
+    static boolean isSpace(String id){
+        return id!=null&&id.matches("space-[a-z0-9-]{2,64}");
+    }
+
     static WidgetTap read(Context app, Intent intent) {
         if (!entry(app).equals(intent.getComponent())
                 || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return null;
@@ -76,7 +80,7 @@ final class WidgetTap {
         int widget = intent.getIntExtra("instance", -1);
         long window = intent.getLongExtra("window", 0);
         String id = intent.getStringExtra("lineId");
-        if (widget <= 0 || id == null || !id.isEmpty() && !EditionThought.validId(id)) return null;
+        if (widget <= 0 || id == null || !id.isEmpty() && !EditionThought.validId(id) && !isSpace(id)) return null;
         LiveClient client = LiveClient.get(app);
         if (!client.active() || !key(session(client), widget, action, window, id).equals(intent.getData())) return null;
         return new WidgetTap(destination, window, id);

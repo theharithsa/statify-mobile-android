@@ -21,7 +21,7 @@ final class SpaceMode {
     private SpacePictures pictures;
     private SpaceFacts library;
     private SpaceSky sky;
-    private Fact today,far,opened;
+    private Fact today,far,opened,historical;
     private boolean immersive, mixed, failed, entered, travelling, leaving;
     private String lastPage;
     private long lastWindow, calendarRequest;
@@ -111,12 +111,13 @@ final class SpaceMode {
             control.setAppearanceLightStatusBars(false);control.setAppearanceLightNavigationBars(false);
         }
         if(!immersive&&journey==null)sound.hide();
-        if(HOME.equals(a.page))opened=null;
+        if(HOME.equals(a.page)){opened=null;historical=null;}
         if(detail()){
             Fact selectedFact=opened;
             opened=null;
             if(selectedFact!=null&&ready)
                 for(Fact f:facts().facts)if(f.id.equals(selectedFact.id))opened=f;
+            if(ready&&selectedFact!=null&&selectedFact==historical&&visible(historical))opened=historical;
             if(opened==null)opened=FAR.equals(a.page)?far:today;
         }
         music();
@@ -152,6 +153,24 @@ final class SpaceMode {
     private void cancelJourney(){if(journey!=null)journey.finish(false);journey=null;}
     boolean inside(){return immersive;}
     boolean detail(){return FACT.equals(a.page)||FAR.equals(a.page);}
+    boolean isSkyEdition(){return immersive||mixed;}
+    boolean canOpenPin(){return today!=null&&far!=null&&active();}
+    Fact pinned(WidgetTap tap,SpaceFacts book){
+        if(!canOpenPin()||tap.window>a.currentWindow())return null;
+        Fact shown=(book==null?facts():book).forWindow(tap.window,false);
+        return shown!=null&&shown.id.equals(tap.id)&&visible(shown)?shown:null;
+    }
+    void usePin(WidgetTap tap,Fact exact){
+        if(!canOpenPin())return;
+        Fact fact=exact!=null?exact:today;
+        if(tap.destination==StatifyWidgets.Kind.WRITE){
+            long window=exact!=null?tap.window:a.currentWindow();
+            a.startWriting(a.pauses.item(Edition.id(window),"",fact.text));
+        }else{
+            if(exact!=null&&!facts().facts.contains(exact))historical=exact;
+            open(fact,false);
+        }
+    }
     boolean home(){
         if(!immersive&&!mixed)return false;
         if(immersive)universeHome();else ordinaryFact();
@@ -177,7 +196,7 @@ final class SpaceMode {
         return a.pauses.item(Edition.id(a.currentWindow()),"",fact.text);
     }
     private void write(Fact fact){a.startWriting(item(fact));}
-    private void share(Fact fact){ThoughtShare.open(a,fact.text,morning()?1:3,a.dark);}
+    private void share(Fact fact){ThoughtShare.openSpace(a,fact);}
     private TextView medium(TextView t){
         t.setTypeface(a.getResources().getFont(R.font.space_medium));
         t.setLineSpacing(0,1.1f);t.setLetterSpacing(-.039f);return t;
@@ -295,7 +314,7 @@ final class SpaceMode {
                 .setNegativeButton("Cancel",null).setPositiveButton("Report",(d,i)->{
                     if(SpaceFacts.preview(a.prefs)){a.toast("Preview only. No report sent.");return;}
                     a.live.client.reportSpace(f.id).addOnCompleteListener(r->{
-                        if(r.isSuccessful()){a.toast("Reported for review");fetch();}
+                        if(r.isSuccessful()){historical=null;a.toast("Reported for review");if(opened==f)a.back();fetch();}
                         else a.toast("Couldn’t send your report. Try again.");
                     });
                 }).show();
