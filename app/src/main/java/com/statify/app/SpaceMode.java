@@ -38,7 +38,11 @@ final class SpaceMode {
     }
     private boolean morning(){return Math.floorMod(a.currentWindow(),4)==1;}
     private boolean active(){return !failed&&SpaceFacts.open(a.prefs);}
-    boolean chip(){return active()&&!facts().facts.isEmpty();}
+    boolean chip(){
+        if(!active())return false;
+        long window=a.currentWindow();
+        return facts().forWindow(window,false)!=null&&facts().forWindow(window,true)!=null;
+    }
     private SpaceFacts facts(){
         if(library==null)library=new SpaceFacts(a,a.prefs);
         return library;

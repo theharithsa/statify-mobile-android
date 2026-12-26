@@ -148,14 +148,13 @@ final class SpaceSky extends View implements SensorEventListener {
         if(image!=null){
             c.save();
             c.scale(scale,scale,w*.5f,h*.255f);
-            float drop=0;
             // The shader is authored at 390 x 845. Preserve the circles and rings on narrow screens.
             float full=w*image.getHeight()/(float)image.getWidth();
-            float offset=detail?0:(h*bottom-full)*.686f;
+            float offset=detail?(h*.82f-full*.659f)*(1-actual):(h*bottom-full)*.686f;
             if(journey>=0)offset+=(1-ease((journey-5.3f)/2.7f))*h*.14f;
-            dest.set(0,offset+drop,w,offset+full+drop);
+            dest.set(0,offset,w,offset+full);
             c.drawBitmap(image,null,dest,paint);
-            if(fact.scene.kind==10)craft(c,unit,t);
+            if(fact.scene.kind==10){c.translate(0,detail?offset:0);craft(c,unit,t);}
             c.restore();
         }
         float px=(listening?tx:(float)Math.sin(t*.23f)) * unit*10;

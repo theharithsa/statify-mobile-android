@@ -16,10 +16,13 @@ final class SpaceWings extends View {
     private long burst=-4000;
     float reveal=1;
     private final Random dust=new Random();
+    private final float[] spot=new float[400];
 
     SpaceWings(MainActivity a,int days) {
         super(a);
         this.days=days;
+        dust.setSeed(749);
+        for(int i=0;i<spot.length;i++)spot[i]=.08f+.84f*dust.nextFloat();
         motion=a.motion();
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
@@ -59,6 +62,24 @@ final class SpaceWings extends View {
                     p.setAlpha((int)(born*(today?248:144+85*sin(time*1.6+phase))));
                     float drift=140*beat*burstAge;
                     canvas.drawCircle(point[0]+drift*sin(phase),point[1]+drift*sin(phase+1.57),today?2:1.16f,p);
+                }
+                // Reuse each contour for later visits. A glint marks a visit independently of the dust.
+                if(i<0)continue;
+                for(int day=i;day<days;day+=count){
+                    float fade=Math.min(1,Math.max(0,reveal*1.6f-.35f-day*.25f/days));
+                    if(fade<=0)continue;
+                    measure.getPosTan(measure.getLength()*spot[day%spot.length],point,null);
+                    boolean last=day==days-1;
+                    float radius=(last?10+1.5f*sin(time*2):3+sin(time+day))*fade;
+                    p.setColor(last?SpaceMode.GOLD:SpaceMode.TEXT);
+                    p.setAlpha((int)(40*fade));
+                    float x=point[0],y=point[1];
+                    canvas.drawCircle(x,y,radius*.72f,p);
+                    p.setAlpha((int)((last?250:160)*fade));
+                    p.setStrokeWidth(last?1.9f:1.1f);
+                    canvas.drawLine(x-radius,y,x+radius,y,p);
+                    canvas.drawLine(x,y-radius,x,y+radius,p);
+                    canvas.drawCircle(x,y,radius*.32f,p);
                 }
             }
             canvas.restore();
