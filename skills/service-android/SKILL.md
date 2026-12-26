@@ -5,6 +5,10 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Android 0.17.0 · build 29
+
+[Issue #76](https://github.com/theharithsa/statify-mobile-android/issues/76) · Use ReaderGuide for first run and Settings replay. Preserve the chapter and scroll position across child pages. Delegate bookmarks, sync, widget placement and reading to real screens. Gate stories and verses through HomeEdition.companion, including on tap. GuideIllustration must never read writing or keys. Use WidgetArt and Butterfly.LINES for previews without calling Visits.record or the launcher. Keep the growth examples labelled, respect reduced motion and preserve large-text navigation. Run ReaderGuideTest and the full device suite in [testing](../../docs/testing.md).
+
 ## Android 0.16.0 · build 28
 
 [Issue #74](https://github.com/theharithsa/statify-mobile-android/issues/74) · Keep the first reading separate from consent, sign-in and city setup. Successful first registration opens ReaderGuide. Returning readers can replay it from Settings. Use the exact HomeEdition or current fact, normal bookmark checks and the secure editor. Never copy writing into the guide or advance it on a timer. Keep Skip and the primary action outside the scroll area. Use ReaderGuideTest, AppFlows and the device checks in [testing](../../docs/testing.md).

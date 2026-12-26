@@ -1,3 +1,9 @@
+## Android 0.17.0 · build 29
+
+[Issue #76](https://github.com/theharithsa/statify-mobile-android/issues/76) · Reviewed base `b16045859fcf8ec5b95564477211313909adeea0`
+
+Use ReaderGuide for first run and Settings replay. Preserve the chapter and scroll position across child pages. Delegate bookmarks, sync, widget placement and reading to real screens. Gate stories and verses through HomeEdition.companion, including on tap. GuideIllustration must never read writing or keys. Use WidgetArt and Butterfly.LINES for previews without calling Visits.record or the launcher. Keep the growth examples labelled, respect reduced motion and preserve large-text navigation. Run ReaderGuideTest and the full device suite in [testing](../../docs/testing.md).
+
 ## Android 0.16.0 · build 28
 
 [Issue #74](https://github.com/theharithsa/statify-mobile-android/issues/74) · Reviewed base `ae39d092de0712428f2693f8fde72756b0ae1a4f`

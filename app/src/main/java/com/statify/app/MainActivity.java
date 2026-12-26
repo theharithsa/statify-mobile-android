@@ -386,8 +386,8 @@ public class MainActivity extends Surface {
     AlertDialog leaveWriting;
     private void requestBack(){
         if(universe.skip())return;
-        if(ReaderGuide.TITLE.equals(page)&&guide.previous())return;
         if(reading!=null){reading.close();return;}
+        if(ReaderGuide.TITLE.equals(page)&&guide.previous())return;
         if(!LINE.equals(page)||live.writing==null||live.draft==null||
                 live.writing.line.equals(live.draft)){back();return;}
         if(leaveWriting!=null&&leaveWriting.isShowing())return;
@@ -783,6 +783,7 @@ public class MainActivity extends Surface {
 
     private void updateGoodThing(){
         deferredDoors=reading!=null;
+        if(ReaderGuide.TITLE.equals(page))guide.refreshCard();
         if(!deferredDoors&&homeEdition!=null){
             homeEdition.doors();
             widgetRoute.ready();
@@ -800,7 +801,7 @@ public class MainActivity extends Surface {
             draw(0);
             return;
         }
-        if(deferredDoors&&started&&HOME.equals(page))updateGoodThing();
+        if(deferredDoors&&started&&(HOME.equals(page)||ReaderGuide.TITLE.equals(page)))updateGoodThing();
     }
 
     boolean reportable(EditionThought shown){
@@ -1238,6 +1239,12 @@ public class MainActivity extends Surface {
                     if(live.client.active()&&owner.equals(live.client.uid()))confirmed.run();
                 }).show();
     }
+    void openSaved(){
+        savedPage.reset();
+        open(SAVED);
+        if(live.client.history.enabled())live.refreshBookmarks();
+        syncSaves();
+    }
     void profile(){
         if(universe.inside())universe.profile();
         LinearLayout.LayoutParams portrait=new LinearLayout.LayoutParams(dp(80),dp(80));
@@ -1253,12 +1260,7 @@ public class MainActivity extends Surface {
         City current=City.restore(prefs);
         if(current!=null)center(current.display(),15,MUTED,6);
         divider(24);
-        option(SAVED,"Includes writing",()->{
-            savedPage.reset();
-            open(SAVED);
-            if(live.client.history.enabled())live.refreshBookmarks();
-            syncSaves();
-        });
+        option(SAVED,"Includes writing",this::openSaved);
         option(CITY,!prefs.getBoolean("automatic",false)?"Manual":
                 live.cityIssue==null?"Automatic":"Check location",()->open(CITY));
         option(CUSTOM,"",()->open(CUSTOM));

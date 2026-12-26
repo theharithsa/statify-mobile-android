@@ -7,9 +7,15 @@ Take a minute to notice what’s on your mind. Statify offers one reading each m
 1. After setup, tap **Read today’s words**. Tap the words themselves to see the rest of the reading.
 2. Tap **Save for later** if you want to return to it. Open your profile picture, then **Saved**, to find it again. **Continue** works either way.
 3. **Write** opens your private editor. Only **Keep it** puts a note in Saved. With **Let it go**, you have 24 hours to recover it on this phone.
-4. Tap **Start my day** to go home. The butterfly marks the days you visit. Missing a day never takes a line away.
+4. Tap **Chapters** to explore a feature or **Skip** to leave. You can always return from **Settings → How to use Statify**.
 
-You can skip the tour. To try again, open **Settings → How to use Statify**. At the end, **More ways to use Statify** covers reminders, widgets, topics and sharing.
+## What you can try
+
+- **Encryption & sync** opens **Saved & sync**. Kept writing is encrypted on your phone. With backup on, notes are end-to-end encrypted. Check **Writing & backup** for your backup status and recovery options. Keep your recovery key somewhere safe. You can link another phone in **Manage devices**.
+- **Saved & Calendar** opens your own timeline. Pick **Calendar** to look up a day or **Writing** to see kept notes. Tap a thought to read the explanation again. **Sync saved readings** syncs bookmarks separately from writing backup.
+- **One good thing** is a morning story. **One wise line** introduces an evening verse or passage with its translation, context and source. Look below your thought when **Daily card** is on and a reading is available. Bookmark a story under **Good things** or a verse under **Wisdom** in Saved.
+- **Home screen widgets** lets you preview today’s reading, days here, a writing shortcut and all three together. Tap **Choose a widget** when you’re ready. Anyone looking at your home screen can see the reading or day count. Your notes stay out of the widget.
+- **Your butterfly** shows how the wings change. Your first visit each day adds a line. After the wings fill, the lines turn gold. Missing days costs nothing. Neither the previews nor looking at a widget adds visits. Tap **Start my day** to go home.
 
 ## Build 25
 

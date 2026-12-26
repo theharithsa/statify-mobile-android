@@ -11,10 +11,14 @@ import androidx.core.view.OneShotPreDrawListener;
 /** The first reading and its Settings replay share one real, city-bound edition. */
 final class ReaderGuide {
     static final String TITLE="How to use Statify";
-    private static final int WHY=0, OPEN=1, READ=2, WRITE=3, RETURN=4, MORE=5;
+    private static final int WHY=0, OPEN=1, READ=2, WRITE=3, PRIVACY=4, SAVED=5,
+            MORNING=6, EVENING=7, WIDGETS=8, RETURN=9, MORE=10, INDEX=11;
+    private static final String[] CHAPTERS={"Your daily pause","Today’s words","Read and save",
+            "Private writing","Encryption & sync","Saved & Calendar","One good thing",
+            "Verses & wisdom","Home screen widgets","Your butterfly","Make it yours"};
     private static final int ENTER_MS=310, SAVE_MS=340, HINT_MS=4000, PULSE_MS=220;
     private final MainActivity a;
-    private int step,offset;
+    private int step,offset,origin,originScroll,widget,growth;
     private long window=-1;
     private HomeEdition edition;
     private SpaceFacts.Fact fact;
@@ -42,11 +46,15 @@ final class ReaderGuide {
     }
     void save(Bundle out){
         out.putInt("guideStep",step);out.putLong("guideWindow",window);
-        out.putInt("guideOffset",a.scroll.getScrollY());
+        out.putInt("guideOffset",showing?a.scroll.getScrollY():offset);
+        out.putInt("guideOrigin",origin);out.putInt("guideOriginY",originScroll);
+        out.putInt("guideWidget",widget);out.putInt("guideGrowth",growth);
     }
     void restore(Bundle state){
         step=state.getInt("guideStep");window=state.getLong("guideWindow",-1);
         offset=state.getInt("guideOffset");
+        origin=state.getInt("guideOrigin");originScroll=state.getInt("guideOriginY");
+        widget=state.getInt("guideWidget");growth=state.getInt("guideGrowth");
     }
     private void clearHint(){
         a.clock.removeCallbacks(hint);
@@ -62,16 +70,18 @@ final class ReaderGuide {
         showing=false;
         art=null;header=footer=null;
     }
-    void reset(){step=WHY;window=-1;offset=0;edition=null;fact=null;reader=null;}
+    void reset(){widget=growth=origin=originScroll=0;step=WHY;window=-1;offset=0;edition=null;fact=null;reader=null;}
     boolean previous(){
         if(!showing||step==WHY)return false;
-        turn(step-1);return true;
+        if(step==INDEX)turn(origin);
+        else turn(step-1);
+        return true;
     }
 
     boolean canStay(){
         if(!showing||a.live.busy||a.live.ending||!a.live.client.active()
                 ||!reader.equals(a.live.client.uid())||window!=a.currentWindow())return false;
-        if(step==WHY&&edition==null&&fact==null&&!a.live.waiting){
+        if((step==WHY||step==INDEX)&&edition==null&&fact==null&&!a.live.waiting){
             EditionThought ready=a.live.get(window);
             if(ready!=null||!a.live.waiting)edition=new HomeEdition(a,ready);
         }
@@ -114,8 +124,10 @@ final class ReaderGuide {
     }
     private void turn(int to){
         if(!current()||to==step)return;
+        if(to==INDEX){origin=step;originScroll=a.scroll.getScrollY();}
         int direction=Integer.compare(to,step);
-        step=to;offset=0;
+        offset=step==INDEX&&to==origin?originScroll:0;
+        step=to;
         render(direction,true);
     }
     private void render(int direction,boolean animate){
@@ -125,18 +137,29 @@ final class ReaderGuide {
         header.removeAllViews();footer.removeAllViews();
         a.body.animate().cancel();a.body.removeAllViews();
         a.body.setPadding(0,0,0,a.dp(14));
-        header.setPadding(a.dp(24),a.dp(6),a.dp(18),0);
-        if(step==WHY){
+        boolean large=a.getResources().getConfiguration().fontScale>1.4f;
+        header.setPadding(a.dp(large?16:24),a.dp(6),a.dp(large?16:18),0);
+        if(step==WHY&&large){
+            LinearLayout mark=new LinearLayout(a);
+            mark.addView(new Mark(a,a.INK),a.dp(25),a.dp(25));a.flex(header,mark);
+        }else if(step==WHY){
             TextView brand=a.mark(header,25);
             brand.setMaxLines(1);
             brand.setAutoSizeTextTypeUniformWithConfiguration(14,21,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         }
         else {
-            TextView back=control("Back",()->previous());
+            TextView back=control("Back",this::previous);
             back.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);a.flex(header,back);
+        }
+        if(step!=INDEX){
+            TextView jump=control("Chapters",()->turn(INDEX));
+            jump.setPadding(a.dp(5),0,a.dp(large?16:5),0);
+            if(large)jump.setTextSize(14);
+            header.addView(jump);
         }
         header.addView(control("Skip",a::back));
         footer.setPadding(a.dp(24),a.dp(6),a.dp(24),a.dp(16));
+        a.scroll.setVerticalScrollBarEnabled(step==INDEX);
         a.scroll.scrollTo(0,0);
         a.body.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         a.body.setOnClickListener(null);a.body.setClickable(false);a.body.setFocusable(false);
@@ -167,26 +190,52 @@ final class ReaderGuide {
                 if(step==WRITE&&current())a.startWriting(item());
             });
             footer.addView(write,-1,-2);
-            primary("Continue",()->turn(RETURN));
+            next();
+        }else if(step==INDEX){
+            eyebrow("HOW TO USE STATIFY");
+            title("Chapters");
+            for(int i=0;i<CHAPTERS.length;i++){
+                int to=i;
+                LinearLayout line=a.row(0);
+                line.setMinimumHeight(a.dp(55));
+                TextView number=a.type(i<9?"0"+(i+1):String.valueOf(i+1),13,a.MUTED,false);
+                number.setMinWidth(a.dp(36));line.addView(number);
+                a.flex(line,a.type(CHAPTERS[i],18,a.INK,i==origin));
+                Glyph arrow=new Glyph(a,i==origin?"M5 12L10 17L19 7":"M9 5L16 12L9 19",a.INK,18);
+                line.addView(arrow,a.dp(26),a.dp(48));
+                line.setSelected(i==origin);
+                line.setContentDescription(CHAPTERS[i]);
+                a.click(line,()->turn(to));buttonRole(line);a.divider(0);
+            }
+            primary("Resume guide",this::previous);
+        }else if(step==PRIVACY){
+            study(true);
+            eyebrow("ENCRYPTION & SYNC");
+            title("Private by design.");
+            copy("Your phone encrypts kept notes. Backup uses end-to-end encryption, so Statify can’t read them.");
+            copy("Link a phone in Manage devices.");
+            copy("Keep your recovery key safe. Find it in Writing & backup.");
+            action("Open Saved & sync",()->a.open(DeviceSync.PAGE));next();
+        }else if(step==SAVED){
+            study(false);
+            eyebrow("SAVED");
+            title("Find a day again.");
+            copy("Tap "+(a.universe.inside()?"Your sky":"your profile picture")+", then Saved. Use the timeline or Calendar.");
+            copy("Choose Writing for notes. Tap a thought for its explanation.");
+            copy("Bookmarks and encrypted notes sync separately.");
+            action("Open Saved",a::openSaved);next();
+        }else if(step==MORNING||step==EVENING){
+            daily(step==EVENING);
+        }else if(step==WIDGETS){
+            widgets();
+        }else if(step==RETURN){
+            butterfly(motion);
         }else if(step==MORE){
             eyebrow("AT YOUR OWN PACE");
             title("Make it yours.");
             tip("Choose what you read","In Settings, open Personalisation to change your topics and thought style. Your city sets the clock for both editions.");
-            if(!a.universe.inside())tip("Look below the thought","When available, tap One good thing in the morning or One wise line in the evening. You can switch Daily card off in Settings.");
             tip("Share the words","When Share is available, choose a Story, portrait or square image. Your private writing stays out of the picture.");
-            tip("Find a favourite","Open "+(a.universe.inside()?"Your sky":"your profile")+", then Saved. Scroll the timeline or choose a date on the calendar.");
-            tip("Read on your schedule","Set reminders in Settings → Notifications. To pin a reading or a writing shortcut, open Settings → Home screen widgets.");
-            primary("Start my day",()->a.reset(MainActivity.HOME));
-        }else if(step==RETURN){
-            a.space();
-            Orbit wings=a.artwork(Math.floorMod(window,4),Math.min(236,Math.max(110,a.height()-480)),false);
-            wings.setFrozen(!a.motion());wings.useButterfly(a.dark,Visits.count(a.prefs),motion);
-            a.space();
-            eyebrow("YOUR BUTTERFLY");
-            title("Come back anytime.");
-            copy("Your first visit each day adds a gold line. Miss a day and you lose nothing.");
-            copy("Tap "+(a.universe.inside()?"Your sky":"your profile picture")+", then Saved, to revisit readings and notes. There are a few Easter eggs, too.");
-            footer.addView(control("More ways to use Statify",()->turn(MORE)),-1,-2);
+            tip("Read on your schedule","Set reminders in Settings → Notifications. You can return to any chapter from Settings → How to use Statify.");
             primary("Start my day",()->a.reset(MainActivity.HOME));
         }else if(fact==null&&edition==null){
             a.space();a.center("Finding today’s words…",17,a.MUTED,8);a.space();
@@ -217,7 +266,7 @@ final class ReaderGuide {
                 bookmark(false);
             }
         }
-        if(step!=READ&&step!=MORE)a.space();
+        if(step!=READ&&step!=MORE&&step!=INDEX)a.space();
         if(offset>0){
             int restore=offset;
             OneShotPreDrawListener.add(a.scroll,()->{if(page==step)a.scroll.scrollTo(0,restore);});
@@ -226,8 +275,130 @@ final class ReaderGuide {
             a.body.setTranslationY(direction*a.dp(12));a.body.setAlpha(.42f);
             a.body.animate().translationY(0).alpha(1).setDuration(ENTER_MS).setInterpolator(Surface.EASE);
         }else{a.body.setTranslationY(0);a.body.setAlpha(1);}
-        ViewCompat.setAccessibilityPaneTitle(a.content,step==MORE?"More ways to use Statify":TITLE+", "+(step+1)+" of 5");
+        ViewCompat.setAccessibilityPaneTitle(a.content,step==INDEX?"Chapters":CHAPTERS[step]+", "+(step+1)+" of "+CHAPTERS.length);
         if(motion&&hintTarget!=null)a.clock.postDelayed(hint,HINT_MS);
+    }
+
+    private void next(){
+        int to=step+1;
+        primary("Continue",()->turn(to));
+    }
+    private void action(String name,Runnable run){
+        int bound=step;
+        footer.addView(control(name,()->{
+            if(step==bound&&a.reading==null&&current())run.run();
+        }),-1,-2);
+    }
+    private void study(boolean lock){
+        a.space();
+        a.body.addView(new GuideIllustration(a,lock),-1,a.dp(Math.min(174,Math.max(96,a.height()-530))));
+        a.space();
+    }
+    void refreshCard(){
+        if(!showing||a.reading!=null||(step!=MORNING&&step!=EVENING)||!current())return;
+        offset=a.scroll.getScrollY();
+        render(0,false);
+    }
+    private void daily(boolean night){
+        HomeEdition.Companion card=edition==null?null:edition.companion(night);
+        a.space();
+        WisdomArt image=new WisdomArt(a,card!=null?card.art():night?"lotus":"dawn",false);
+        image.seek(WisdomArt.DURATION_MS);
+        image.rest(true);
+        a.body.addView(image,-1,a.dp(Math.min(240,Math.max(115,a.height()-512))));
+        a.space();
+        eyebrow(night?"EVENING  ·  6 PM":"MORNING  ·  6 AM");
+        title(night?"One wise line":"One good thing");
+        if(night){
+            copy("Tap the evening card below your thought for a verse, its translation and the story behind it.");
+            copy("Tap See source for the original. Bookmark it for Saved → Wisdom.");
+        }else{
+            copy("A hopeful story to start the day. Tap the morning card below your thought to read it and check its source.");
+            copy("Bookmark it to read again in Saved → Good things.");
+        }
+        if(card!=null){
+            String name=night?"Open tonight’s reading":"Open today’s story";
+            action(name,()->card.open(image));
+            image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            image.setContentDescription(name+" illustration");
+            a.click(image,()->{if(current())card.open(image);});buttonRole(image);
+        }
+        else copy(a.live.goods.enabled()?"Look below regular thoughts when available. Manage Daily card in Settings.":"To see stories and verses with your thoughts, turn on Daily card in Settings.");
+        next();
+    }
+
+    private void widgets(){
+        StatifyWidgets.Kind[] kinds=StatifyWidgets.Kind.values();
+        StatifyWidgets.Kind kind=kinds[widget];
+        String words=fact!=null?fact.text:edition==null||edition.restricted()?null:edition.words();
+        a.space();
+        View preview=GuideIllustration.widget(a,kind,window,words,fact==null?null:fact.scene);
+        android.graphics.drawable.GradientDrawable backdrop=a.capsule(a.SOFT,0);
+        backdrop.setCornerRadius(a.dp(24));preview.setBackground(backdrop);
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,a.dp(Math.min(236,Math.max(135,a.height()-504))));
+        layout.setMargins(a.dp(24),a.dp(12),a.dp(24),0);
+        a.body.addView(preview,layout);
+        LinearLayout switcher=a.row(8);
+        a.icon(switcher,"Previous widget",Glyph.BACK,()->switchWidget(-1));
+        String label=fact!=null&&kind==StatifyWidgets.Kind.THOUGHT?"Today’s sky":
+                fact!=null&&kind==StatifyWidgets.Kind.WRITE?"Write":a.getString(kind.title);
+        TextView name=a.type(label,20,a.INK,true);
+        name.setGravity(Gravity.CENTER);a.flex(switcher,name);
+        a.icon(switcher,"Next widget","M9 5L16 12L9 19",()->switchWidget(1));
+        eyebrow("WIDGETS  ·  "+(widget+1)+" / "+kinds.length);
+        ViewCompat.setAccessibilityHeading(name,true);
+        String reading=fact==null?"thought":"fact";
+        switch(kind){
+            case THOUGHT:copy("Tap for the "+reading+" you see, even after the edition changes. If withdrawn, today’s opens instead.");break;
+            case DAYS:copy("See how many days you’ve visited. Only opening Statify counts. Looking at a widget never adds a day.");break;
+            case WRITE:copy("Tap to start writing in Statify. Your notes never appear on the widget.");break;
+            case ALL:copy("Tap the "+reading+", your day count or the writing shortcut separately. One widget gives you all three.");break;
+        }
+        copy("Use the arrows to preview. Pin here or in Settings → Home screen widgets.");
+        action("Choose a widget",()->{a.usage.record(Usage.Action.WIDGETS);WidgetPicker.show(a);});
+        next();
+    }
+    private void switchWidget(int direction){
+        if(step!=WIDGETS||!current())return;
+        widget=Math.floorMod(widget+direction,StatifyWidgets.Kind.values().length);
+        offset=a.scroll.getScrollY();
+        render(direction,true);
+    }
+
+    private void butterfly(boolean motion){
+        int[] days={1,12,Butterfly.LINES,Butterfly.LINES*2};
+        int actual=Visits.count(a.prefs);
+        a.space();
+        Orbit wings=a.artwork(Math.floorMod(window,4),Math.min(236,Math.max(106,a.height()-534)),false);
+        wings.setFrozen(!a.motion());wings.useButterfly(a.dark,days[growth],motion);
+        a.space();
+        eyebrow("GROWTH PREVIEW  ·  TAP A DAY");
+        LinearLayout choices=a.row(8);
+        for(int i=0;i<days.length;i++){
+            int index=i;
+            TextView choice=control(String.valueOf(days[i]),()->{
+                if(step!=RETURN||growth==index||!current())return;
+                growth=index;
+                wings.useButterfly(a.dark,days[index],false);
+                if(a.motion()){
+                    wings.setScaleX(.94f);wings.setScaleY(.94f);
+                    wings.animate().scaleX(1).scaleY(1).setDuration(ENTER_MS).setInterpolator(Surface.EASE);
+                }
+                for(int n=0;n<choices.getChildCount();n++)highlight((TextView)choices.getChildAt(n),n==index);
+            });
+            choice.setContentDescription("Day "+days[i]);
+            highlight(choice,growth==i);a.flex(choices,choice);
+        }
+        title("Your butterfly grows.");
+        copy("Open Statify on a new day to add a line. Once the wings fill, lines turn gold.");
+        copy(actual+(actual==1?" day":" days")+" here. Miss a day and you lose nothing. Widget views don’t count.");
+        copy("There are a few Easter eggs, too.");
+        action("More ways to use Statify",()->turn(MORE));
+        primary("Start my day",()->a.reset(MainActivity.HOME));
+    }
+    private void highlight(TextView button,boolean selected){
+        button.setSelected(selected);button.setTextColor(selected?a.PAPER:a.INK);
+        button.setBackground(selected?a.capsule(a.INK,0):null);
     }
 
     private void bookmark(boolean justSaved){
@@ -277,7 +448,10 @@ final class ReaderGuide {
         ViewCompat.setAccessibilityHeading(a.label(name,21,a.INK,24),true);
         a.label(detail,16,a.MUTED,7).setLineSpacing(0,1.28f);
     }
-    private void copy(String words){a.label(words,17,a.MUTED,14).setLineSpacing(0,1.25f);}
+    private void copy(String words){
+        boolean compact=a.height()<700&&step>=PRIVACY;
+        a.label(words,compact?16:17,a.MUTED,compact?10:14).setLineSpacing(0,compact?1.2f:1.25f);
+    }
     private void paragraph(String words){a.label(words,17,a.INK,14).setLineSpacing(0,1.34f);}
     private TextView control(String text,Runnable action){
         TextView button=a.type(text,16,a.INK,true);

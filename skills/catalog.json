@@ -205,6 +205,7 @@
         "app/src/main/java/com/statify/app/PinnedNavigation.java",
         "app/src/main/java/com/statify/app/ThoughtShare.java",
         "app/src/main/java/com/statify/app/ReaderGuide.java",
+        "app/src/main/java/com/statify/app/GuideIllustration.java",
         "app/src/main/java/com/statify/app/GuideLandscape.java",
         "app/src/main/java/com/statify/app/SpaceCard.java",
         "app/src/main/java/com/statify/app/SpaceMode.java",
@@ -246,7 +247,7 @@
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "ae39d092de0712428f2693f8fde72756b0ae1a4f"
+      "lastReviewedRevision": "b16045859fcf8ec5b95564477211313909adeea0"
     },
     {
       "id": "functions",

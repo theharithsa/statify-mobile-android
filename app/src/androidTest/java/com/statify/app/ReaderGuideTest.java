@@ -61,10 +61,26 @@ public final class ReaderGuideTest {
             assertTrue((a.getWindow().getAttributes().flags&android.view.WindowManager.LayoutParams.FLAG_SECURE)!=0);
             a.getOnBackPressedDispatcher().onBackPressed();
         });
-        flow.see("What came to mind?");flow.tap("Continue");flow.see("Start my day");shot("return");
-        flow.tap("More ways to use Statify");flow.see("Find a favourite");shot("more");
-        flow.tap("Back");flow.see("Come back anytime.");
+        flow.see("What came to mind?");flow.tap("Continue");
+        flow.see("Open Saved & sync");shot("encryption");
+        flow.tap("Open Saved & sync");flow.see("Writing & backup");flow.tap("Back");
+        flow.see("Open Saved & sync");flow.tap("Continue");shot("saved");
+        flow.tap("Open Saved");flow.see(words[0]);flow.tap("Calendar");flow.see("Timeline");
+        flow.tap("Back");flow.see("Open Saved");flow.tap("Continue");
+        flow.see("One good thing");shot("morning");
+        flow.tap("Continue");flow.see("One wise line");shot("evening");
         int days=Visits.count(flow.client.prefs);
+        flow.tap("Continue");flow.see("Choose a widget");shot("widgets");
+        flow.tap("Next widget");flow.see("Days here");shot("days");
+        flow.tap("Next widget");flow.see("And you?");shot("write-widget");
+        flow.tap("Next widget");flow.see("All in one");shot("all");
+        flow.screen.recreate();flow.see("All in one");flow.tap("Next widget");
+        flow.see("Today’s thought");flow.tap("Previous widget");flow.see("All in one");
+        flow.tap("Continue");flow.see("Start my day");shot("return");
+        flow.tap("Day 12");flow.tap("Day "+Butterfly.LINES);flow.tap("Day "+(Butterfly.LINES*2));shot("wings");
+        flow.screen.onActivity(a->assertTrue(flow.find(a.content,"Day "+(Butterfly.LINES*2)).isSelected()));
+        flow.tap("More ways to use Statify");flow.see("Choose what you read");shot("more");
+        flow.tap("Back");flow.see("Your butterfly grows.");
         flow.tap("Start my day");flow.see(words[0]);flow.see("Write");
         flow.tap("Profile");flow.tap("Saved");flow.see(words[0]);flow.tap("Back");flow.tap("Back");
         flow.tap("Settings");flow.tap("How to use Statify");
@@ -72,8 +88,36 @@ public final class ReaderGuideTest {
         flow.tap("Back");flow.see("Open reading");flow.tap("Skip");flow.see("Personalisation");
         assertEquals(days,Visits.count(flow.client.prefs));
     }
+    @Test public void morningCardUsesRealReader() throws Exception {daily(false);}
+    @Test public void eveningCardUsesRealReader() throws Exception {daily(true);}
+    private void daily(boolean evening) throws Exception {
+        flow.client.fixtureDate=DailyCard.FIRST.plusDays(evening?0:3);
+        flow.client.companion=evening;
+        flow.topics();flow.tap("Life");flow.tap("Continue with my choices");flow.tap("See my edition");
+        flow.tap("Chapters");flow.tap(evening?"Verses & wisdom":"One good thing");
+        String open=evening?"Open tonight’s reading":"Open today’s story";
+        flow.tap(open);flow.see("Report a mistake");
+        flow.see(evening?"See source":"A rare seabird nests in Dublin");
+        String item=evening?"wisdom":"good thing";
+        flow.tap("Save "+item);flow.see("Remove saved "+item);
+        flow.screen.onActivity(a->a.getOnBackPressedDispatcher().onBackPressed());
+        android.os.SystemClock.sleep(1100);
+        flow.screen.onActivity(a->assertNull(a.reading));
+        flow.see(open);flow.tap("Continue");
+        flow.screen.onActivity(a->assertNull(flow.find(a.content,evening?"Open today’s story":"Open tonight’s reading")));
+    }
+    @Test public void dailyCardChoiceIsRespected(){
+        flow.client.prefs.edit().putBoolean(GoodThings.CHOICE,false).commit();
+        flow.client.fixtureDate=DailyCard.FIRST;flow.client.companion=true;
+        flow.topics();flow.tap("Life");flow.tap("Continue with my choices");flow.tap("See my edition");
+        flow.tap("Chapters");flow.tap("Verses & wisdom");flow.see("One wise line");
+        flow.screen.onActivity(a->{
+            assertNull(flow.find(a.content,"Open tonight’s reading"));
+            assertFalse(a.live.goods.enabled());
+        });
+    }
     @Test public void restrictedReadingStaysRestricted(){
-        flow.client.sensitive=true;
+        flow.client.sensitive=true;flow.client.fixtureDate=DailyCard.FIRST.plusDays(3);
         flow.topics();flow.tap("Life");flow.tap("Continue with my choices");flow.tap("See my edition");
         flow.tap("Read today’s words");flow.tap("Open reading");
         flow.see("This hour asks nothing of you.");
@@ -82,6 +126,8 @@ public final class ReaderGuideTest {
             assertNull(flow.find(a.content,"Read the source ↗"));
             assertNull(flow.find(a.content,"Helpful"));
         });
+        flow.tap("Chapters");flow.tap("One good thing");
+        flow.screen.onActivity(a->assertNull(flow.find(a.content,"Open today’s story")));
         flow.tap("Skip");flow.see("Write");
     }
 
@@ -106,7 +152,12 @@ public final class ReaderGuideTest {
             assertEquals(1f,a.body.getAlpha(),0f);assertEquals(0f,a.body.getTranslationY(),0f);
             a.getOnBackPressedDispatcher().onBackPressed();
         });
-        flow.tap("Open reading");flow.tap("Continue");flow.tap("Continue");flow.tap("Start my day");flow.see("Write");
+        flow.tap("Open reading");flow.tap("Continue");flow.tap("Chapters");shot("chapters");
+        flow.screen.recreate();flow.tap("Resume guide");flow.see("What came to mind?");
+        flow.tap("Chapters");flow.tap("Encryption & sync");shot("encryption-dark");
+        flow.tap("Chapters");flow.tap("Home screen widgets");flow.tap("Next widget");shot("days-dark");
+        flow.tap("Chapters");flow.tap("Your butterfly");flow.tap("Day "+(Butterfly.LINES*2));shot("wings-dark");
+        flow.tap("Start my day");flow.see("Write");
         flow.screen.onActivity(a->assertFalse(a.live.client.saved.marked(a.homeEdition.item())));
         flow.screen.recreate();flow.see("Write");
     }

@@ -179,6 +179,33 @@ final class HomeEdition {
         return side;
     }
 
+    // The tour may describe both editions but can only open the card Home would show now.
+    Companion companion(boolean night){
+        if(night!=evening||restricted()||!a.live.goods.visible())return null;
+        LocalDate date=a.live.client.cardDate(day);
+        DailyCard.Wisdom book=evening?DailyCard.library(a).evening(date):null;
+        GoodThing story=evening?null:a.live.goods.forDay(date,a.zone().getId());
+        if(book==null&&story==null)return null;
+        if(book!=null?OnlineLibrary.hidden("wisdom",book.id):OnlineLibrary.hidden("news",story.id))return null;
+        return new Companion(book,story);
+    }
+    boolean restricted(){return shown!=null&&shown.sensitive;}
+    final class Companion {
+        final DailyCard.Wisdom book;
+        private final GoodThing story;
+        Companion(DailyCard.Wisdom book,GoodThing story){this.book=book;this.story=story;}
+        String art(){return evening?book.art:WisdomArt.storyKey(story);}
+        void open(View anchor){
+            if(a.reading!=null||!anchor.isAttachedToWindow()||!current())return;
+            Companion now=companion(evening);
+            if(now==null||!(evening?book.id.equals(now.book.id):story.id.equals(now.story.id)))return;
+            a.reading=new ReadingLayer(a,anchor,evening?"Wisdom":"Good thing");
+            if(evening)a.reading.wisdom(now.book);
+            else a.reading.story(now.story);
+            a.usage.record(evening?Usage.Action.WISDOM:Usage.Action.GOOD_NEWS);
+        }
+    }
+
     // Only the two doors change when a public news download finishes.
     void doors(){
         if (a.goodPanel==null || !MainActivity.HOME.equals(a.page) || a.reading!=null || window!=a.shownWindow) return;
@@ -200,31 +227,15 @@ final class HomeEdition {
         };
         pair.setBaselineAligned(false);
         a.goodPanel.addView(pair,-1,-2);
-        if((shown==null || !shown.sensitive)&&a.live.goods.visible()){
-            LocalDate date=a.live.client.cardDate(day);
-            DailyCard.Wisdom book=evening?DailyCard.library(a).evening(date):null;
-            GoodThing story=evening?null:a.live.goods.forDay(date,a.zone().getId());
-            if(book!=null||story!=null){
-                LinearLayout left=door(evening?book.art:WisdomArt.storyKey(story),
-                        evening?"One wise line":"One good thing",evening?book.origin():"Today’s story",()->{
-                    if(!active()||!a.live.goods.visible())return;
-                    View anchor=pair.getChildAt(0);
-                    if(evening){
-                        if(OnlineLibrary.hidden("wisdom",book.id))return;
-                        a.reading=new ReadingLayer(a,anchor,"Wisdom");
-                        a.reading.wisdom(book);
-                        a.usage.record(Usage.Action.WISDOM);
-                    }else{
-                        if(OnlineLibrary.hidden("news",story.id))return;
-                        a.reading=new ReadingLayer(a,anchor,"Good thing");
-                        a.reading.story(story);
-                        a.usage.record(Usage.Action.GOOD_NEWS);
-                    }
-                });
-                pair.addView(left,new LinearLayout.LayoutParams(0,-1,1));
-                View split=new View(a);split.setBackgroundColor(a.SOFT);
-                pair.addView(split,a.dp(1),-1);
-            }
+        Companion card=companion(evening);
+        if(card!=null){
+            LinearLayout left=door(card.art(),evening?"One wise line":"One good thing",
+                    evening?card.book.origin():"Today’s story",()->{
+                if(active())card.open(pair.getChildAt(0));
+            });
+            pair.addView(left,new LinearLayout.LayoutParams(0,-1,1));
+            View split=new View(a);split.setBackgroundColor(a.SOFT);
+            pair.addView(split,a.dp(1),-1);
         }
         PauseBook.Item current=item();
         LinearLayout write=door("write","Write", !current.line.isEmpty()?"Edit writing":
