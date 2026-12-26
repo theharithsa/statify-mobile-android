@@ -69,7 +69,7 @@ public final class HomeEditionTest {
             client.pending = new TaskCompletionSource<>();
             client.pending.setResult(Collections.singletonMap("edition", edition));
         });
-        flow.tap("See my edition");
+        flow.tap("See my edition");flow.tap("Skip");
         flow.see(line);
         flow.see(evening ? "One wise line" : "One good thing");
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();

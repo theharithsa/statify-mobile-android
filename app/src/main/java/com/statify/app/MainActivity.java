@@ -42,6 +42,7 @@ public class MainActivity extends Surface {
     LinearLayout goodPanel;
     Orbit todayArt;
     ReadingLayer reading;
+    private final ReaderGuide guide=new ReaderGuide(this);
     private final WidgetRoute widgetRoute=new WidgetRoute(this);
     private final SavedReadings savedPage=new SavedReadings(this);
     long shownWindow;
@@ -86,6 +87,7 @@ public class MainActivity extends Surface {
         else if(saved!=null && active && live.client.uid().equals(saved.getString("owner"))){
             ArrayList<String> pages=saved.getStringArrayList("pages");
             if(pages!=null)stack.addAll(pages);
+            if(stack.contains(ReaderGuide.TITLE))guide.restore(saved);
             if(live.reportTarget==null)stack.remove(REPORT);
             if(stack.contains(LINE))live.client.takeWriting(saved.getString("writingKey"),live);
             if(live.writing==null)stack.remove(LINE);
@@ -151,6 +153,7 @@ public class MainActivity extends Surface {
             out.putBoolean("readingWriting",readingWriting);
         }
         out.putStringArrayList("pages",new ArrayList<>(stack));
+        if(stack.contains(ReaderGuide.TITLE))guide.save(out);
         out.putInt("offset",HOME.equals(page)?scroll.getScrollY():homeOffset);
         out.putInt("history",historyIndex);
         if(stack.contains(SAVED))savedPage.save(out);
@@ -227,7 +230,7 @@ public class MainActivity extends Surface {
     private TextView refreshControl;
     private void editionBoundary(){
         universe.fetch();
-        if(idleToday())draw(0);
+        if(idleToday()||ReaderGuide.TITLE.equals(page))draw(0);
         checkLibrary(false,false);
         schedule();
     }
@@ -259,7 +262,7 @@ public class MainActivity extends Surface {
         });
     }
     private boolean readingPage(){
-        return HOME.equals(page)||SAVED.equals(page);
+        return HOME.equals(page)||SAVED.equals(page)||ReaderGuide.TITLE.equals(page);
     }
     private boolean applyWhenReady(){
         if(!started||live.busy||live.ending||reading!=null||!readingPage()||!OnlineLibrary.apply(this))return false;
@@ -310,6 +313,10 @@ public class MainActivity extends Surface {
         if(target!=null){
             switch(target){
                 case AUTHENTICATED:enterAccount();return;
+                case FIRST_READING:
+                    live.visit(currentWindow());
+                    stack.clear();stack.add(HOME);stack.add(ReaderGuide.TITLE);
+                    draw(1);schedule();syncSaves();return;
                 case HOME:live.visit(currentWindow());if(universe.returned())return;reset(HOME);schedule();syncSaves();return;
                 case WELCOME:
                     checkNumber++;checkingWords=fetchingWords=false;checkedReader=null;checkedAt=-1;
@@ -322,6 +329,8 @@ public class MainActivity extends Surface {
                 case SETUP:open(INTRO);return;
             }
         }
+        // Keep the opening illustration steady while the current edition is fetched.
+        if(ReaderGuide.TITLE.equals(page)&&guide.canStay())return;
         // Never replace private writing during background account requests.
         if(LINE.equals(page))return;
         if(SAVED.equals(page)){
@@ -345,7 +354,7 @@ public class MainActivity extends Surface {
         super.onResume();
         universe.resume();
         if(live.ending||!Agreement.current(prefs)||!live.client.active()||!usage.answered()||live.waitingForAdmission())return;
-        if(ALERTS.equals(page)||(idleToday()&&
+        if(ALERTS.equals(page)||((idleToday()||ReaderGuide.TITLE.equals(page))&&
                 (shownWindow!=currentWindow()||live.needsRefresh(currentWindow()))))draw(0);
         pauses.migrate();
         ReleasedWriting.clean(this,prefs);
@@ -377,6 +386,7 @@ public class MainActivity extends Surface {
     AlertDialog leaveWriting;
     private void requestBack(){
         if(universe.skip())return;
+        if(ReaderGuide.TITLE.equals(page)&&guide.previous())return;
         if(reading!=null){reading.close();return;}
         if(!LINE.equals(page)||live.writing==null||live.draft==null||
                 live.writing.line.equals(live.draft)){back();return;}
@@ -388,6 +398,7 @@ public class MainActivity extends Surface {
                 .setPositiveButton("Discard changes",(dialog,which)->back()).show();
     }
     @Override protected void onDestroy(){
+        guide.detach();
         universe.destroy();
         if(reading!=null)reading.dispose();
         if(leaveWriting!=null)leaveWriting.dismiss();
@@ -409,7 +420,9 @@ public class MainActivity extends Surface {
     void draw(int direction){
         refreshControl=null;
         if(reading!=null)reading.dispose();
+        if(ReaderGuide.TITLE.equals(page))guide.detach();
         page=stack.get(stack.size()-1);
+        if(!stack.contains(ReaderGuide.TITLE))guide.reset();
         if(started&&readingPage()&&!live.busy&&!live.ending&&OnlineLibrary.apply(this))live.libraryChanged();
         boolean secure=LINE.equals(page)||WritingBackup.PAGE.equals(page)||DeviceSync.DEVICES.equals(page);
         if(secure)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -419,7 +432,7 @@ public class MainActivity extends Surface {
         begin();
         try { universe.prepare(); } catch(RuntimeException | OutOfMemoryError unavailable) { universe.fallback(); }
         if(SAVED.equals(page))HomeEdition.sky(this);
-        if(!HOME.equals(page)&&!WELCOME.equals(page)&&!Agreement.screen(page)){
+        if(!HOME.equals(page)&&!WELCOME.equals(page)&&!Agreement.screen(page)&&!ReaderGuide.TITLE.equals(page)){
             LinearLayout bar=pinHeader(PROFILE.equals(page)&&universe.inside()?"Your sky":page,stack.size()>1?this::requestBack:null);
             if(SAVED.equals(page))savedPage.header(bar);
             if(City.restore(prefs)==null){
@@ -429,7 +442,7 @@ public class MainActivity extends Surface {
                 }else bar.addView(type(TOPICS.equals(page)?"2 / 3":"3 / 3",14,MUTED,false));
             }
         }
-        if(!live.message.isEmpty()&&!WELCOME.equals(page))label(live.message,15,MUTED,16);
+        if(!live.message.isEmpty()&&!WELCOME.equals(page)&&!ReaderGuide.TITLE.equals(page))label(live.message,15,MUTED,16);
         if(live.busy&&!WELCOME.equals(page)&&!HOME.equals(page)){
             space();artwork(1,120,true);center("One moment…",18,MUTED,12);space();
         }else switch(page){
@@ -448,7 +461,7 @@ public class MainActivity extends Surface {
             case LINE:writeLine();break;
             case WritingBackup.PAGE:new WritingSettings(this).draw();break;
             case OPTIONS:settings();break;
-            case ReaderGuide.TITLE:new ReaderGuide(this,true);break;
+            case ReaderGuide.TITLE:guide.show();break;
             case LOOK:appearance();break;
             case PRIVACY:privacy();break;
             case DeviceSync.PAGE:syncPage();break;
@@ -471,7 +484,7 @@ public class MainActivity extends Surface {
         HomeEdition.sky(this);
         mark(row(22),33);
         space();
-        new ReaderGuide(this,false);
+        ReaderGuide.welcome(this);
         space();
         if(!live.message.isEmpty())label(live.message,15,MUTED,14);
         if(live.busy)center("Signing in…",17,MUTED,24);
@@ -848,6 +861,17 @@ public class MainActivity extends Surface {
         receipt.setContentDescription("Feedback saved");
         row.addView(receipt,0);
     }
+    PauseBook.Item changeBookmark(PauseBook.Item item,boolean save){
+        PauseBook.Item updated;
+        try{updated=new SavedShelf(live.client).bookmark(item,save);}
+        catch(IllegalStateException locked){toast("Couldn’t change this bookmark. Try again.");return null;}
+        if (save) live.goods.paused(item.edition,false);
+        if(item.issued()||(!save&&item.publicId(this).equals(live.syncedSaves.get(item.edition)))){
+            if(!save)live.syncedSaves.remove(item.edition);
+            live.client.remember(item.edition,save?"save":"unsave");
+        }
+        return updated;
+    }
     void saveControl(LinearLayout row,PauseBook.Item item){saveControl(row,item,null);}
     void saveControl(LinearLayout row,PauseBook.Item item,HomeEdition bound){
         boolean marked=live.client.saved.marked(item);
@@ -855,14 +879,8 @@ public class MainActivity extends Surface {
             if(bound!=null&&!bound.current()){reset(HOME);return;}
             if(!live.client.active()||live.ending)return;
             boolean save=!marked;
-            PauseBook.Item updated;
-            try{updated=new SavedShelf(live.client).bookmark(item,save);}
-            catch(IllegalStateException locked){toast("Couldn’t change this bookmark. Try again.");return;}
-            if (save) live.goods.paused(item.edition,false);
-            if(item.issued()||(!save&&item.publicId(this).equals(live.syncedSaves.get(item.edition)))){
-                if(!save)live.syncedSaves.remove(item.edition);
-                live.client.remember(item.edition,save?"save":"unsave");
-            }
+            PauseBook.Item updated=changeBookmark(item,save);
+            if(updated==null)return;
             toast(save?"Thought saved":"Removed from saved thoughts");
             if(reading!=null){
                 row.removeAllViews();
@@ -969,8 +987,7 @@ public class MainActivity extends Surface {
     }
     void intro(){
         if(live.chosen==null){button("Choose a city",true,20,this::back);return;}
-        if(City.restore(prefs)==null)new ReaderGuide(this,true);
-        else if(universe.inside())universe.profile();else artwork(2,120,true);
+        if(universe.inside())universe.profile();else artwork(2,120,true);
         label("Your day in "+live.chosen.city,31,INK,10);
         label("6 am and 6 pm. Each edition follows "+live.chosen.zone.replace('_',' ')+" time.",16,MUTED,14);
         divider(20);
@@ -1272,6 +1289,7 @@ public class MainActivity extends Surface {
     void settings(){
         if(universe.inside())universe.settings();
         group("Your day");
+        option(ReaderGuide.TITLE,"",()->open(ReaderGuide.TITLE));
         option(CITY,prefs.getString("city",""),()->open(CITY));
         option(CUSTOM,"",()->open(CUSTOM));
         switchOption("Daily card",live.goods::enabled,()->{
@@ -1287,7 +1305,6 @@ public class MainActivity extends Surface {
         option(PRIVACY,"",()->open(PRIVACY));
         option(Agreement.ANALYTICS,"",()->open(Agreement.ANALYTICS));
         group("About Statify");
-        option(ReaderGuide.TITLE,"",()->open(ReaderGuide.TITLE));
         EditionThought shown=live.current;
         if(reportable(shown))option("Report this thought","",()->openReport(shown));
         option("Contact Statify","",()->openSource(StatifyEndpoint.CONTACT));

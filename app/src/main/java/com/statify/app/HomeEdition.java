@@ -51,6 +51,13 @@ final class HomeEdition {
         a.stage.setBackground(a.sky=new ReaderSky(a));
     }
 
+    String words(){return thought;}
+    String[] explanation(){
+        if(shown!=null&&shown.sensitive)return null;
+        String[] entry=Reflection.find(a,thought);
+        return entry!=null&&entry[0].equals(id)?entry:null;
+    }
+
     void draw() {
         int days=Visits.count(a.prefs);
         int scaleCost=(int)(120*Math.max(0,a.getResources().getConfiguration().fontScale-1));
@@ -83,8 +90,7 @@ final class HomeEdition {
         ViewCompat.setAccessibilityHeading(quote,true);
         if(android.os.Build.VERSION.SDK_INT>=29)quote.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
         // The reader lifts this exact text, including its live layout and tap target.
-        String[] reflection=shown!=null&&shown.sensitive?null:Reflection.find(a,thought);
-        if(reflection!=null&&!reflection[0].equals(id))reflection=null;
+        String[] reflection=explanation();
         a.bindReflection(quote,orbit,reflection);
         thoughtTarget=quote;
         LinearLayout tools=a.row(0);

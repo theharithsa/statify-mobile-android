@@ -1,5 +1,9 @@
 # Changelog
 
+## Android 0.16.0 · build 28
+
+[Issue #74](https://github.com/theharithsa/statify-mobile-android/issues/74) · Try a complete first reading after setup. Open today’s words, save them if you like and write privately. Replay the walkthrough or explore the optional tips from Settings → How to use Statify.
+
 ## Android 0.15.0 · build 27
 
 [Issue #72](https://github.com/theharithsa/statify-mobile-android/issues/72) · Swipe through a short welcome, learn how to read and save, or revisit How to use Statify in Settings. Space editions now have matching home screen widgets and illustrated share images for Stories, portraits and squares.

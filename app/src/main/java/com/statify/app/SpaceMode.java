@@ -71,7 +71,7 @@ final class SpaceMode {
             if(!open){sound.stop();cancelJourney();a.selection.remove(SpaceFacts.TOPIC);}
             if(a.live.busy||LINE.equals(a.page))return;
             if(!open&&(FACT.equals(a.page)||FAR.equals(a.page)))a.reset(HOME);
-            else if(TOPICS.equals(a.page)||HOME.equals(a.page)||immersive)a.draw(0);
+            else if(TOPICS.equals(a.page)||HOME.equals(a.page)||ReaderGuide.TITLE.equals(a.page)||immersive)a.draw(0);
         });
     }
     void resume(){
@@ -192,7 +192,8 @@ final class SpaceMode {
     private void open(Fact f,boolean other){
         opened=f;a.open(other?FAR:FACT);
     }
-    private PauseBook.Item item(Fact fact){
+    Fact guideFact(){return isSkyEdition() && today!=null && visible(today) ? today : null;}
+    PauseBook.Item item(Fact fact){
         return a.pauses.item(Edition.id(a.currentWindow()),"",fact.text);
     }
     private void write(Fact fact){a.startWriting(item(fact));}

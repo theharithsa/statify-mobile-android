@@ -1,5 +1,9 @@
 # Release impact and verification plan
 
+## Android 0.16.0 · build 28
+
+[Issue #74](https://github.com/theharithsa/statify-mobile-android/issues/74) · Existing accounts can replay the introduction in Settings. Only successful first setup opens it automatically. Verify that a failed registration remains on setup, a widget cannot bypass onboarding, and existing saved readings survive an upgrade. No data migration, new permissions or backend deployment. For a regression, pause distribution and restore the previous entry flow in a higher build.
+
 ## Android 0.15.0 · build 27
 
 [Issue #72](https://github.com/theharithsa/statify-mobile-android/issues/72) · Target the existing closed test group only when authorised. Verify the signing certificate, version code, registration, bundled assets, retained preferences and launcher behavior. Existing readers can open Settings → How to use Statify without repeating setup. The existing Firebase calendar supplies all Space surfaces. A calendar closure returns new widgets to the ordinary reader. No new data permission or analytics field is needed.
