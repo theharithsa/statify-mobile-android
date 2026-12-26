@@ -4,6 +4,8 @@
 
 [Issue #72](https://github.com/theharithsa/statify-mobile-android/issues/72) · Run SpaceSurfacesTest with OfflineRunner, plus the ordinary AppFlows journeys, SpaceModeTest, WidgetRouteTest, WidgetStateTest and WidgetHostTest. On a 720 × 1280 Android 8 emulator, check that Next and Back never cover Google sign-in. Continue through first setup, then replay the guide from Settings. Follow a previous edition from the launcher and check a withdrawn fact falls back. Verify all four widget sizes and three share ratios with synthetic inputs. Confirm the share editor can switch aspect and contrast and close on both the current and far reading. No test draft belongs in a release.
 
+For the device-link fixture, decode the actual rendered pixels. Use the ZXing single-symbol detector for this axis-aligned bitmap, retaining checksum verification. Keep the exact payload comparison and recovery assertions. This fixture cannot attest to real camera performance. Never log or save QR contents.
+
 ## Android 0.14.0 · build 26
 
 [Issue #70](https://github.com/theharithsa/statify-mobile-android/issues/70) · Use the signed Play package for the closed test. Check the current calendar, upgrade retention and the existing upload certificate. No offline client, unsigned starter prose or synthetic sign-in belongs in Play. Install the signed 25 and 26 artifacts sequentially in the isolated emulator without clearing the app. Validate the manifest, signing fingerprint, mapping and Firebase registration. Keep the live Google Play and instrumented test results separate.
