@@ -18,6 +18,11 @@ final class SpaceFacts {
     static final String OPEN = "universe.open.v1";
     static final String PREVIEW = "universe.test";
 
+    /** The text is AI-written, so it is credited to the writer and never to the agency whose pages it used. */
+    static String credit(String source) {
+        return "Written by AI, using "+source+" material";
+    }
+
     static boolean preview(SharedPreferences prefs) {
         return BuildConfig.DEBUG && (BuildConfig.SPACE_PREVIEW || prefs.getBoolean(PREVIEW,false));
     }

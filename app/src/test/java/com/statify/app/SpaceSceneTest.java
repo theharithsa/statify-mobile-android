@@ -12,6 +12,10 @@ public class SpaceSceneTest {
         for(String key:new String[]{null,"","undefined","body","New"})assertEquals("nebula",SpaceScene.forKey(key).name);
         assertEquals(.021458f,SpaceScene.seedOf("space-morning-01"),.000001f);
     }
+    @Test public void creditNamesAiAsTheWriter(){
+        for(String agency:new String[]{"NASA","ISRO"})
+            assertEquals("Written by AI, using "+agency+" material",SpaceFacts.credit(agency));
+    }
     @Test public void stableMixtureNeverTakesTwoSuccessiveSlots(){
         Set<String> topics=new HashSet<>();
         assertFalse(SpaceFacts.only(topics));
