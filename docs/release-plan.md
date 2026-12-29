@@ -1,5 +1,9 @@
 # Release impact and verification plan
 
+## Android 0.17.1 · build 30
+
+Wording only: the Space source credit. No data, permission, server or migration change. Check the Space reader and each share format before distribution. Testers keep the old wording until they install this build.
+
 ## Android 0.17.0 · build 29
 
 [Issue #76](https://github.com/theharithsa/statify-mobile-android/issues/76) · Guide chapters use existing reading and device controls. No new permission, sync default, logging, server change or migration. Check the chapters after first setup and from Settings. Verify current card eligibility, reduced motion and large text before distribution. If navigation regresses, pause rollout and restore the previous guide in a higher build.

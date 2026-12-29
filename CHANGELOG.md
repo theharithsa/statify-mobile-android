@@ -1,5 +1,9 @@
 # Changelog
 
+## Android 0.17.1 · build 30
+
+Space readings, their share images and screen reader labels now say “Written by AI, using NASA material” (or ISRO). The link to the source page stays.
+
 ## Android 0.17.0 · build 29
 
 [Issue #76](https://github.com/theharithsa/statify-mobile-android/issues/76) · Jump to a chapter from the guide. Open Saved, check writing backup, try the current story or verse, preview four home screen widgets and see how the butterfly grows without adding visits.

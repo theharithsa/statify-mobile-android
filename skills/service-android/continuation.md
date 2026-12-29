@@ -1,3 +1,7 @@
+## Android 0.17.1 · build 30
+
+Reworded the Space source credit in the reader, share image and content description. SpaceSceneTest covers the wording. Device rendering, a signed bundle and any Play submission are not done. Next: check a Space reading and its three share formats on a device before release.
+
 ## Android 0.17.0 · build 29
 
 [Issue #76](https://github.com/theharithsa/statify-mobile-android/issues/76) · Reviewed base `b16045859fcf8ec5b95564477211313909adeea0`

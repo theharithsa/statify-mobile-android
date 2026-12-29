@@ -53,7 +53,7 @@ final class SpaceCard {
         String label="far".equals(slot)?"ONE FAR THING":"morning".equals(slot)?"MORNING SKY":"EVENING SKY";
         c.drawText(label,92,top,p);
         p.setTextAlign(Paint.Align.RIGHT);p.setLetterSpacing(.01f);p.setColor(muted);
-        c.drawText("Source · "+source,988,top,p);
+        c.drawText(SpaceFacts.credit(source),988,top,p);
         p.setTextAlign(Paint.Align.LEFT);p.setColor(ink);p.setLetterSpacing(-.035f);
         p.setTypeface(app.getResources().getFont(R.font.space_medium));
         StaticLayout lines;

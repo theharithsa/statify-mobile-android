@@ -5,6 +5,10 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Android 0.17.1 · build 30
+
+Credit a Space reading through `SpaceFacts.credit`, in the reader, on share images and in content descriptions. The text is AI-written: never label it as a statement by NASA or ISRO, and never imply that either reviewed it. Keep the link to the source page.
+
 ## Android 0.17.0 · build 29
 
 [Issue #76](https://github.com/theharithsa/statify-mobile-android/issues/76) · Use ReaderGuide for first run and Settings replay. Preserve the chapter and scroll position across child pages. Delegate bookmarks, sync, widget placement and reading to real screens. Gate stories and verses through HomeEdition.companion, including on tap. GuideIllustration must never read writing or keys. Use WidgetArt and Butterfly.LINES for previews without calling Visits.record or the launcher. Keep the growth examples labelled, respect reduced motion and preserve large-text navigation. Run ReaderGuideTest and the full device suite in [testing](../../docs/testing.md).

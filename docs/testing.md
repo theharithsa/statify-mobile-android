@@ -1,5 +1,9 @@
 # Foundation checks
 
+## Android 0.17.1 · build 30
+
+Run `testDebugUnitTest`. On a device, open a Space reading and export Story, portrait and square images. Each shows “Written by AI, using NASA material” (or ISRO) without overlapping the label beside it, and the reader's credit still opens the source page.
+
 ## Android 0.17.0 · build 29
 
 [Issue #76](https://github.com/theharithsa/statify-mobile-android/issues/76) · Run ReaderGuideTest with OfflineRunner. Use its synthetic morning and evening editions to open and bookmark a story and a verse. Back closes the reader before leaving its chapter. Verify no chapter offers the wrong edition or a restricted item. Check returning from Saved, Calendar, Saved & sync and the secure editor. Recreate the chapter menu and widget selector. Cycle all four previews and compare early, full and gold wings. Verify the visit count stays unchanged. Check Skip and reduced motion.

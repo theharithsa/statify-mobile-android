@@ -153,7 +153,7 @@ public final class ThoughtShare extends ComponentActivity {
         header.addView(invert);
 
         preview = new ImageView(this);
-        preview.setContentDescription(scene!=null?thought+" Source · "+source:source == null ? thought : thought+"\n"+GoodThing.BYLINE+
+        preview.setContentDescription(scene!=null?thought+" "+SpaceFacts.credit(source):source == null ? thought : thought+"\n"+GoodThing.BYLINE+
                 "\nOriginal source · "+source+("NASA".equals(source)?"\n"+GoodThing.DISCLAIMER:""));
         preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         preview.setMinimumHeight(dp(210));

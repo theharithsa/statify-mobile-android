@@ -300,7 +300,8 @@ final class SpaceMode {
             TextView t=a.label(p,17,p.equals(f.close)&&immersive?GOLD:a.INK,17);
             t.setTextSize(16.5f);t.setLineSpacing(0,1.35f);
         }
-        TextView link=a.label("Original source: "+f.source,15,immersive?CYAN:a.INK,18);
+        TextView link=a.label(SpaceFacts.credit(f.source),15,immersive?CYAN:a.INK,18);
+        link.setContentDescription(SpaceFacts.credit(f.source)+". Open the "+f.source+" page");
         link.setMinHeight(a.dp(58));a.click(link,()->a.openSource(f.url));
         LinearLayout actions=a.row(10);
         a.saveControl(actions,item(f));
