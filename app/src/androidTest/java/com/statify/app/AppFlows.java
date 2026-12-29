@@ -551,7 +551,8 @@ public class AppFlows {
         screen.recreate();see(words);screen.onActivity(a->a.tick.run());tap("Keep it");
         screen.onActivity(a->assertEquals(words,a.pauses.item("2026-01-01-1","","Original thought").line));
     }
-    @Test public void optionalCloudHistoryDoesNotUploadWordsOrRequireLearning(){
+    @Test public void optionalCloudHistoryDoesNotUploadWordsOrRequireLearning()throws Exception{
+        OnlineLibrary.backupHeader(null);
         begin();see("Write");see(OfflineClient.REFLECTION);
         assertFalse(client.history.enabled());assertFalse(client.learning());
         tap("Settings");tap("Privacy & history");tap("Cloud history");see("Clear cloud history");
@@ -571,8 +572,29 @@ public class AppFlows {
         screen.onActivity(a->((EditText)find(a.content,"What’s on your mind?")).setText("A new phrase"));
         tap("Keep it");tap("Edit writing");see("A new phrase");see("Delete writing");
         tap("Back");tap("Back");tap("Back");tap("Profile");
-        screen.onActivity(a->a.live.end(a,false));
-        see("Before you begin");assertTrue(client.prefs.getAll().isEmpty());
+        // A history event is not a writing receipt. Sign-out must leave the
+        // edited note intact until the separate encrypted backup completes.
+        screen.onActivity(a->{
+            a.live.end(a,false);
+            assertTrue(client.active());
+            assertTrue(client.writingBackup.needsUpload());
+            assertEquals("A new phrase",a.pauses.items().get(0).line);
+        });
+        java.util.concurrent.CountDownLatch backedUp=new java.util.concurrent.CountDownLatch(1);
+        OnlineLibrary.backupHeader("restore-verified-v4");
+        try{
+            screen.onActivity(a->client.writingBackup.run("auto","",result->backedUp.countDown()));
+            assertTrue(backedUp.await(10,java.util.concurrent.TimeUnit.SECONDS));
+            screen.onActivity(a->{
+                assertTrue(client.writingBackup.keyAvailable());
+                assertFalse(client.writingBackup.needsUpload());
+                a.live.end(a,false);
+            });
+            see("Before you begin");assertTrue(client.prefs.getAll().isEmpty());
+        }finally{
+            OnlineLibrary.backupHeader(null);
+            new WritingReturn(app,client.reader).forget();
+        }
     }
 
     @Test public void clearingRotatesGrantAndDiscardsOfflineSavesWithoutTouchingLearning(){

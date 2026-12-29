@@ -19,7 +19,8 @@ final class WritingBackup {
     private final PauseBook book;
     static final String ERASE="writing.erase.";
     private static final String NEED_KEY="needs-key";
-    private boolean running,refreshAgain;
+    private String inFlight;
+    private boolean refreshAgain;
     Runnable listener;
     String status="";
     String key() throws Exception {
@@ -34,7 +35,13 @@ final class WritingBackup {
         return needsKey()?"Restore key":pending()?"Pending":"";
     }
     static boolean enabled(SharedPreferences data){return data.contains(WRAP)||data.contains(PENDING);}
-    boolean waiting(){return running||pending()||(automatic()&&!enabled(prefs)&&book.hasWriting());}
+    void reset(){inFlight=null;refreshAgain=false;status="";}
+    boolean loading(){return inFlight!=null&&inFlight.equals(get("writing.session"));}
+    boolean needsUpload(){
+        return DeviceSync.active(prefs,DeviceSync.WRITING)
+                &&(pending()||prefs.contains(PENDING)||(!enabled(prefs)&&book.hasWriting()));
+    }
+    boolean waiting(){return loading()||pending()||(automatic()&&!enabled(prefs)&&book.hasWriting());}
     boolean keyAvailable(){return allowed(client.uid())&&prefs.contains(WRAP)&&!prefs.contains(PENDING)
             &&!DeviceSync.blocked(prefs)&&!needsKey();}
     String recoveryKey() throws Exception{
@@ -79,6 +86,7 @@ final class WritingBackup {
     static final class Paused extends IllegalStateException {}
     static final String OFF="Writing sync is off.";
     void keepOnPhone(){
+        if(client.active())new WritingReturn(client.app,client.uid()).forget();
         prefs.edit().putBoolean(DeviceSync.WRITING,false).apply();
         refreshAgain=false;
         status=OFF;
@@ -88,15 +96,18 @@ final class WritingBackup {
     }
     void refresh(){
         if(!automatic())return;
-        if(running){refreshAgain=true;return;}
+        if(loading()){refreshAgain=true;return;}
         if(prefs.contains(OUTBOX)){retry();return;}
         if(enabled(prefs))run("pull","",null);
-        else if(!needsKey()&&OnlineLibrary.backupAvailable()&&book.hasWriting())
+        else if(needsKey()&&prefs.getBoolean(DeviceSync.TRUSTED,false)){
+            String recovery=new WritingReturn(client.app,client.uid()).read();
+            if(!recovery.isEmpty())run("linked",recovery,null);
+        }else if(!needsKey()&&OnlineLibrary.backupAvailable()&&book.hasWriting())
             run("auto","",null);
     }
     void retry(){
         if(!automatic())return;
-        if(running){refreshAgain=true;return;}
+        if(loading()){refreshAgain=true;return;}
         if(prefs.contains(OUTBOX))run("sync","",null);
         else if(pending()||!enabled(prefs))refresh();
     }
@@ -107,7 +118,7 @@ final class WritingBackup {
     // serial queue and before accepting any result. Only ciphertext enters that queue.
     void run(String action,String code,Consumer<String> callback){
         String user=client.uid();
-        if(running||!allowed(user)||client.ending||DeviceSync.blocked(prefs)){
+        if(loading()||!allowed(user)||client.ending||DeviceSync.blocked(prefs)){
             if(callback!=null)callback.accept("Try again when your account is ready.");
             return;
         }
@@ -125,12 +136,14 @@ final class WritingBackup {
             if(callback!=null)callback.accept("New backups aren’t available on this build yet.");
             return;
         }
-        running=true;
+        refreshAgain=false;
         String session=prefs.getString("writing.session",null);
         if(session==null){session=UUID.randomUUID().toString();prefs.edit().putString("writing.session",session).apply();}
         final String token=session;
+        inFlight=token;
         Consumer<String> finish=message->{
-            running=false;
+            if(!token.equals(inFlight))return;
+            inFlight=null;
             if(!allowed(user)||!token.equals(get("writing.session")))return;
             status=message;
             if(callback!=null)callback.accept(message);
@@ -217,6 +230,7 @@ final class WritingBackup {
                         if(merge.upload)edit.putString(DIRTY,UUID.randomUUID().toString());
                         else clearErasures(edit);
                         if(!commit(edit))throw new IllegalStateException();
+                        new WritingReturn(client.app,user).forget();
                         finish.accept("restore".equals(action)?"Restored. Find your writing in Saved.":"Writing synced.");
                         if(merge.upload)retry();
                     }catch(Exception unavailable){finish.accept("Couldn’t finish restoring. Keep your key and try again.");}
@@ -227,6 +241,7 @@ final class WritingBackup {
 
     // A remote tombstone must not turn into a new first-device upload.
     private void retired(Consumer<String> finish){
+        new WritingReturn(client.app,client.uid()).forget();
         SharedPreferences.Editor edit=prefs.edit().remove(WRAP).remove(PENDING).remove(DIRTY).remove(OUTBOX)
                 .remove(REV).remove(WritingMerge.BASE).putBoolean(DeviceSync.WRITING,false).putString(DeviceSync.REMOTE,"disabled");
         clearErasures(edit);

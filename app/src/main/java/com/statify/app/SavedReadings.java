@@ -168,6 +168,20 @@ final class SavedReadings {
         tabs();
         int total=earlier.size();
         for(List<Entry> entries:days.values())total+=entries.size();
+        SavedSync sync=a.live.client.saved;
+        WritingBackup backup=a.live.client.writingBackup;
+        boolean loading=sync.loading()||backup.loading();
+        boolean retry=sync.failed||sync.incomplete()||backup.needsUpload()
+                ||(a.live.client.active()&&backup.needsKey()&&DeviceSync.active(a.prefs,DeviceSync.WRITING)
+                &&new WritingReturn(a,a.live.client.uid()).available());
+        if(!DeviceSync.blocked(a.prefs)){
+            if(loading&&total==0)a.label("Checking your saved items…",15,a.MUTED,16);
+            else if(retry&&!loading){
+                a.label("Some items haven’t synced yet.",15,a.MUTED,16);
+                a.button("Retry sync",false,12,()->{a.syncSaves();a.liveChanged();});
+            }
+            if(total==0&&(loading||retry||(a.live.client.active()&&backup.needsKey()&&DeviceSync.active(a.prefs,DeviceSync.WRITING))))return;
+        }
         if(calendar){
             calendar(days,today);
             List<Entry> onDay=days.get(focus);
