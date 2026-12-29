@@ -177,6 +177,7 @@ final class ReaderMode {
     void reading(){
         if(entry==null||!valid(entry)){a.label("This reading is no longer available.",18,a.INK,26);a.button("Today",true,16,()->a.reset(HOME));return;}
         body=a.body;
+        if(full&&is("folio"))body.setPadding(dp(12),body.getPaddingTop(),0,body.getPaddingBottom());
         if(full&&!is("interference")&&!is("canopy"))body.addView(scene(true),-1,dp(180));
         if(full){
             if(is("canopy")&&a.motion()){
@@ -195,7 +196,8 @@ final class ReaderMode {
             TextView paragraph=a.label(pair.optString(i),18,a.INK,18);
             paragraph.setLineSpacing(0,1.28f);
             if(full&&(is("lattice")||is("folio")&&i==1)){
-                paragraph.setPadding(dp(12),dp(10),dp(12),dp(10));
+                paragraph.setPadding(dp(24),dp(12),dp(24),dp(12));
+                ((LinearLayout.LayoutParams)paragraph.getLayoutParams()).topMargin=dp(12);
                 paragraph.setBackgroundColor(alpha(light,30));
             }
         }

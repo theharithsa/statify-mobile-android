@@ -7,7 +7,7 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 ## Integrated reader
 
-Use [integrated checks](../../docs/testing.md#integrated-reader-checks) when touching ReaderMode, ReaderCatalog, ReaderCards or widgets. Only local assets determine appearance. Verify trusted source pins and expiry before opening, saving or sharing a public ID. Keep edition history separate. Verify that the Saved row opens its own reading, reports only that public ID and never puts writing into the illustrated row. Use the existing secure editor and signed widget routes. Omit draft text and study launchers from regular packages.
+Use [integrated checks](../../docs/testing.md#integrated-reader-checks) when touching ReaderMode, ReaderCatalog, ReaderCards or widgets. Only local assets determine appearance. Verify trusted source pins and expiry before opening, saving or sharing a public ID. Keep paragraph insets aligned, including highlighted paragraphs beside a decorative margin. Keep edition history separate. Verify that the Saved row opens its own reading, reports only that public ID and never puts writing into the illustrated row. Use the existing secure editor and signed widget routes. Omit draft text and study launchers from regular packages.
 
 ## Reader study
 
