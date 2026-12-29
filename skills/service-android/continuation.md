@@ -1,3 +1,9 @@
+## Offline withdrawals
+
+[Issue 80](https://github.com/theharithsa/statify-mobile-android/issues/80) follows 6b27faf. The debug APK, JVM tests, release lint and 68 repository checks passed locally. On the API 37 emulator 25 tests covered cold and cached withdrawals, title refresh, saved readings, the nine-group cycle and all 153 available explanations. Recheck on a physical phone before release.
+
+Apply bundled holds before loading the cache, widgets, bookmarks or explanations. Preserve the exact seed IDs across fetch failures. The three evening fallbacks are already published readings. Use them only for missing traditions and honor holds on each fallback ID. Verify nine distinct traditions across nine dates.
+
 ## [Return to Saved](https://github.com/theharithsa/statify-mobile-android/issues/84)
 
 Based on 6b27faf. Check the fix on the candidate containing the latest reader screens too. Coordinate [the guide and policy](https://github.com/theharithsa/statify/pull/89) before distribution. Existing sign-outs have no automatic key recovery if the old installation has already erased the key. Confirm the real-device handoff and latest cloud snapshot with synthetic data before release. Do not inspect reader content or log recovery material.

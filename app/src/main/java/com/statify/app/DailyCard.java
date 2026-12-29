@@ -57,6 +57,9 @@ final class DailyCard {
 
     private static JSONArray read(Context app,String name) throws IOException,JSONException {
         if(OnlineLibrary.data()!=null)return OnlineLibrary.data().getJSONArray(name);
+        return asset(app,name);
+    }
+    private static JSONArray asset(Context app,String name) throws IOException,JSONException {
         try(BufferedReader in=new BufferedReader(new InputStreamReader(
                 app.getAssets().open(name+".json"),StandardCharsets.UTF_8))){
             StringBuilder data=new StringBuilder();
@@ -80,7 +83,17 @@ final class DailyCard {
                 if(OnlineLibrary.hidden("wisdom",book.id))continue;
                 readings.computeIfAbsent(book.tradition,k->new ArrayList<>()).add(book);
             }
-        }catch(IOException|JSONException|RuntimeException bad){readings.clear();}
+        }catch(IOException|JSONException|RuntimeException bad){readings.clear();return;}
+        // Fill missing traditions from the first published weekly edition.
+        // Never duplicate a connected reading or restore a withdrawn fallback.
+        try{
+            JSONArray fallback=asset(app,"evening-fallbacks");
+            for(int i=0;i<fallback.length();i++){
+                Wisdom book=new Wisdom(fallback.getJSONObject(i));
+                if(!readings.containsKey(book.tradition)&&!OnlineLibrary.hidden("wisdom",book.id))
+                    readings.put(book.tradition,Collections.singletonList(book));
+            }
+        }catch(IOException|JSONException|RuntimeException unavailable){ /* Keep validated cards. */ }
     }
     GoodThing morning(LocalDate date){return mornings.get(date);}
     static LocalDate preview(LocalDate date){

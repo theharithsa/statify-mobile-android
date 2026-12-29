@@ -959,7 +959,7 @@ public class AppFlows {
                 screen.onActivity(a->new WisdomArt(a,w.art,false).seek(3930));
             }
         }
-        assertEquals(11,books.size());assertEquals(7,headlines.size());
+        assertFalse(books.contains("door"));assertEquals(10,books.size());assertEquals(7,headlines.size());
         assertNull(library.evening(DailyCard.FIRST.minusDays(1)));
     }
 

@@ -295,7 +295,13 @@ public final class HomeEditionTest {
                 opened.add(id);
             }
         }
-        assertEquals(pairs.length(),opened.size());
+        int held=0;
+        for(java.util.Iterator<String> it=pairs.keys();it.hasNext();){
+            String id=it.next();
+            if(OnlineLibrary.hidden("thought",id)){held++;assertFalse(opened.contains(id));}
+        }
+        assertEquals(7,held);
+        assertEquals(pairs.length(),opened.size()+held);
     }
 
     @Test public void eveningReturnsToExactlyTheSameThoughtAfterReading() throws Exception {

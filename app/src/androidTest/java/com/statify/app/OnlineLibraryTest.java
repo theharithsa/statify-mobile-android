@@ -211,13 +211,19 @@ public final class OnlineLibraryTest {
     @Test public void offlinePairsMatchExactActiveThoughtsAndEndWithOneQuestion() throws Exception {
         JSONObject notes = new JSONObject(asset("reflections"));
         JSONArray rows = new JSONObject(asset("thoughts")).getJSONArray("thoughts");
-        int active=0, paired=0;
+        int active=0, paired=0, held=0;
         for(int i=0;i<rows.length();i++){
             JSONObject row=rows.getJSONObject(i);
             String id=row.getString("id");
             if(!row.getBoolean("active")){assertFalse(notes.has(id));continue;}
             active++;
             String title=ThoughtLibrary.text(app,id);
+            if(OnlineLibrary.hidden("thought",id)){
+                assertNull(title);
+                assertNull(Reflection.find(app,row.getString("text")));
+                held++;
+                continue;
+            }
             assertEquals(row.getString("text"),title);
             String[] pair=Reflection.find(app,title);
             if(!notes.has(id)){ assertNull(id,pair); continue; }
@@ -228,8 +234,34 @@ public final class OnlineLibraryTest {
             paired++;
         }
         assertEquals(160,active);
-        assertEquals(notes.length(),paired);
-        assertEquals(160,paired);
+        assertEquals(7,held);
+        assertEquals(notes.length(),paired+held);
+        assertEquals(153,paired);
+    }
+
+    @Test public void firstOpenAndUnprotectedCacheRespectIndividualWithdrawals() throws Exception {
+        OnlineLibrary.restore(app);
+        for(int phase=0;phase<3;phase++){
+            if(phase>0){
+                JSONObject packet=new JSONObject(seed).put("version",phase==1?6:7);
+                if(phase==2)packet.put("hidden",new JSONArray(Arrays.asList(
+                        "thought:emotions-052","wisdom:wisdom-web")));
+                OnlineLibrary.use(new OnlineLibrary(packet.toString(),null),Collections.emptySet());
+            }
+            for(String id:Arrays.asList("emotions-052","emotions-014","emotions-037","emotions-098",
+                    "love-045","love-051","love-065")){
+                assertNull(id,ThoughtLibrary.text(app,id));
+                assertTrue(OnlineLibrary.hidden("reflection",id));
+                assertTrue(OnlineLibrary.widgetHidden(app,id));
+            }
+            DailyCard cards=DailyCard.library(app);
+            for(String art:Arrays.asList("moon","pool","door","web"))
+                assertNull(cards.restoreWisdom("wisdom-"+art));
+            for(int i=0;i<31;i++)assertNotNull(cards.evening(JAN.plusDays(i)));
+            assertNotNull(cards.restoreWisdom("wisdom-web-f02377f61c81e71d"));
+        }
+        OnlineLibrary.use(null,Collections.singleton("wisdom:wisdom-web-f02377f61c81e71d"));
+        assertNull(DailyCard.library(app).restoreWisdom("wisdom-web-f02377f61c81e71d"));
     }
 
     @Test public void oldDiskCannotReplaceTheReviewedAssetOrClearAHold() throws Exception {
