@@ -2,7 +2,7 @@ package com.statify.app;
 
 import android.animation.ValueAnimator;
 import android.content.*;
-import com.statify.app.StudyCards.Kind;
+import com.statify.app.ReaderCards.Kind;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -26,36 +26,8 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
     private static final String SUN="M17 12A5 5 0 1 1 7 12A5 5 0 1 1 17 12M12 1V3M12 21V23M1 12H3M21 12H23M4 4L5.5 5.5M18.5 18.5L20 20M4 20L5.5 18.5M18.5 5.5L20 4";
     private static final String MOON="M20 15A9 9 0 0 1 9 4A9 9 0 1 0 20 15Z";
     private static final String GRID="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z";
-    static final class Pack {
-        final String name,scene,alt,source;
-        final int[][] palette=new int[2][4];
-        final JSONObject[] items=new JSONObject[3];
-        Bitmap painting;
-        final JSONObject compound;
-        final Typeface display,body;
-        Pack(Context a,JSONObject row)throws Exception{
-            name=row.getString("name");scene=row.getString("scene");
-            compound=row.optJSONObject("compound");
-            String axes;
-            switch(scene){
-                case "folio":axes="'wdth' 112, 'wght' 570";break;
-                case "lattice":axes="'wdth' 78, 'wght' 760";break;
-                case "interference":axes="'wdth' 119, 'wght' 420";break;
-                case "ink":axes="'wdth' 100, 'wght' 460";break;
-                case "canopy":axes="'wdth' 103, 'wght' 530";break;
-                default:axes="'wdth' 97, 'wght' 770";
-            }
-            display=new Typeface.Builder(a.getAssets(),"flex.ttf").setFontVariationSettings(axes).build();
-            body=new Typeface.Builder(a.getAssets(),"flex.ttf").setFontVariationSettings("'wght' 425").build();
-            source=row.getString("source");alt=row.getString("alt");
-            for(int j=0;j<2;j++)for(int i=0;i<4;i++)
-                palette[j][i]=Color.parseColor("#"+row.getJSONArray(j==0?"light":"dark").getString(i));
-            for(int i=0;i<3;i++)items[i]=row.getJSONArray("items").getJSONObject(i);
-            if(row.has("art")||row.has("plate"))try(InputStream in=a.getAssets().open(row.has("plate")?"flight.jpg":"field.jpg")){
-                painting=BitmapFactory.decodeStream(in);
-                if(painting==null)throw new IOException();
-            }
-        }
+    static final class Pack extends ReaderPack {
+        Pack(Context ctx,JSONObject row)throws Exception{super(ctx,row);}
     }
     static List<Pack> load(Context ctx)throws Exception{
         List<Pack> packs=new ArrayList<>();
@@ -70,7 +42,7 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
             }
         return packs;
     }
-    private StudyPaper ground;
+    private ReaderPaper ground;
     private String style;
     private boolean large;
     private float wave;
@@ -181,7 +153,7 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
         if(page.equals("write"))getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         stage.removeAllViews();stage.setBackgroundColor(paper);
-        ground=new StudyPaper(this,style,c,dark,false);
+        ground=new ReaderPaper(this,style,c,dark,false);
         stage.addView(ground,-1,-1);ground.position(wave);
         if(page.equals("home")){
             ground.settle();
@@ -238,8 +210,8 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
                 .setInterpolator(new PathInterpolator(.22f,.8f,.28f,1)).start();
         }
     }
-    private StudyScene scene(boolean still){
-        StudyScene art=new StudyScene(this,pack.scene,tint,light,pack.painting,still);
+    private ReaderScene scene(boolean still){
+        ReaderScene art=new ReaderScene(this,pack.scene,tint,light,pack.painting,still);
         art.setContentDescription(pack.alt);return art;
     }
     private void picker(){
@@ -304,7 +276,7 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
     private void title(int size,boolean middle){
         TextView title=heading(size);if(middle)centered(title);add(title,10);
     }
-    private void framed(StudyScene art,int height){
+    private void framed(ReaderScene art,int height){
         body.addView(art,-1,dp(large?120:height));
         tap(art,()->open("read"));art.setContentDescription(pack.alt+" Open reading.");
     }
@@ -314,7 +286,7 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
     private void archive(){
         rule(0);space(9);
         TextView heading=centered(small("History     ·     17 December 1903"));heading.setLetterSpacing(.1f);add(heading,0);
-        StudyScene art=scene(false);framed(art,250);
+        ReaderScene art=scene(false);framed(art,250);
         add(centered(text("Kitty Hawk    ✦    J. T. Daniels",14,tint,true)),0);
         title(34,true);
         add(control("Inspect photograph   ⊕",art::explore),6);
@@ -347,7 +319,7 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
         tile.addView(code("CHEMISTRY   /   "+pack.compound.optString("formula")));
         TextView quote=heading(38);quote.setPadding(0,dp(8),0,0);tile.addView(quote,-1,-2);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.rightMargin=dp(large?0:29);body.addView(tile,lp);
-        StudyScene art=scene(false);tap(art,()->open("read"));
+        ReaderScene art=scene(false);tap(art,()->open("read"));
         LinearLayout rack=line(),tiles=new LinearLayout(this);tiles.setOrientation(large?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
         TextView[] keys=new TextView[2];
         for(int i=0;i<2;i++){
@@ -421,7 +393,7 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
         }
     }
     private void gallery(){
-        space(8);StudyScene image=scene(false);
+        space(8);ReaderScene image=scene(false);
         framed(image,Math.round(width()*.81f));
         if(!large){
             LinearLayout.LayoutParams border=(LinearLayout.LayoutParams)image.getLayoutParams();
@@ -475,7 +447,7 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
         if(is("folio")){rule(6);add(centered(small("17 December 1903")),20);}
         if(is("lattice"))add(code("11  Na⁺    /    17  Cl⁻    /    NaCl"),18);
         if(!is("ink")&&!is("interference")&&!is("canopy")){
-            StudyScene hero=scene(false);body.addView(hero,-1,dp(large?120:is("gallery")?255:183));
+            ReaderScene hero=scene(false);body.addView(hero,-1,dp(large?120:is("gallery")?255:183));
             if(pack.painting!=null){tap(hero,hero::explore);add(centered(text(pack.source,14,tint,false)),4);}
         }
         if(is("interference"))add(code("OPTICS   /   LIGHT WAVES"),16);
@@ -506,7 +478,7 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
             book.setBackground(panel(c[0],alpha(c[2],120),is("canopy")?21:2));
             book.setPadding(dp(8),dp(12),dp(10),dp(12));
             if(large||is("gallery")||is("lattice"))book.setOrientation(LinearLayout.VERTICAL);
-            StudyScene spot=new StudyScene(this,pk.scene,c[2],c[3],pk.painting,true);
+            ReaderScene spot=new ReaderScene(this,pk.scene,c[2],c[3],pk.painting,true);
             if(is("interference")){
                 View color=new View(this);
                 color.setBackgroundColor(Color.HSVToColor(new float[]{(count*37+165)%360,.74f,.83f}));
@@ -531,7 +503,7 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
     private void writing(){
         if(is("ink"))add(text(item.optString("text"),23,ink,true),20);
         if(is("gallery")){
-            StudyScene painting=scene(true);
+            ReaderScene painting=scene(true);
             body.addView(painting,-1,dp(112));add(centered(text(pack.source,14,tint,false)),6);
         }
         if(is("folio")){rule(5);add(centered(small("Notes in the margin")),22);}
@@ -545,7 +517,7 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
         note.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         note.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         note.setGravity(Gravity.TOP);add(note,28);
-        StudyScene crystal=is("lattice")?scene(true):null;
+        ReaderScene crystal=is("lattice")?scene(true):null;
         if(crystal!=null)body.addView(crystal,-1,dp(88));
         note.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
@@ -643,7 +615,7 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
         }
         Kind kind=Kind.values()[format];
         ImageView image=new ImageView(this);
-        Bitmap b=new StudyCards(this,pack,slot,dark,wave).render(kind);
+        Bitmap b=new ReaderCards(this,pack,pack.items[slot].optString("text"),dark,wave,12).render(kind);
         image.setImageBitmap(b);image.setAdjustViewBounds(true);
         image.setContentDescription(item.optString("text"));
         add(image,18);
@@ -657,7 +629,7 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
         FrameLayout mat=new FrameLayout(this);mat.setBackground(panel(alpha(tint,42),0,24));add(mat,8);
         View preview=getLayoutInflater().inflate(kind==Kind.ALL?R.layout.widget_all:R.layout.widget_single,mat,false);
         ImageView picture=kind==Kind.ALL?preview.findViewById(R.id.widget_art):(ImageView)preview;
-        picture.setImageBitmap(new StudyCards(this,pack,slot,dark,wave).render(kind));
+        picture.setImageBitmap(new ReaderCards(this,pack,pack.items[slot].optString("text"),dark,wave,12).render(kind));
         int w=dp(Math.min(width()-(is("folio")?80:68),kind.w));
         FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(w,w*kind.h/kind.w,Gravity.CENTER);
         lp.setMargins(0,dp(10),0,dp(10));mat.addView(preview,lp);

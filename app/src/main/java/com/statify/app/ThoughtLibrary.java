@@ -87,6 +87,7 @@ final class ThoughtLibrary {
     }
 
     static String savedText(Context context, String id) {
+        if(ReaderCatalog.id(id))return ReaderCatalog.title(context,id);
         ThoughtLibrary copy = load(context);
         return copy == null ? null : copy.archived.get(id);
     }

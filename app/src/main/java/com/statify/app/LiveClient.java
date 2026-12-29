@@ -347,6 +347,13 @@ class LiveClient {
                 });
     }
 
+    Task<Map<String,Object>> readerDay(String day){
+        return submit(()->call(StatifyEndpoint.CURRENT_EDITION,Collections.singletonMap("readerDay",day)));
+    }
+    Task<Map<String,Object>> readerReport(String id){
+        return submit(()->call(StatifyEndpoint.REPORT_EDITION,Collections.singletonMap("readerReport",id)));
+    }
+
     Task<Map<String,Object>> spaceCalendar(String day) {
         return submit(() -> call(StatifyEndpoint.CURRENT_EDITION, Collections.singletonMap("spaceDays",day)));
     }
@@ -413,6 +420,7 @@ class LiveClient {
             List<String> selected = new ArrayList<>();
             for (String slug : Edition.categories) if (topics.contains(slug)) selected.add(slug);
             if (topics.contains(SpaceFacts.TOPIC)) selected.add(SpaceFacts.TOPIC);
+            for(String key:ReaderCatalog.IDS)if(topics.contains(key))selected.add(key);
             body.put("topics", selected);
             if (!style.isEmpty()) body.put("thoughtStyle", style);
         }

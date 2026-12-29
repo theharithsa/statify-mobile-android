@@ -105,6 +105,15 @@ final class WidgetRoute {
             cancel();
             return;
         }
+        if(ReaderCatalog.find(a,tap.id)!=null||a.subjects.current()!=null&&!WidgetTap.isSpace(tap.id)){
+            WidgetTap request=tap;
+            a.clock.post(()->{
+                if(tap!=request||!current()||!a.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED))return;
+                cancel();focus=request.destination==Kind.WRITE;
+                try{a.subjects.pin(request);}finally{focus=false;}
+            });
+            return;
+        }
         if(a.universe.canOpenPin()&&(a.universe.isSkyEdition()||WidgetTap.isSpace(tap.id))){
             WidgetTap request=tap;
             a.clock.post(()->spacePin(request));

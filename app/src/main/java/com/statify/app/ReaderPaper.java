@@ -8,7 +8,7 @@ import android.view.View;
 import java.util.Random;
 
 /** Screen-sized material behind the scroll layer. No dependence on reader data. */
-final class StudyPaper extends View {
+final class ReaderPaper extends View {
     final String style;
     final int paper,ink,tint,light;
     final boolean dark;
@@ -23,7 +23,7 @@ final class StudyPaper extends View {
     private final boolean still;
     private Field field;
 
-    StudyPaper(Context context,String name,int[] palette,boolean night,boolean preview){
+    ReaderPaper(Context context,String name,int[] palette,boolean night,boolean preview){
         super(context);
         style=name;paper=palette[0];ink=palette[1];tint=palette[2];light=palette[3];dark=night;still=preview;
         compact=context.getResources().getConfiguration().fontScale>1.25;
@@ -42,14 +42,14 @@ final class StudyPaper extends View {
     void position(float value){shift=value;invalidate();}
     void scroll(float value){read=value;invalidate();}
     void trace(){
-        if(!ValueAnimator.areAnimatorsEnabled()){scroll(read==0?1:0);return;}
+        if(!ValueAnimator.areAnimatorsEnabled()||(getContext() instanceof Surface&&!((Surface)getContext()).motion())){scroll(read==0?1:0);return;}
         if(traceMotion!=null)traceMotion.cancel();
         traceMotion=ValueAnimator.ofFloat(0,1);traceMotion.setDuration(670);
         traceMotion.addUpdateListener(v->scroll((float)v.getAnimatedValue()));traceMotion.start();
     }
     void settle(){
         if(entry!=null)entry.cancel();
-        if(still||!ValueAnimator.areAnimatorsEnabled()||!style.matches("interference|canopy"))return;
+        if(still||!ValueAnimator.areAnimatorsEnabled()||(getContext() instanceof Surface&&!((Surface)getContext()).motion())||!style.matches("interference|canopy"))return;
         entry=ValueAnimator.ofFloat(0,1);
         entry.setDuration(810);entry.addUpdateListener(a->{progress=(float)a.getAnimatedValue();invalidate();});
         entry.start();

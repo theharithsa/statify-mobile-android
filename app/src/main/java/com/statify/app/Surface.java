@@ -58,6 +58,7 @@ abstract class Surface extends androidx.activity.ComponentActivity {
     }
 
     void palette(){
+        display=getResources().getFont(R.font.display);regular=getResources().getFont(R.font.body);
         boolean system=(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
         dark=prefs.getBoolean("dark",system);
         PAPER=dark?Color.BLACK:Color.WHITE;

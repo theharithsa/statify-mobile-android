@@ -65,7 +65,7 @@ final class WidgetPicker {
                     if(kind!=StatifyWidgets.Kind.WRITE)a.usage.record(Usage.Action.WIDGET_PIN);
                     dialog.dismiss();
                     try{
-                        if(manager.requestPinAppWidget(kind.component(a),null,null))return;
+                        if(manager.requestPinAppWidget(kind.component(a),ReaderWidgets.preview(a,kind),null))return;
                     }catch(IllegalStateException|SecurityException blocked){ /* Launcher changed or restricted. */ }
                     a.toast(MANUAL);
                 });

@@ -68,6 +68,22 @@ public final class ThoughtShare extends ComponentActivity {
     private LinearLayout formats;
     private String thought, source, skySlot;
     private SpaceScene scene;
+    private ReaderCatalog.Entry subject;
+    static void openEntry(MainActivity a,ReaderCatalog.Entry entry,float wave){
+        a.startActivity(new Intent(a,ThoughtShare.class).putExtra("readingId",entry.id)
+                .putExtra("dark",a.dark).putExtra("wave",wave));
+    }
+    private boolean allowed(){
+        if(subject==null)return true;
+        LiveClient client=LiveClient.get(this);
+        ReaderCatalog.Entry current=ReaderCatalog.find(this,subject.id);
+        return client.active()&&!client.ending&&reader.equals(client.uid())&&Agreement.current(client.prefs)
+                &&current!=null&&current.text.equals(subject.text);
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        if(!allowed())finish();
+    }
     private Bitmap sky;
     private boolean rendering;
     private ImageView preview;
@@ -105,6 +121,11 @@ public final class ThoughtShare extends ComponentActivity {
         reader=client.uid();
         usage=new Usage(getApplication(),client.prefs);
         thought = getIntent().getStringExtra("thought");
+        if(getIntent().hasExtra("readingId")){
+            subject=ReaderCatalog.find(this,getIntent().getStringExtra("readingId"));
+            if(subject==null||!allowed()){finish();return;}
+            thought=subject.text;
+        }
         if (thought == null || thought.trim().isEmpty()) { finish(); return; }
         source = getIntent().getStringExtra("source");
         if(getIntent().hasExtra("scene")){
@@ -153,7 +174,7 @@ public final class ThoughtShare extends ComponentActivity {
         header.addView(invert);
 
         preview = new ImageView(this);
-        preview.setContentDescription(scene!=null?thought+" "+SpaceFacts.credit(source):source == null ? thought : thought+"\n"+GoodThing.BYLINE+
+        preview.setContentDescription(subject!=null?thought+" "+subject.credit():scene!=null?thought+" "+SpaceFacts.credit(source):source == null ? thought : thought+"\n"+GoodThing.BYLINE+
                 "\nOriginal source · "+source+("NASA".equals(source)?"\n"+GoodThing.DISCLAIMER:""));
         preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         preview.setMinimumHeight(dp(210));
@@ -271,7 +292,9 @@ public final class ThoughtShare extends ComponentActivity {
         }
         String dimensions = WIDTH + " × " + HEIGHT[format] + " px   ·   PNG";
         caption.setText(dimensions);
-        selectedImage = scene==null?render(this, thought, slot, inverted, HEIGHT[format],source):
+        if(!allowed()){finish();return;}
+        selectedImage = subject!=null?new ReaderCards(this,subject.pack,subject.text,inverted,
+                getIntent().getFloatExtra("wave",0),0).render(ReaderCards.Kind.values()[format]):scene==null?render(this, thought, slot, inverted, HEIGHT[format],source):
                 SpaceCard.draw(this,sky,scene,thought,source,skySlot,inverted,HEIGHT[format]);
         preview.setImageBitmap(selectedImage);
         if (animate && ValueAnimator.areAnimatorsEnabled() && LiveClient.get(this).prefs.getBoolean("motion",true)) {
@@ -368,6 +391,7 @@ public final class ThoughtShare extends ComponentActivity {
     private static String filename() { return "Statify-" + UUID.randomUUID() + ".png"; }
 
     private void export(boolean share, Uri destination) {
+        if(!allowed()){finish();return;}
         // Keep the bytes identical to the selected preview, even if the format changes.
         Bitmap image = selectedImage;
         if (!actions.isEnabled()) return;

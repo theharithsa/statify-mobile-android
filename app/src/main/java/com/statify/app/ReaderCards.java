@@ -4,10 +4,10 @@ import android.content.Context;
 import android.graphics.*;
 import android.text.*;
 import android.view.View;
-import com.statify.app.ReaderStudy.Pack;
 
-/** Fixed canvases for local review. Only a bundled reading can supply the text. */
-final class StudyCards {
+
+/** Fixed canvases shared by the reading, launcher and PNG exporter. */
+final class ReaderCards {
     enum Kind {
         STORY(360,640), PORTRAIT(360,450), SQUARE(360,360),
         THOUGHT(350,230), DAYS(164,164), WRITE(164,164), ALL(350,350);
@@ -16,8 +16,8 @@ final class StudyCards {
         boolean widget(){return ordinal()>=THOUGHT.ordinal();}
     }
     private final Context ctx;
-    private final Pack pack;
-    private final String words;
+    private final ReaderPack pack;
+    private final String words,count,daysLabel;
     private final boolean night;
     private final int[] colors;
     private final int paper,ink,tint;
@@ -25,9 +25,9 @@ final class StudyCards {
     private final Paint brush=new Paint(3);
     private Canvas c;
 
-    StudyCards(Context ctx,Pack pack,int slot,boolean night,float shift){
+    ReaderCards(Context ctx,ReaderPack pack,String title,boolean night,float shift,int visits){
         this.ctx=ctx;this.pack=pack;this.night=night;this.shift=shift;
-        words=pack.items[slot].optString("text");
+        words=title;count=Integer.toString(visits);daysLabel=count+(visits==1?" day":" days");
         colors=pack.palette[night?1:0];paper=colors[0];ink=colors[1];tint=colors[2];
     }
     private boolean is(String scene){return scene.equals(pack.scene);}
@@ -37,6 +37,8 @@ final class StudyCards {
     Bitmap render(Kind kind,int w,int h){
         if(!kind.widget()&&(kind.w!=w||kind.h!=h))throw new IllegalArgumentException();
         int density=kind.widget()?2:3;
+        android.util.DisplayMetrics dm=ctx.getResources().getDisplayMetrics();
+        if(kind.widget()&&w*h*4>.55*dm.widthPixels*dm.heightPixels)density=1;
         Bitmap b=Bitmap.createBitmap(w*density,h*density,Bitmap.Config.ARGB_8888);
         c=new Canvas(b);c.scale(density,density);
         if(kind.widget()){
@@ -44,7 +46,7 @@ final class StudyCards {
             outline.addRoundRect(0,0,w,h,Math.min(24,h*.24f),Math.min(24,h*.24f),Path.Direction.CW);
             c.clipPath(outline);
         }
-        StudyPaper surface=new StudyPaper(ctx,pack.scene,colors,night,true);
+        ReaderPaper surface=new ReaderPaper(ctx,pack.scene,colors,night,true);
         surface.position(shift);
         view(surface,0,0,w,h);
         switch(kind){
@@ -62,7 +64,7 @@ final class StudyCards {
     }
     private void plate(float x,float y,int w,int h){
         if(is("interference")||is("canopy"))return;
-        view(new StudyScene(ctx,pack.scene,tint,colors[3],pack.painting,true),x,y,w,h);
+        view(new ReaderScene(ctx,pack.scene,tint,colors[3],pack.painting,true),x,y,w,h);
     }
     private void block(float l,float t,float r,float b,float radius,int color,int opacity){
         brush.setColor(color);brush.setAlpha(opacity);
@@ -76,7 +78,7 @@ final class StudyCards {
             p.setTextSize(size);
             StaticLayout layout=StaticLayout.Builder.obtain(s,0,s.length(),p,(int)w)
                     .setIncludePad(false).setAlignment(center?Layout.Alignment.ALIGN_CENTER:Layout.Alignment.ALIGN_NORMAL)
-                    .setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED).build();
+                    .setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED).build();
             if(layout.getHeight()>h)continue;
             boolean fits=true;
             for(int i=0;i<layout.getLineCount();i++)if(layout.getLineWidth(i)>w+.05f)fits=false;
@@ -127,7 +129,7 @@ final class StudyCards {
         if(h<86||w>h*1.65f){
             block(0,0,w,h,0,paper,210);
             glyph(days,w*.18f,h*.5f,side*.36f);
-            label(days?"12 days":"Write",w*.34f,4,w*.61f,h-8,22,ink,true,false);
+            label(days?daysLabel:"Write",w*.34f,4,w*.61f,h-8,22,ink,true,false);
             return;
         }
         float x=w*(is("folio")?.18f:.13f);
@@ -135,8 +137,8 @@ final class StudyCards {
         if(is("gallery")||is("folio")||is("lattice")||is("ink"))plate(w*.5f,h*.045f,(int)(w*.45f),(int)(h*.325f));
         glyph(days,x+side*.085f,h*.24f,side*.17f);
         if(days){
-            label("12",x,h*.37f,w-x,h*.35f,side*.33f,ink,true,false);
-            label("days",x,h*.72f,w-x,h*.17f,side*.135f,ink,false,false);
+            label(count,x,h*.37f,w-x,h*.35f,side*.33f,ink,true,false);
+            label(count.equals("1")?"day":"days",x,h*.72f,w-x,h*.17f,side*.135f,ink,false,false);
         }else{
             block(x,h*.55f,w-x,h*.55f+.75f,0,tint,145);
             label("Write",x,h*.61f,w-2*x,h*.29f,side*.195f,ink,true,false);
@@ -178,7 +180,7 @@ final class StudyCards {
         for(int i=0;i<2;i++){
             float x=w*(.25f+i*.5f);
             glyph(i==0,x,y-15,23);
-            label(i==0?"12 days":"Write",x-w*.22f,y+2,w*.44f,29,18,ink,true,true);
+            label(i==0?daysLabel:"Write",x-w*.22f,y+2,w*.44f,29,18,ink,true,true);
         }
     }
 }

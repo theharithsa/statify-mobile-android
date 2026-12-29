@@ -1,3 +1,7 @@
+## Integrated reader · issue #82
+
+Reviewed base `d3cadbd`. Use the production activity in the offline runner and the separate study for fixture review. Verify signed sync, external targets, accessibility and real devices before release.
+
 ## Reader study · widgets and sharing
 
 [Issue #82](https://github.com/theharithsa/statify-mobile-android/issues/82) · Base b9a933a. Use Preferences to inspect all widget targets, the guide, sample days and reminder wording. The share control opens a local image preview. Check the launcher confirmation, the pinned result and a cold start. Continue with physical launcher and accessibility checks before any production integration.

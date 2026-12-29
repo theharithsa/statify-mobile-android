@@ -7,7 +7,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.widget.RemoteViews;
 import com.statify.app.ReaderStudy.Pack;
-import com.statify.app.StudyCards.Kind;
+import com.statify.app.ReaderCards.Kind;
 import java.util.List;
 
 /** Isolated launcher providers. No production state, visit accounting or note data. */
@@ -60,7 +60,7 @@ public abstract class StudyWidget extends AppWidgetProvider {
     static RemoteViews views(Context ctx,Pack pack,int slot,boolean dark,float wave,Kind kind,int w,int h){
         boolean all=kind==Kind.ALL;
         RemoteViews v=new RemoteViews(ctx.getPackageName(),all?R.layout.widget_all:R.layout.widget_single);
-        v.setImageViewBitmap(all?R.id.widget_art:R.id.widget_root,new StudyCards(ctx,pack,slot,dark,wave).render(kind,w,h));
+        v.setImageViewBitmap(all?R.id.widget_art:R.id.widget_root,new ReaderCards(ctx,pack,pack.items[slot].optString("text"),dark,wave,12).render(kind,w,h));
         if(all){
             bind(ctx,v,pack,slot,R.id.widget_thought,Kind.THOUGHT);
             bind(ctx,v,pack,slot,R.id.widget_days,Kind.DAYS);

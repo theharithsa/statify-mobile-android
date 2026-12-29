@@ -400,8 +400,19 @@ final class SavedReadings {
             if(!date.equals(item.writingDate()))stamp=FULL.format(item.writingDate())+" · "+stamp;
             kind="Your writing · "+stamp;
         }
-        if(SavedThought.reflection(a,item,title)!=null)kind+="  ·  Read reflection";
-        details(row,kind,title==null?"Private writing":title);
+        ReaderCatalog.Entry subject=ReaderCatalog.find(a,id);
+        if(subject!=null&&!showWriting)kind=subject.pack.name+"  ·  "+kind;
+        if(subject!=null||SavedThought.reflection(a,item,title)!=null)kind+="  ·  Read reflection";
+        if(subject!=null&&!showWriting){
+            int[] palette=subject.pack.palette[a.dark?1:0];
+            row.setBackgroundColor(palette[0]);
+            row.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(12));
+            LinearLayout info=a.column();
+            info.addView(a.type(kind,14,palette[2],true));
+            info.addView(a.type(title,19,palette[1],true));
+            info.addView(a.type(subject.credit(),13,palette[2],false));
+            a.flex(row,info);
+        }else details(row,kind,title==null?"Private writing":title);
         if(title!=null){
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.addView(new Glyph(a,Surface.RIGHT,a.MUTED,16),dp(18),dp(36));
@@ -413,6 +424,10 @@ final class SavedReadings {
                     a.bookmarkChanged();
                 }
                 if(!title.equals(item.title(a))){a.draw(0);return;}
+                if(subject!=null){
+                    a.subjects.open(subject,EditionBook.window(item.editionDate(),Integer.parseInt(item.edition.substring(11))));
+                    return;
+                }
                 a.reading=new ReadingLayer(a,row,"Thought");
                 a.reading.savedThought(item,title);
             });

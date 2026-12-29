@@ -5,9 +5,13 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Integrated reader
+
+Use [integrated checks](../../docs/testing.md#integrated-reader-checks) when touching ReaderMode, ReaderCatalog, ReaderCards or widgets. Only local assets determine appearance. Verify trusted source pins and expiry before opening, saving or sharing a public ID. Keep edition history separate. Use the existing secure editor and signed widget routes. Omit draft text and study launchers from regular packages.
+
 ## Reader study
 
-Use only StudyWidget in the isolated manifest. Test all four launcher providers with local sample data. A PendingIntent must identify the exact public reading and action across edition changes. A missing reading falls back to the active one. Never count widget draws or pass writing into StudyCards. Inspect all three fixed image sizes in both appearances.
+Use only StudyWidget in the isolated manifest. Test all four launcher providers with local sample data. A PendingIntent must identify the exact public reading and action across edition changes. A missing reading falls back to the active one. Never count widget draws or pass writing into ReaderCards. Inspect all three fixed image sizes in both appearances.
 
 Use the subject’s own composition and surface material. Preserve the shared action order and the bookmark across layouts. Give every gesture a labelled alternative. Check frame stability with Android animations disabled and confirm that writing stays off all card and capture paths.
 

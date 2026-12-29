@@ -102,6 +102,8 @@ final class WidgetState {
         SharedPreferences prefs = client.prefs;
         String pin = VisibleThought.id(prefs, window);
         Set<String> categories = new EditionBook(prefs).categories();
+        ReaderCatalog.Entry entry=ReaderCatalog.get(client.app).current(categories,window);
+        if(entry!=null)return new Preview(entry.id,entry.text,prefs.getLong(ReaderCatalog.UNTIL,0),false);
         if(SpaceFacts.only(categories)||SpaceFacts.mixed(categories,window)){
             SpaceFacts book=new SpaceFacts(client.app,prefs);
             SpaceFacts.Fact fact=book.forWindow(window,false);

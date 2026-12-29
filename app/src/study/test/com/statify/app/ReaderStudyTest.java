@@ -111,12 +111,12 @@ public class ReaderStudyTest {
         java.util.List<ReaderStudy.Pack> packs=ReaderStudy.load(ctx);
         for(int i=0;i<packs.size();i++)for(boolean dark:new boolean[]{false,true})for(int j=0;j<3;j++){
             int n=i,slot=j;
-            for(StudyCards.Kind kind:StudyCards.Kind.values()){
+            for(ReaderCards.Kind kind:ReaderCards.Kind.values()){
                 android.graphics.Bitmap[] result=new android.graphics.Bitmap[1];
-                screen.onActivity(a->result[0]=new StudyCards(a,packs.get(n),slot,dark,0).render(kind));
+                screen.onActivity(a->result[0]=new ReaderCards(a,packs.get(n),packs.get(n).items[slot].optString("text"),dark,0,12).render(kind));
                 android.graphics.Bitmap bitmap=result[0];
-                assertEquals(kind.w*(kind.widget()?2:3),bitmap.getWidth());
-                assertEquals(kind.h*(kind.widget()?2:3),bitmap.getHeight());
+                assertEquals(kind.w*(kind.widget()?((kind.w*kind.h*4>.55*ctx.getResources().getDisplayMetrics().widthPixels*ctx.getResources().getDisplayMetrics().heightPixels)?1:2):3),bitmap.getWidth());
+                assertEquals(kind.h*(kind.widget()?((kind.w*kind.h*4>.55*ctx.getResources().getDisplayMetrics().widthPixels*ctx.getResources().getDisplayMetrics().heightPixels)?1:2):3),bitmap.getHeight());
                 if(capture&&slot==0){
                     String name="card-"+i+"-"+(dark?"night":"day")+"-"+kind+".png";
                     try(OutputStream out=ctx.openFileOutput(name,0)){
@@ -126,10 +126,10 @@ public class ReaderStudyTest {
                 bitmap.recycle();
             }
             screen.onActivity(a->{
-                StudyCards renderer=new StudyCards(a,packs.get(n),slot,dark,0);
-                for(StudyCards.Kind kind:StudyWidget.TYPES){
-                    int min=kind==StudyCards.Kind.ALL?250:110;
-                    renderer.render(kind,min,kind==StudyCards.Kind.WRITE?40:min).recycle();
+                ReaderCards renderer=new ReaderCards(a,packs.get(n),packs.get(n).items[slot].optString("text"),dark,0,12);
+                for(ReaderCards.Kind kind:StudyWidget.TYPES){
+                    int min=kind==ReaderCards.Kind.ALL?250:110;
+                    renderer.render(kind,min,kind==ReaderCards.Kind.WRITE?40:min).recycle();
                 }
             });
         }
@@ -150,12 +150,12 @@ public class ReaderStudyTest {
             }
             assertTrue(provider.getSimpleName(),found);
         }
-        for(StudyCards.Kind kind:StudyWidget.TYPES){
+        for(ReaderCards.Kind kind:StudyWidget.TYPES){
             screen.onActivity(a->{
                 ReaderStudy.Pack pack=all.get(3);
                 RemoteViews v=StudyWidget.views(a,pack,1,true,0,kind,kind.w,kind.h);
                 View view=v.apply(a,new FrameLayout(a));
-                boolean combined=kind==StudyCards.Kind.ALL;
+                boolean combined=kind==ReaderCards.Kind.ALL;
                 int[] targets=combined?new int[]{R.id.widget_thought,R.id.widget_days,R.id.widget_write}:new int[]{R.id.widget_root};
                 for(int i=0;i<targets.length;i++){
                     View button=view.findViewById(targets[i]);
@@ -168,13 +168,13 @@ public class ReaderStudyTest {
     @Test public void widgetIdentityAndTargets()throws Exception{
         android.app.Instrumentation runner=InstrumentationRegistry.getInstrumentation();
         android.content.Context ctx=runner.getTargetContext();
-        android.app.PendingIntent previous=StudyWidget.link(ctx,StudyCards.Kind.THOUGHT,field(0,0,"id"));
-        assertFalse(previous.equals(StudyWidget.link(ctx,StudyCards.Kind.THOUGHT,field(0,1,"id"))));
+        android.app.PendingIntent previous=StudyWidget.link(ctx,ReaderCards.Kind.THOUGHT,field(0,0,"id"));
+        assertFalse(previous.equals(StudyWidget.link(ctx,ReaderCards.Kind.THOUGHT,field(0,1,"id"))));
         tap("Evening");
         previous.send();
         await(field(0,0,"close"));
         tap("Back");expect(field(0,1,"text"));
-        StudyWidget.link(ctx,StudyCards.Kind.THOUGHT,"withdrawn").send();
+        StudyWidget.link(ctx,ReaderCards.Kind.THOUGHT,"withdrawn").send();
         await(field(0,1,"close"));tap("Back");
         tap("Preferences");tap("How to use Statify");tap("Try a widget");
         tap(spoken(0,1));expect(field(0,1,"close"));tap("Back");

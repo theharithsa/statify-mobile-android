@@ -6,7 +6,7 @@ import android.graphics.*;
 import android.view.*;
 
 /** Local direct manipulation. A tap on the labelled companion control is equivalent. */
-final class StudyScene extends View {
+final class ReaderScene extends View {
     private final Paint p=new Paint(3);
     private final Path path=new Path();
     private final RectF box=new RectF();
@@ -24,11 +24,11 @@ final class StudyScene extends View {
     private int focus=-1;
     private ValueAnimator enter;
 
-    StudyScene(Context ctx,String scene,int color,int light,Bitmap image,boolean freeze){
+    ReaderScene(Context ctx,String scene,int color,int light,Bitmap image,boolean freeze){
         super(ctx);style=scene;ink=color;tint=light;picture=image;still=freeze;
         ions[0]=ball(0xffd7ebff,0xff5178bb,0xff132c52);
         ions[1]=ball(0xffd2ffef,0xff22ab8d,0xff004137);
-        pinch=new ScaleGestureDetector(ctx,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
+        pinch=still?null:new ScaleGestureDetector(ctx,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
             @Override public boolean onScale(ScaleGestureDetector d){
                 zoom=Math.min(3,Math.max(1,zoom*d.getScaleFactor()));invalidate();return true;
             }
@@ -39,7 +39,7 @@ final class StudyScene extends View {
     }
     @Override protected void onAttachedToWindow(){
         super.onAttachedToWindow();
-        if(still||!ValueAnimator.areAnimatorsEnabled())return;
+        if(still||!ValueAnimator.areAnimatorsEnabled()||(getContext() instanceof Surface&&!((Surface)getContext()).motion()))return;
         enter=ValueAnimator.ofFloat(0,1);enter.setDuration(780);
         enter.addUpdateListener(a->{f=(float)a.getAnimatedValue();invalidate();});enter.start();
     }
@@ -54,7 +54,7 @@ final class StudyScene extends View {
     }
     @Override public boolean onTouchEvent(MotionEvent e){
         if(still)return false;
-        if(style.equals("gallery"))pinch.onTouchEvent(e);
+        if(style.equals("gallery"))if(pinch!=null)pinch.onTouchEvent(e);
         float u=e.getX(),v=e.getY();
         switch(e.getActionMasked()){
             case MotionEvent.ACTION_DOWN:dx=u;dragging=false;return true;
