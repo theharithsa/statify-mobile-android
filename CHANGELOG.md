@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## Android 0.17.2 · build 31
 
 - Synced writing can reopen on the same linked phone after sign-out. Saved shows when sync needs attention. Pending changes keep you signed in while they retry.
 - Earlier sign-outs may still require a recovery key or a linked phone that has it.

@@ -15,6 +15,7 @@ final class EditionBook {
         selected.retainAll(Arrays.asList(Edition.categories));
         if (SpaceFacts.open(data) && data.getStringSet("categories", Collections.emptySet()).contains("space"))
             selected.add("space");
+        for(String key:ReaderCatalog.IDS)if(data.getStringSet("categories",Collections.emptySet()).contains(key))selected.add(key);
         return selected;
     }
 

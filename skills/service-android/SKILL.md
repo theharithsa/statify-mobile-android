@@ -5,11 +5,27 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Android 0.17.2 · build 31
+
+[Return to Saved](https://github.com/theharithsa/statify-mobile-android/issues/84) combines the build 30 reader with the account return fix. Keep the existing content gates. Verify an upgrade from 30 and a clean install. Use the same signed bundle for internal testing and closed Alpha. Check both Play track states separately and retain the mapping privately.
+
 ## Account return and pending saves
 
 Check [issue #84](https://github.com/theharithsa/statify-mobile-android/issues/84) and the [return checks](../../docs/testing.md). Keep the reader store empty on sign-out. Preserve only the backup key wrapped by WritingReturn for that account and installation. Require current agreement, approved device, writing sync and authenticated cloud restore before accepting a key. Invalidate the handoff after restoration or removal. Do not carry notes, public saves, released text or server grants through sign-out. Keep link approval mandatory on a new phone.
 
 Check queues before setting LiveClient.ending. After an interrupted enrollment check local marks and newly kept notes as well as active outboxes. Keep deletion and revoked-device sign-out accessible. Exercise the combined bookmark and writing case and session turnover with DeviceLinkTest, SavedSyncTest and WritingBackupTest.
+
+## Integrated reader
+
+Use [integrated checks](../../docs/testing.md#integrated-reader-checks) when touching ReaderMode, ReaderCatalog, ReaderCards or widgets. Only local assets determine appearance. Verify trusted source pins and expiry before opening, saving or sharing a public ID. Keep paragraph insets aligned, including highlighted paragraphs beside a decorative margin. Keep edition history separate. Verify that the Saved row opens its own reading, reports only that public ID and never puts writing into the illustrated row. Use the existing secure editor and signed widget routes. Omit draft text and study launchers from regular packages.
+
+## Reader study
+
+Use only StudyWidget in the isolated manifest. Test all four launcher providers with local sample data. A PendingIntent must identify the exact public reading and action across edition changes. A missing reading falls back to the active one. Never count widget draws or pass writing into ReaderCards. Inspect all three fixed image sizes in both appearances.
+
+Use the subject’s own composition and surface material. Preserve the shared action order and the bookmark across layouts. Give every gesture a labelled alternative. Check frame stability with Android animations disabled and confirm that writing stays off all card and capture paths.
+
+See [isolated layout checks](../../docs/testing.md#reader-study). Keep the study source set opt-in, debug only and independent of normal accounts. Use a separate application ID, synthetic text and local approved fixture files. A standard debug or release APK must contain no study data. Keep the category size cycle safe for a longer list.
 
 ## Android 0.17.1 · build 30
 

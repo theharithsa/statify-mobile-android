@@ -50,13 +50,17 @@ final class PauseBook {
                     UUID.nameUUIDFromBytes(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString());
         }
         // Offline or legacy text has no verifiable server association.
+        boolean tracksEdition() { return issued()&&!ReaderCatalog.id(thoughtId); }
         boolean issued() { return !thoughtId.isEmpty(); }
         String publicId(android.content.Context app){
             if(issued())return thoughtId;
             if(!localId.isEmpty())return localId;
             return ThoughtLibrary.originalId(app,text);
         }
-        String title(android.content.Context app){return OnlineLibrary.resolve(publicId(app),text);}
+        String title(android.content.Context app){
+            String id=publicId(app);
+            return ReaderCatalog.id(id)?ReaderCatalog.title(app,id):OnlineLibrary.resolve(id,text);
+        }
         boolean empty() { return !saved && line.isEmpty(); }
         LocalDate editionDate(){return LocalDate.parse(edition.substring(0,10));}
         LocalDate writingDate(){return keptAt==null?editionDate():keptAt.toLocalDate();}

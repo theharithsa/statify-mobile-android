@@ -22,6 +22,7 @@ final class ReaderGuide {
     private long window=-1;
     private HomeEdition edition;
     private SpaceFacts.Fact fact;
+    private ReaderCatalog.Entry subject;
     private LinearLayout footer,header;
     private GuideLandscape art;
     private View hintTarget;
@@ -70,7 +71,7 @@ final class ReaderGuide {
         showing=false;
         art=null;header=footer=null;
     }
-    void reset(){widget=growth=origin=originScroll=0;step=WHY;window=-1;offset=0;edition=null;fact=null;reader=null;}
+    void reset(){widget=growth=origin=originScroll=0;step=WHY;window=-1;offset=0;edition=null;fact=null;subject=null;reader=null;}
     boolean previous(){
         if(!showing||step==WHY)return false;
         if(step==INDEX)turn(origin);
@@ -85,18 +86,20 @@ final class ReaderGuide {
             EditionThought ready=a.live.get(window);
             if(ready!=null||!a.live.waiting)edition=new HomeEdition(a,ready);
         }
+        if(subject!=null)return ReaderCatalog.find(a,subject.id)==subject;
         return fact!=null?fact==a.universe.guideFact():edition!=null&&edition.current();
     }
     void show(){
         boolean first=window==-1;
-        if(!a.universe.inside())HomeEdition.sky(a);
+        if(!a.universe.inside()&&!a.subjects.immersive())HomeEdition.sky(a);
         a.homeEdition=null;
         reader=a.live.client.uid();
         if(!first&&window!=a.currentWindow()){step=OPEN;offset=0;}
         window=a.shownWindow=a.currentWindow();
+        subject=a.subjects.current();
         fact=a.universe.guideFact();
         edition=null;
-        if(fact==null){
+        if(fact==null&&subject==null){
             EditionThought shown=a.live.get(window);
             if(shown!=null||!a.live.waiting)edition=new HomeEdition(a,shown);
         }
@@ -177,7 +180,7 @@ final class ReaderGuide {
             a.body.setOnClickListener(v->{if(step==page)turn(OPEN);});
             a.body.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             primary("Read today’s words",()->turn(OPEN));
-        }else if(step==WRITE&&(fact!=null||edition!=null)){
+        }else if(step==WRITE&&(subject!=null||fact!=null||edition!=null)){
             a.space();
             a.body.addView(new WisdomArt(a,"write",true),-1,a.dp(Math.min(220,Math.max(112,a.height()-470))));
             a.space();
@@ -237,10 +240,10 @@ final class ReaderGuide {
             tip("Share the words","When Share is available, choose a Story, portrait or square image. Your private writing stays out of the picture.");
             tip("Read on your schedule","Set reminders in Settings → Notifications. You can return to any chapter from Settings → How to use Statify.");
             primary("Start my day",()->a.reset(MainActivity.HOME));
-        }else if(fact==null&&edition==null){
+        }else if(fact==null&&edition==null&&subject==null){
             a.space();a.center("Finding today’s words…",17,a.MUTED,8);a.space();
         }else {
-            String words=fact!=null?fact.text:edition.words();
+            String words=subject!=null?subject.text:fact!=null?fact.text:edition.words();
             if(step==OPEN){
                 eyebrow(Math.floorMod(window,4)==1?"THIS MORNING":"THIS EVENING");
                 TextView quote=title(words);
@@ -253,7 +256,11 @@ final class ReaderGuide {
                 eyebrow("TODAY’S READING");
                 title(words).setTextSize(25);
                 a.body.addView(new Horizon(a,a.dark,a.zone(),a.motion()),-1,a.dp(55));
-                if(fact!=null){
+                if(subject!=null){
+                    paragraph(subject.data.optJSONArray("reading").optString(0));
+                    paragraph(subject.data.optJSONArray("reading").optString(1));
+                    paragraph(subject.data.optString("close"));source(subject.credit(),subject.url);
+                }else if(fact!=null){
                     paragraph(fact.first);paragraph(fact.second);paragraph(fact.close);
                     source(fact.source,fact.url);
                 }else{
@@ -330,9 +337,9 @@ final class ReaderGuide {
     private void widgets(){
         StatifyWidgets.Kind[] kinds=StatifyWidgets.Kind.values();
         StatifyWidgets.Kind kind=kinds[widget];
-        String words=fact!=null?fact.text:edition==null||edition.restricted()?null:edition.words();
+        String words=subject!=null?subject.text:fact!=null?fact.text:edition==null||edition.restricted()?null:edition.words();
         a.space();
-        View preview=GuideIllustration.widget(a,kind,window,words,fact==null?null:fact.scene);
+        View preview=subject!=null?ReaderWidgets.example(a,kind,subject):GuideIllustration.widget(a,kind,window,words,fact==null?null:fact.scene);
         android.graphics.drawable.GradientDrawable backdrop=a.capsule(a.SOFT,0);
         backdrop.setCornerRadius(a.dp(24));preview.setBackground(backdrop);
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,a.dp(Math.min(236,Math.max(135,a.height()-504))));
@@ -430,7 +437,7 @@ final class ReaderGuide {
             icon.animate().translationY(0).scaleX(1).scaleY(1).setDuration(SAVE_MS).setInterpolator(Surface.EASE);
         }
     }
-    private PauseBook.Item item(){return fact==null?edition.item():a.universe.item(fact);}
+    private PauseBook.Item item(){return subject!=null?subject.pause(a,window):fact==null?edition.item():a.universe.item(fact);}
     private void source(String name,String url){
         TextView link=a.label(name+" ↗",16,a.INK,14);
         link.setMinHeight(a.dp(52));a.click(link,()->{if(current())a.openSource(url);});buttonRole(link);

@@ -1,6 +1,26 @@
+## Android 0.17.2 · build 31
+
+[Return to Saved](https://github.com/theharithsa/statify-mobile-android/issues/84) combines the build 30 reader with the account return fix. Keep the existing content gates. Verify an upgrade from 30 and a clean install. Use the same signed bundle for internal testing and closed Alpha. Check both Play track states separately and retain the mapping privately.
+
 ## [Return to Saved](https://github.com/theharithsa/statify-mobile-android/issues/84)
 
 Based on 6b27faf. Check the fix on the candidate containing the latest reader screens too. Coordinate [the guide and policy](https://github.com/theharithsa/statify/pull/89) before distribution. Existing sign-outs have no automatic key recovery if the old installation has already erased the key. Confirm the real-device handoff and latest cloud snapshot with synthetic data before release. Do not inspect reader content or log recovery material.
+
+## Integrated reader · issue #82
+
+Reviewed base `d3cadbd`. Use the production activity in the offline runner and the separate study for fixture review. Check paragraph alignment at 200% and recheck illustrated Saved entries, reading prompts and report routing after a source change. Verify signed sync, external targets, accessibility and real devices before release.
+
+## Reader study · widgets and sharing
+
+[Issue #82](https://github.com/theharithsa/statify-mobile-android/issues/82) · Base b9a933a. Use Preferences to inspect all widget targets, the guide, sample days and reminder wording. The share control opens a local image preview. Check the launcher confirmation, the pinned result and a cold start. Continue with physical launcher and accessibility checks before any production integration.
+
+## Second reader study · c4f290e baseline
+
+Android #83 now tests scene actions, bookmarked readings and non-exporting layouts in a separate sandbox. The writing screen discards text. Run the surfaces test before review and keep the study off the Play path.
+
+## [Issue 82](https://github.com/theharithsa/statify-mobile-android/issues/82) · Reader study
+
+Reviewed base `6b27fafe9569f31dc2ec19e0d08a4c42be8ce64c`. The isolated layout study passed both instrumentation tests on a disposable emulator at normal and 200% font scale. Existing Space tests and unit tests passed separately. See [testing](../../docs/testing.md#reader-study). Review motion and accessibility on a physical device before integrating. No release or sign-in changes.
 
 ## Android 0.17.1 · build 30
 
