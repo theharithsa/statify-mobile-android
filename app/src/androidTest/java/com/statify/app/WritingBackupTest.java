@@ -158,6 +158,22 @@ public final class WritingBackupTest {
         assertEquals(1,sent);
     }
 
+    @Test public void noSignOutWhileAnEncryptedEditIsOnlyOnThisPhone()throws Exception{
+        assertTrue(book.storeWriting(note));
+        assertTrue(act("auto","").startsWith("Encrypted"));
+        offline=true;
+        assertTrue(book.storeWriting(note.write("Updated",java.time.LocalDateTime.now())));
+        flow.screen.onActivity(a->{
+            assertTrue(flow.client.writingBackup.pending());
+            a.live.end(a,false);
+            assertFalse(a.live.ending);
+            assertTrue(flow.client.active());
+            assertFalse(flow.client.unregistered);
+        });
+        assertEquals("Updated",book.items().get(0).line);
+        assertTrue(flow.client.writingBackup.pending());
+    }
+
     @Test public void firstKeepCreatesOneKeyAndOtherPhonesNeedItBeforeMerging()throws Exception{
         assertTrue(store.getBoolean(DeviceSync.WRITING,false));
         assertTrue(book.storeWriting(note));

@@ -5,6 +5,12 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Account return and pending saves
+
+Check [issue #84](https://github.com/theharithsa/statify-mobile-android/issues/84) and the [return checks](../../docs/testing.md). Keep the reader store empty on sign-out. Preserve only the backup key wrapped by WritingReturn for that account and installation. Require current agreement, approved device, writing sync and authenticated cloud restore before accepting a key. Invalidate the handoff after restoration or removal. Do not carry notes, public saves, released text or server grants through sign-out. Keep link approval mandatory on a new phone.
+
+Check queues before setting LiveClient.ending. After an interrupted enrollment check local marks and newly kept notes as well as active outboxes. Keep deletion and revoked-device sign-out accessible. Exercise the combined bookmark and writing case and session turnover with DeviceLinkTest, SavedSyncTest and WritingBackupTest.
+
 ## Android 0.17.1 · build 30
 
 Credit a Space reading through `SpaceFacts.credit`, in the reader, on share images and in content descriptions. The text is AI-written: never label it as a statement by NASA or ISRO, and never imply that either reviewed it. Keep the link to the source page.
@@ -206,3 +212,5 @@ Use [the reader contract](../../docs/statify.md#one-good-thing) and [disclosure 
 GoodThing validates the bounded public file independently. Accept only the reviewed NASA Earth Observatory article path there. Never import editorial seed permissions into the Internet parser. Preserve attribution and the NASA disclaimer only on NASA items. Check the [device journeys](../../docs/testing.md#daily-card-checks). Never include a line, tradition, URL, card preference, or private response in analytics, cloud history or reminders.
 
 For analytics regression checks, inject the offline event sink through AppFlows. Tap the real reader controls to distinguish opening from collapsing or saving, and cover both No and withdrawal. Before exercising the share editor, wait for its resumed activity and visible control. Main thread idle alone cannot prove a new activity is ready.
+
+In AppFlows, keep the history-only case separate from backup availability. With enrollment unavailable, assert that sign-out retains the edit. Enable the synthetic backup, await its receipt and verify sign-out clears the reader.
