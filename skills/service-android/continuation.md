@@ -1,3 +1,7 @@
+## Reader study · widgets and sharing
+
+[Issue #82](https://github.com/theharithsa/statify-mobile-android/issues/82) · Base b9a933a. Use Preferences to inspect all widget targets, the guide, sample days and reminder wording. The share control opens a local image preview. Check the launcher confirmation, the pinned result and a cold start. Continue with physical launcher and accessibility checks before any production integration.
+
 ## Second reader study · c4f290e baseline
 
 Android #83 now tests scene actions, bookmarked readings and non-exporting layouts in a separate sandbox. The writing screen discards text. Run the surfaces test before review and keep the study off the Play path.

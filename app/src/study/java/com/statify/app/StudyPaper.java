@@ -73,6 +73,8 @@ final class StudyPaper extends View {
             case "interference":
                 if(field!=null && c.isHardwareAccelerated() && Build.VERSION.SDK_INT>=33){
                     pen(ink,1,0);p.setShader(field.get(400,(int)H,dark,shift,progress));c.drawRect(0,0,400,H,p);p.setShader(null);
+                }else if(still&&!c.isHardwareAccelerated()){
+                    stillField(c,H);
                 }else{
                     for(int j=0;j<2;j++){
                         float x=j==0?86+shift*90:314;
@@ -116,6 +118,34 @@ final class StudyPaper extends View {
         }
         if(grain!=null){pen(ink,1,0);p.setShader(grain);c.drawRect(0,0,400,H,p);p.setShader(null);}
         c.restore();
+    }
+    // Launcher and share images use a software canvas. Sample the same two wave
+    // sources as the live shader, leaving a quiet band for the reading.
+    private void stillField(Canvas c,float h){
+        int w=360,rows=Math.max(1,Math.round(h*w/400));
+        int[] pixels=new int[w*rows];
+        for(int y=0;y<rows;y++){
+            double v=(double)y/rows;
+            double mask=fade(.07,.17,Math.abs(v-.456))*fade(.10,.195,v)*(1-fade(.70,.80,v));
+            for(int x=0;x<w;x++){
+                double u=(double)x/w;
+                double a=Math.hypot(u-.25-.21*shift,(y-.305*rows)/w);
+                double b=Math.hypot(u-.75,(y-.67*rows)/w);
+                double mix=.5+.25*(Math.cos(112*a+6)+Math.cos(112*b+6));
+                double f=(.12+mix*mix*1.65)*Math.exp(-4.2*Math.min(a,b));
+                double hot=Math.exp(-90*Math.min(a,b));
+                pixels[y*w+x]=dark?Color.rgb(channel(.015+mask*(.015*f+.16*f*f+1.9*hot)),
+                        channel(.045+mask*(.32*f+.83*f*f+1.9*hot)),channel(.104+mask*(.72*f+.95*f*f+1.9*hot))):
+                        Color.rgb(channel(.92-mask*(.71*f+hot)),channel(.97-mask*(.47*f+hot)),channel(1-mask*(.19*f+hot)));
+            }
+        }
+        Bitmap wave=Bitmap.createBitmap(pixels,w,rows,Bitmap.Config.ARGB_8888);
+        c.drawBitmap(wave,null,new RectF(0,0,400,h),new Paint(Paint.FILTER_BITMAP_FLAG));wave.recycle();
+    }
+    private static int channel(double x){return (int)Math.min(255,Math.max(0,x*255));}
+    private static double fade(double low,double high,double x){
+        double f=Math.max(0,Math.min(1,(x-low)/(high-low)));
+        return f*f*(3-2*f);
     }
     private void vellum(Canvas c,float h){
         pen(ink,1,0);
@@ -171,7 +201,7 @@ final class StudyPaper extends View {
         }
         pen(light,.71f,9);c.drawLine(mid-68,h,mid+68,0,p);
         pen(tint,.82f,2.8f);c.drawLine(mid-68,h,mid-68+136*read,h*(1-read),p);
-        if(!compact&&!still){
+        if(!compact||still){
             dew(c,102,h*.338f,23);dew(c,139,h*.312f,8);dew(c,227,h*.28f,11);
             dew(c,193,h*.344f,5);dew(c,308,h*.355f,13);
         }

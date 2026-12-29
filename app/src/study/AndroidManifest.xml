@@ -10,5 +10,25 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <receiver android:name=".StatifyWidgets$Thought" tools:node="remove"/>
+        <receiver android:name=".StudyWidget$Thought" android:label="Study · Thought" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/pin_thought"/>
+        </receiver>
+        <receiver android:name=".StatifyWidgets$Days" tools:node="remove"/>
+        <receiver android:name=".StudyWidget$Days" android:label="Study · Days" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/pin_days"/>
+        </receiver>
+        <receiver android:name=".StatifyWidgets$Write" tools:node="remove"/>
+        <receiver android:name=".StudyWidget$Write" android:label="Study · Write" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/pin_write"/>
+        </receiver>
+        <receiver android:name=".StatifyWidgets$Good" tools:node="remove"/>
+        <receiver android:name=".StudyWidget$All" android:label="Study · All" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/pin_all"/>
+        </receiver>
     </application>
 </manifest>
