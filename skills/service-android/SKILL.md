@@ -212,3 +212,5 @@ Use [the reader contract](../../docs/statify.md#one-good-thing) and [disclosure 
 GoodThing validates the bounded public file independently. Accept only the reviewed NASA Earth Observatory article path there. Never import editorial seed permissions into the Internet parser. Preserve attribution and the NASA disclaimer only on NASA items. Check the [device journeys](../../docs/testing.md#daily-card-checks). Never include a line, tradition, URL, card preference, or private response in analytics, cloud history or reminders.
 
 For analytics regression checks, inject the offline event sink through AppFlows. Tap the real reader controls to distinguish opening from collapsing or saving, and cover both No and withdrawal. Before exercising the share editor, wait for its resumed activity and visible control. Main thread idle alone cannot prove a new activity is ready.
+
+In AppFlows, keep the history-only case separate from backup availability. With enrollment unavailable, assert that sign-out retains the edit. Enable the synthetic backup, await its receipt and verify sign-out clears the reader.

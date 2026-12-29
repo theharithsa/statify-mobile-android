@@ -265,3 +265,5 @@ The candidate changes only active flags for [eleven noon-only IDs](../../docs/no
 ### Integrated test follow-up
 
 An animation-disabled API 37 run caught an early share-editor assertion. The editor was displayed only after the test queried the activity lifecycle. With a bounded wait for the live button, that journey and two new offline event tests passed. The tests exercise all three opens, withdrawal, story collapse, bookmarking and private editor entry. None uses a configured sender. Rerun the entire suite and inspect the checks on the final PR head.
+
+For #84, repeat AppFlows.optionalCloudHistoryDoesNotUploadWordsOrRequireLearning with the device-link and writing tests. Confirm pending sign-out protection even when the history service has already acknowledged the writing flag.
