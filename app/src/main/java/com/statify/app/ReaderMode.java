@@ -147,13 +147,59 @@ final class ReaderMode {
         if(extra!=null)add(control("One more thing   ↗",()->open(extra,a.shownWindow)),6);
         return true;
     }
+    void writing(PauseBook.Item note){
+        if(!full||!entry.id.equals(note.thoughtId))return;
+        if(is("gallery")||is("lattice")){
+            a.body.addView(scene(true),-1,dp(110));
+            a.center(is("gallery")?pack.source:"NaCl    /    FIELD NOTES",14,tint,8);
+        }
+        if(is("folio"))a.label("Notes in the margin",16,tint,14);
+        if(is("ink"))a.label("Your reply",16,tint,14);
+        a.label(item.optString("close"),21,ink,14);
+    }
+    void writingProgress(int length){
+        if(full&&LINE.equals(a.page)&&is("canopy")&&a.motion())ground.scroll(Math.min(1f,length*.015f));
+    }
+    void shelf(LinearLayout info,Entry e,int[] colors){
+        ReaderPack p=e.pack;
+        if(p.scene.equals("interference")){
+            View band=new View(a);
+            band.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xff6342ae,0xff2672cb,0xff11a291,0xffecc459,0xffde6262}));
+            info.addView(band,-1,dp(4));return;
+        }
+        ReaderScene plate=new ReaderScene(a,p.scene,colors[2],colors[3],p.painting,true);
+        plate.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        info.addView(plate,-1,dp(p.scene.equals("gallery")?132:76));
+        if(p.scene.equals("folio"))info.addView(a.type("17 December 1903",14,colors[2],true));
+        if(p.scene.equals("lattice"))info.addView(a.type("NaCl",17,colors[2],true));
+    }
     void reading(){
         if(entry==null||!valid(entry)){a.label("This reading is no longer available.",18,a.INK,26);a.button("Today",true,16,()->a.reset(HOME));return;}
         body=a.body;
         if(full&&!is("interference")&&!is("canopy"))body.addView(scene(true),-1,dp(180));
+        if(full){
+            if(is("canopy")&&a.motion()){
+                ReaderPaper leaf=ground;
+                a.scroll.setOnScrollChangeListener((v,x,y,ox,oy)->
+                    leaf.scroll(Math.min(1f,(float)y/Math.max(1,body.getHeight()-v.getHeight()))));
+            }
+            if(is("interference"))a.label("OPTICS    /    LIGHT WAVES",14,tint,12);
+            if(is("folio"))a.center("Kitty Hawk   ·   17 December 1903",14,tint,10);
+            if(is("lattice"))a.label("NaCl    /    Sodium chloride",16,tint,12);
+            if(is("ink"))a.label("A LETTER    /    AFTER EPICTETUS",14,tint,12);
+        }
         a.label(entry.text,29,a.INK,24);
         JSONArray pair=item.optJSONArray("reading");
-        for(int i=0;i<2;i++)a.label(pair.optString(i),18,a.INK,18).setLineSpacing(0,1.28f);
+        for(int i=0;i<2;i++){
+            TextView paragraph=a.label(pair.optString(i),18,a.INK,18);
+            paragraph.setLineSpacing(0,1.28f);
+            if(full&&(is("lattice")||is("folio")&&i==1)){
+                paragraph.setPadding(dp(12),dp(10),dp(12),dp(10));
+                paragraph.setBackgroundColor(alpha(light,30));
+            }
+        }
+        if(full&&is("ink"))a.label("YOUR REPLY",14,tint,20);
         a.label(item.optString("close"),22,a.MUTED,22);
         Entry e=entry;
         TextView source=a.label(pack.source,15,a.MUTED,18);
@@ -161,7 +207,7 @@ final class ReaderMode {
         actions(true);
         a.button("Report this reading",false,12,()->report(e));
     }
-    private void report(Entry e){
+    void report(Entry e){
         new android.app.AlertDialog.Builder(a).setTitle("Report this reading?")
             .setMessage("Send just the reading ID for review. Your private writing stays out of the report.")
             .setNegativeButton("Cancel",null).setPositiveButton("Report",(d,i)->{
@@ -172,7 +218,7 @@ final class ReaderMode {
                     if(!result.isSuccessful()){a.toast("Couldn’t send your report. Try again.");return;}
                     a.prefs.edit().remove(ReaderCatalog.KEY).remove(ReaderCatalog.UNTIL).apply();
                     a.toast("Reported for review");fetch(true);
-                    if(PAGE.equals(a.page))a.back();
+                    if(PAGE.equals(a.page))a.back();else if(SAVED.equals(a.page))a.draw(0);
                 });
             }).show();
     }

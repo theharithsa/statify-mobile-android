@@ -1108,6 +1108,7 @@ public class MainActivity extends Surface {
         String title=item.title(this);
         if(readingWriting&&!item.line.isEmpty()){readKeptWriting(item,title);return;}
         label(title==null?"Private writing":title,23,INK,20);
+        subjects.writing(item);
         label(universe.inside()?"Keep as a star saves your words in Saved. Let it drift gives you 24 hours to recover them on this phone in Writing & backup.":"Keep it saves your words in Saved. Let it go keeps an encrypted copy only on this phone for 24 hours. Recover or erase it in Settings → Saved & sync → Writing & backup.",14,MUTED,14);
         if(DeviceSync.active(prefs,DeviceSync.WRITING)){
             label(live.client.writingBackup.needsKey()?"Restore your key in Saved & sync to unlock encrypted writing.":
@@ -1184,6 +1185,7 @@ public class MainActivity extends Surface {
             boolean ready=!line.getText().toString().trim().isEmpty();
             save.setEnabled(ready);save.setAlpha(ready?1f:.4f);
             release.setEnabled(ready);release.setAlpha(ready?1f:.4f);
+            subjects.writingProgress(line.length());
             count.setVisibility(line.length()<PauseBook.MAX_LENGTH-500?View.GONE:View.VISIBLE);
             count.setText(getString(R.string.line_count,line.length(),PauseBook.MAX_LENGTH));
         };

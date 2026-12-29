@@ -90,6 +90,7 @@ public final class ReaderIntegrationTest {
             });
             if(shots)flow.shot("real-"+i);
             flow.tap("Read more");flow.see("First test paragraph.");
+            if(shots)flow.shot("detail-"+i);
             if(i==0){flow.screen.recreate();flow.see("First test paragraph.");}
             flow.screen.onActivity(a->assertFalse(a.subjects.current().pause(a,a.currentWindow()).tracksEdition()));
             flow.tap("Save thought");flow.see("Remove saved thought");
@@ -98,6 +99,7 @@ public final class ReaderIntegrationTest {
             flow.screen.onActivity(a->a.back());
             flow.tap("One more thing   ↗");flow.see("What do you notice 2?");
             flow.screen.onActivity(a->a.back());flow.tap("Write");flow.see("Let it go");
+            flow.screen.onActivity(a->assertTrue(a.subjects.immersive()));
             flow.screen.onActivity(a->a.back());flow.see("Read more");
             flow.screen.onActivity(a->{a.prefs.edit().putBoolean("dark",true).commit();a.draw(0);});
             if(shots){android.os.SystemClock.sleep(2350);flow.shot("night-"+i);}
@@ -105,6 +107,7 @@ public final class ReaderIntegrationTest {
         }
         flow.tap("Saved");
         flow.screen.onActivity(a->assertTrue(a.pauses.items().size()>=6));
+        if(shots)flow.shot("saved-example");
         flow.tap("What changes when two waves meet?");
         flow.see("First test paragraph.");
         flow.screen.onActivity(a->{assertEquals(ReaderMode.PAGE,a.page);a.back();assertEquals(MainActivity.SAVED,a.page);});

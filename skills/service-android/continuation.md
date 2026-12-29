@@ -1,6 +1,6 @@
 ## Integrated reader · issue #82
 
-Reviewed base `d3cadbd`. Use the production activity in the offline runner and the separate study for fixture review. Verify signed sync, external targets, accessibility and real devices before release.
+Reviewed base `d3cadbd`. Use the production activity in the offline runner and the separate study for fixture review. Recheck illustrated Saved entries, reading prompts and report routing after a source change. Verify signed sync, external targets, accessibility and real devices before release.
 
 ## Reader study · widgets and sharing
 
