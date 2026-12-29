@@ -5,6 +5,12 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Account return and pending saves
+
+Check [issue #84](https://github.com/theharithsa/statify-mobile-android/issues/84) and the [return checks](../../docs/testing.md). Keep the reader store empty on sign-out. Preserve only the backup key wrapped by WritingReturn for that account and installation. Require current agreement, approved device, writing sync and authenticated cloud restore before accepting a key. Invalidate the handoff after restoration or removal. Do not carry notes, public saves, released text or server grants through sign-out. Keep link approval mandatory on a new phone.
+
+Check queues before setting LiveClient.ending. After an interrupted enrollment check local marks and newly kept notes as well as active outboxes. Keep deletion and revoked-device sign-out accessible. Exercise the combined bookmark and writing case and session turnover with DeviceLinkTest, SavedSyncTest and WritingBackupTest.
+
 ## Android 0.17.1 · build 30
 
 Credit a Space reading through `SpaceFacts.credit`, in the reader, on share images and in content descriptions. The text is AI-written: never label it as a statement by NASA or ISRO, and never imply that either reviewed it. Keep the link to the source page.

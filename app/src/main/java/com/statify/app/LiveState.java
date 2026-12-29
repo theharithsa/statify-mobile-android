@@ -182,7 +182,7 @@ public final class LiveState extends ViewModel {
             if(City.restore(prefs)==null)admitted=task.getResult();
             restore();
             if(Boolean.TRUE.equals(task.getResult().get("writingRecovery"))&&activity instanceof MainActivity)
-                ((MainActivity)activity).toast("Phone linked. Writing couldn’t be restored. In Saved & sync, choose Writing & backup → Restore with a key.");
+                ((MainActivity)activity).toast("Writing couldn’t be restored yet. Reconnect and reopen Saved. In Saved & sync, choose Writing & backup → Restore with a key.");
             finish(Destination.AUTHENTICATED);
         });
     }
@@ -393,6 +393,15 @@ public final class LiveState extends ViewModel {
 
     void end(Activity activity,boolean delete,boolean acknowledgedRemoteRemoval){
         if (busy) return;
+        // Starting teardown invalidates ordinary sync callbacks. Leave this session
+        // intact until every pending mutation has an acknowledged cloud copy.
+        if(!delete&&client.unsynced()){
+            client.saved.connect();
+            client.writingBackup.refresh();
+            message="You’re still signed in. Some changes are only on this phone. Check Saved & sync, then sign out after syncing.";
+            changed();
+            return;
+        }
         boolean leaveCloud=acknowledgedRemoteRemoval&&client.saved.removing()&&DeviceSync.blocked(prefs);
         usage.stop();
         if ((!delete&&prefs.getBoolean(DeviceSync.REMOVED,false))||!client.restoreAccount()) {

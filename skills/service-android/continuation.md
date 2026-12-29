@@ -1,3 +1,7 @@
+## [Return to Saved](https://github.com/theharithsa/statify-mobile-android/issues/84)
+
+Based on 6b27faf. Check the fix on the candidate containing the latest reader screens too. Coordinate [the guide and policy](https://github.com/theharithsa/statify/pull/89) before distribution. Existing sign-outs have no automatic key recovery if the old installation has already erased the key. Confirm the real-device handoff and latest cloud snapshot with synthetic data before release. Do not inspect reader content or log recovery material.
+
 ## Android 0.17.1 · build 30
 
 Reworded the Space source credit in the reader, share image and content description. SpaceSceneTest covers the wording. Device rendering, a signed bundle and any Play submission are not done. Next: check a Space reading and its three share formats on a device before release.

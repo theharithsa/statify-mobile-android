@@ -241,6 +241,38 @@ public final class SavedSyncTest {
         assertTrue(client.historyActions.isEmpty());
     }
 
+    @Test public void queuedSaveSurvivesFailedSignOutAndReturnsAfterAutomaticEnrollment(){
+        enable();
+        offline=true;
+        flow.screen.onActivity(a->{
+            new SavedShelf(client).bookmark(new PauseBook.Item(EDITION,ID,"Original",false,""),true);
+            a.live.end(a,false);
+            assertFalse(a.live.ending);
+            assertTrue(client.active());
+            assertTrue(client.saved.pending());
+            assertFalse(client.unregistered);
+        });
+        waitFor(()->client.saved.failed);
+        offline=false;
+        flow.screen.onActivity(a->client.saved.connect());
+        settled();
+        assertEquals(1,server.size());
+        flow.screen.onActivity(a->a.live.end(a,false));
+        flow.see("Before you begin");
+        assertFalse(client.active());
+        assertTrue(book.items().isEmpty());
+        flow.screen.onActivity(a->{
+            assertTrue(Agreement.accept(client.prefs));
+            client.prefs.edit().putString("uid",client.reader).apply();
+            client.saved.connect();
+        });
+        settled();
+        assertEquals(1,book.items().size());
+        assertTrue(book.items().get(0).saved);
+        assertEquals(ID,book.items().get(0).publicId(flow.app));
+        assertEquals("savedEnable",operations.get(operations.size()-1));
+    }
+
     @Test public void lastTapWinsAcrossLostRepliesAndOfflineRetry() {
         enable();
         lost=true;
