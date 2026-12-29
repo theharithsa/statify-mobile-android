@@ -1,3 +1,9 @@
+## Offline withdrawals
+
+[Issue 80](https://github.com/theharithsa/statify-mobile-android/issues/80) follows 6b27faf. The debug APK, JVM tests, release lint and 68 repository checks passed locally. On the API 37 emulator 25 tests covered cold and cached withdrawals, title refresh, saved readings, the nine-group cycle and all 153 available explanations. Recheck on a physical phone before release.
+
+Apply bundled holds before loading the cache, widgets, bookmarks or explanations. Preserve the exact seed IDs across fetch failures. The three evening fallbacks are already published readings. Use them only for missing traditions and honor holds on each fallback ID. Verify nine distinct traditions across nine dates.
+
 ## Android 0.17.1 · build 30
 
 Reworded the Space source credit in the reader, share image and content description. SpaceSceneTest covers the wording. Device rendering, a signed bundle and any Play submission are not done. Next: check a Space reading and its three share formats on a device before release.

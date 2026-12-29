@@ -5,6 +5,10 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Offline withdrawals
+
+Apply bundled holds before loading the cache, widgets, bookmarks or explanations. Preserve the exact seed IDs across fetch failures. The three evening fallbacks are already published readings. Use them only for missing traditions and honor holds on each fallback ID. Verify nine distinct traditions across nine dates.
+
 ## Android 0.17.1 · build 30
 
 Credit a Space reading through `SpaceFacts.credit`, in the reader, on share images and in content descriptions. The text is AI-written: never label it as a statement by NASA or ISRO, and never imply that either reviewed it. Keep the link to the source page.
