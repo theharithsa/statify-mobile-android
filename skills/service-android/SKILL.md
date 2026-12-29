@@ -5,6 +5,10 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Reader study
+
+See [isolated layout checks](../../docs/testing.md#reader-study). Keep the study source set opt-in, debug only and independent of normal accounts. Use a separate application ID, synthetic text and local approved fixture files. A standard debug or release APK must contain no study data. Keep the category size cycle safe for a longer list.
+
 ## Android 0.17.1 · build 30
 
 Credit a Space reading through `SpaceFacts.credit`, in the reader, on share images and in content descriptions. The text is AI-written: never label it as a statement by NASA or ISRO, and never imply that either reviewed it. Keep the link to the source page.

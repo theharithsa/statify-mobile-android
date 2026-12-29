@@ -89,3 +89,16 @@ dependencies {
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
     androidTestImplementation 'androidx.test:runner:1.7.0'
 }
+
+// Deliberately absent from normal debug builds and every release.
+def studyAssets = providers.gradleProperty('readerStudy')
+if (studyAssets.isPresent()) {
+    if (statifyId != 'com.statify.readerlab' || hasFirebase)
+        throw new GradleException('Use an isolated readerlab package without Firebase for studies.')
+    android.sourceSets.debug {
+        java.srcDir 'src/study/java'
+        manifest.srcFile 'src/study/AndroidManifest.xml'
+        assets.srcDir studyAssets.get()
+    }
+}
+if (studyAssets.isPresent()) android.sourceSets.androidTest.java.srcDir 'src/study/test'

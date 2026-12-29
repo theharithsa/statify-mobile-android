@@ -1,3 +1,7 @@
+## [Issue 82](https://github.com/theharithsa/statify-mobile-android/issues/82) · Reader study
+
+Reviewed base `6b27fafe9569f31dc2ec19e0d08a4c42be8ce64c`. The isolated layout study passed both instrumentation tests on a disposable emulator at normal and 200% font scale. Existing Space tests and unit tests passed separately. See [testing](../../docs/testing.md#reader-study). Review motion and accessibility on a physical device before integrating. No release or sign-in changes.
+
 ## Android 0.17.1 · build 30
 
 Reworded the Space source credit in the reader, share image and content description. SpaceSceneTest covers the wording. Device rendering, a signed bundle and any Play submission are not done. Next: check a Space reading and its three share formats on a device before release.

@@ -688,7 +688,7 @@ public class MainActivity extends Surface {
             String item=options.get(j);
             if(!available.contains(item))continue;
             int normal=j-(spaceChip[0]==null?0:1);
-            TextView chip=type(names.get(j),sizes[normal],INK,true);
+            TextView chip=type(names.get(j),sizes[normal % sizes.length],INK,true);
             if(SpaceFacts.TOPIC.equals(item))spaceChip[0]=chip;
             chip.setGravity(Gravity.CENTER);chip.setMinHeight(dp(49));chip.setPadding(dp(16),dp(9),dp(16),dp(9));
             Runnable style=()->{

@@ -261,3 +261,16 @@ not required. Symlink tests skip only when the platform denies or lacks symlink
 creation; path, collision and lock tests still run. Missing review commits produce
 a warning when Git history is available; fetch history or review and refresh the
 continuation. Source archives can validate without Git history.
+
+## Reader study
+
+Use a disposable emulator, no Firebase configuration, and an absolute path to the isolated two-file fixture directory. Use synthetic input. From the Android root run
+
+```sh
+./gradlew -PstatifyApplicationId=com.statify.readerlab -PreaderStudy="$FIXTURE_DIR" :app:assembleDebug :app:assembleDebugAndroidTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -e class com.statify.app.ReaderStudyTest com.statify.readerlab.test/com.statify.app.OfflineRunner
+```
+
+Check navigation and back, exact bookmark restoration, disabled motion, dark appearance, 200% text and a narrow display. The study emulates cards and writing. No publishing, account, external share or cloud storage is involved. Rebuild without the study properties and check the standard APK contains neither study assets nor a study launcher. Run unit tests, release lint and SpaceModeTest on a clean non-production package. Keep the physical-device, TalkBack and performance gates open until verified.

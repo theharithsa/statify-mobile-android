@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <!-- The study has its own sandbox and no network permission. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>
+    <application android:label="Statify Study" tools:replace="android:label">
+        <activity android:name=".MainActivity" tools:node="remove"/>
+        <activity-alias android:name="${applicationId}.WidgetTap" tools:node="remove"/>
+        <activity android:name=".ReaderStudy" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
