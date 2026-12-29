@@ -23,6 +23,8 @@ Use the same Google account. Open **Profile → Saved** online, then check **Set
 
 If the sign-out message says the phone keeps your key protected, your linked phone can unlock the latest synced writing when you return. Sign-out clears the local notes and saves. The protected key stays on that phone until restore succeeds. If the app says changes are pending, stay signed in, reconnect and check sync before trying again. Device-only items cannot be downloaded.
 
+If **Saved** says some bookmarks are only on this phone, the account couldn’t store them. Choose **Cancel** at sign-out to keep them here. If you sign out, those bookmarks will be removed. Your synced bookmarks will still be available when you sign back in.
+
 Build 30 and earlier remove the local key on sign-out. If you see **Unlock your writing**, use **Writing & backup → Restore with a key**. Another linked phone that still shows the notes can show **Recovery key**. Keep it private. On a new phone use **Link device** before signing in, as described below. Keep your first phone signed in until you can open your notes on the new one.
 
 ## Build 25

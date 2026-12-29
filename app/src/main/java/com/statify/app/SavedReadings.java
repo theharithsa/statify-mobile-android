@@ -171,7 +171,7 @@ final class SavedReadings {
         SavedSync sync=a.live.client.saved;
         WritingBackup backup=a.live.client.writingBackup;
         boolean loading=sync.loading()||backup.loading();
-        boolean retry=sync.failed||sync.incomplete()||backup.needsUpload()
+        boolean retry=sync.failed||sync.missingCloudItems()||backup.needsUpload()
                 ||(a.live.client.active()&&backup.needsKey()&&DeviceSync.active(a.prefs,DeviceSync.WRITING)
                 &&new WritingReturn(a,a.live.client.uid()).available());
         if(!DeviceSync.blocked(a.prefs)){
