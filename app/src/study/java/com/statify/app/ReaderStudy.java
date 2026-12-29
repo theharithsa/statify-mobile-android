@@ -30,19 +30,52 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
         final int[][] palette=new int[2][4];
         final JSONObject[] items=new JSONObject[3];
         Bitmap painting;
+        final JSONObject compound;
+        final Typeface display,body;
         Pack(ReaderStudy a,JSONObject row)throws Exception{
             name=row.getString("name");scene=row.getString("scene");
+            compound=row.optJSONObject("compound");
+            String axes;
+            switch(scene){
+                case "folio":axes="'wdth' 112, 'wght' 570";break;
+                case "lattice":axes="'wdth' 78, 'wght' 760";break;
+                case "interference":axes="'wdth' 119, 'wght' 420";break;
+                case "ink":axes="'wdth' 100, 'wght' 460";break;
+                case "canopy":axes="'wdth' 103, 'wght' 530";break;
+                default:axes="'wdth' 97, 'wght' 770";
+            }
+            display=new Typeface.Builder(a.getAssets(),"flex.ttf").setFontVariationSettings(axes).build();
+            body=new Typeface.Builder(a.getAssets(),"flex.ttf").setFontVariationSettings("'wght' 425").build();
             source=row.getString("source");alt=row.getString("alt");
             for(int j=0;j<2;j++)for(int i=0;i<4;i++)
                 palette[j][i]=Color.parseColor("#"+row.getJSONArray(j==0?"light":"dark").getString(i));
             for(int i=0;i<3;i++)items[i]=row.getJSONArray("items").getJSONObject(i);
-            if(row.has("art"))try(InputStream in=a.getAssets().open("field.jpg")){
+            if(row.has("art")||row.has("plate"))try(InputStream in=a.getAssets().open(row.has("plate")?"flight.jpg":"field.jpg")){
                 painting=BitmapFactory.decodeStream(in);
                 if(painting==null)throw new IOException();
             }
         }
     }
+    private StudyPaper ground;
+    private String style;
+    private boolean large;
+    private float wave;
+    private boolean confirmSave;
     private FrameLayout stage;
+    private boolean is(String preset){return preset.equals(style);}
+    private int alpha(int argb,int a){return (argb&0xffffff)|(a<<24);}
+    private GradientDrawable panel(int bg,int edge,float radius){
+        GradientDrawable d=new GradientDrawable();d.setColor(bg);d.setCornerRadius(dp(radius));
+        if(edge!=0)d.setStroke(Math.max(1,dp(.85f)),edge);return d;
+    }
+    private TextView centered(TextView v){v.setGravity(Gravity.CENTER);return v;}
+    private TextView code(String s){
+        TextView t=text(s,12,tint,false);t.setTypeface(Typeface.MONOSPACE);t.setLetterSpacing(.07f);return t;
+    }
+    private void rule(int top){
+        View v=new View(this);v.setBackgroundColor(alpha(tint,107));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.topMargin=dp(top);body.addView(v,lp);
+    }
     private LinearLayout body;
     private int index,slot,paper,ink,tint,light,format;
     private boolean dark;
@@ -100,8 +133,8 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
     private LinearLayout line(){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);return row;
     }
-    private TextView text(String words,int size,int color,boolean strong){
-        TextView t=new TextView(this);t.setTypeface(getResources().getFont(strong?R.font.display:R.font.body));
+    private TextView text(CharSequence words,int size,int color,boolean strong){
+        TextView t=new TextView(this);t.setTypeface(strong?pack.display:pack.body);
         t.setText(words);t.setTextSize(size);t.setTextColor(color);t.setIncludeFontPadding(false);
         t.setLetterSpacing(size>=24?-.035f:0);t.setLineSpacing(0,size>=24?1.04f:1.18f);
         t.setGravity(Gravity.CENTER_VERTICAL);t.setHyphenationFrequency(0);return t;
@@ -126,24 +159,34 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
     private TextView pill(String words,boolean selected,Runnable action){
         TextView v=text(words,15,selected?paper:ink,true);v.setMinHeight(dp(50));v.setGravity(Gravity.CENTER);
         v.setPadding(dp(15),dp(8),dp(15),dp(8));
-        GradientDrawable d=new GradientDrawable();d.setCornerRadius(dp(28));
-        d.setColor(selected?ink:(0x14000000|(ink&0xffffff)));v.setBackground(d);tap(v,action);return v;
+        GradientDrawable d=new GradientDrawable();d.setCornerRadius(dp(is("lattice")?3:is("folio")||is("ink")?1:is("gallery")?7:28));
+        if(is("canopy"))d.setCornerRadii(new float[]{dp(24),dp(24),dp(4),dp(4),dp(24),dp(24),dp(4),dp(4)});
+        if(!selected)d.setStroke(dp(1),alpha(ink,52));
+        d.setColor(selected?ink:(alpha(paper,222)));v.setBackground(d);tap(v,action);return v;
     }
     private TextView small(String title){
         TextView v=text(title.toUpperCase(Locale.ROOT),12,tint,true);v.setLetterSpacing(.14f);return v;
     }
     private void draw(){
         pack=packs.get(index);item=pack.items[slot];
+        style=pack.scene;
+        large=getResources().getConfiguration().fontScale>1.25||width()<350;
         int[] c=pack.palette[dark?1:0];paper=c[0];ink=c[1];tint=c[2];light=c[3];
         if(page.equals("write"))getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         stage.removeAllViews();stage.setBackgroundColor(paper);
+        ground=new StudyPaper(this,style,c,dark,false);
+        stage.addView(ground,-1,-1);ground.position(wave);
+        if(page.equals("home"))ground.settle();
+        if(page.equals("write"))ground.rules();
         WindowCompat.getInsetsController(getWindow(),stage).setAppearanceLightStatusBars(!dark);
         WindowCompat.getInsetsController(getWindow(),stage).setAppearanceLightNavigationBars(!dark);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
         stage.addView(scroll,-1,-1);
         body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(24),dp(12),dp(24),dp(24));scroll.addView(body,-1,-2);
+        body.setPadding(dp(is("folio")?36:24),dp(8),dp(24),dp(14));scroll.addView(body,-1,-2);
+        if(is("canopy")&&page.equals("read"))scroll.setOnScrollChangeListener((v,x,y,ox,oy)->ground.scroll((float)y/Math.max(1,body.getHeight()-scroll.getHeight())));
+        if(!page.equals("home"))body.setBackgroundColor(alpha(paper,is("folio")?40:is("ink")?94:170));
         LinearLayout bar=line();add(bar,0);
         boolean compact=getResources().getConfiguration().fontScale>1.25||width()<350;
         if(page.equals("home")){
@@ -153,7 +196,7 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
                 mark.setContentDescription("Statify");
                 flex(bar,new View(this));
             }else{
-            TextView brand=text("Statify",21,ink,true);brand.setPadding(dp(8),0,0,0);flex(bar,brand);
+                TextView brand=text(is("folio")?"STATIFY":"Statify",is("folio")?16:21,ink,true);if(is("folio"))brand.setLetterSpacing(.14f);brand.setPadding(dp(8),0,0,0);flex(bar,brand);
             }
             icon(bar,GRID,"Choose subject",()->open("choose"));
             icon(bar,Glyph.SAVE,"Saved",()->open("saved"));
@@ -193,77 +236,312 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
         }
         space(40);add(text("Design study  ·  Draft readings stay on this device.",14,tint,false),16);
     }
-    private void shelf(){
-        if(saved.isEmpty())add(text("Your saved readings will appear here during this preview.",19,ink,false),40);
-        for(String id:saved)for(int n=0;n<packs.size();n++)for(int j=0;j<3;j++){
-            Pack pk=packs.get(n);JSONObject row=pk.items[j];if(!id.equals(row.optString("id")))continue;
-            int i=n,s=j;
-            TextView link=text(pk.name+"    ↗\n"+row.optString("text"),19,pk.palette[dark?1:0][1],true);
-            link.setPadding(dp(18),dp(22),dp(18),dp(22));link.setBackgroundColor(pk.palette[dark?1:0][0]);
-            tap(link,()->read(i,s));add(link,15);
+    private String when(){return new String[]{"Morning","Evening","One more"}[slot];}
+    private void time(){
+        LinearLayout tabs=line();tabs.setGravity(Gravity.CENTER);add(tabs,6);
+        if(large)tabs.setOrientation(LinearLayout.VERTICAL);
+        for(int i=0;i<2;i++){
+            int n=i;String label=i==0?"Morning":"Evening";
+            TextView tab=pill(label,n==slot,()->{slot=n;draw();});
+            if(is("folio")||is("ink")||is("interference")||is("gallery")){
+                tab.setTextColor(n==slot?ink:tint);
+                tab.setBackground(null);
+                if(n==slot)tab.setPaintFlags(tab.getPaintFlags()|Paint.UNDERLINE_TEXT_FLAG);
+                if(is("interference"))tab.setTypeface(Typeface.MONOSPACE);
+                if(is("folio"))tab.setLetterSpacing(.07f);
+            }
+            tab.setSelected(slot==n);
+            if(i==1&&!large){
+                if(is("folio"))tabs.addView(centered(text("✦",17,tint,true)),dp(30),dp(40));
+                else tabs.addView(new View(this),dp(8),1);
+            }
+            if(large)tabs.addView(tab,-1,-2);
+            else if(is("lattice")||is("gallery"))flex(tabs,tab);else tabs.addView(tab);
         }
     }
-    private String when(){return new String[]{"Morning","Evening","One more"}[slot];}
     private void reading(boolean detail){
-        boolean large=getResources().getConfiguration().fontScale>1.25;
-        if(!detail){
-            LinearLayout time=line();time.setGravity(Gravity.CENTER);add(time,22);
-            if(large)time.setOrientation(LinearLayout.VERTICAL);
-            for(int j=0;j<2;j++){
-                int n=j;
-                TextView tab=pill(n==0?"Morning":"Evening",slot==j,()->{slot=n;draw();});
-                tab.setSelected(slot==j);if(j==1)time.addView(new View(this),dp(8),dp(8));
-                if(large)time.addView(tab,-1,-2);else time.addView(tab);
+        if(detail){detail();return;}
+        if(is("folio"))rule(3);
+        time();
+        switch(style){
+            case "folio":archive();break;
+            case "interference":optics();break;
+            case "lattice":bench();break;
+            case "ink":correspondence();break;
+            case "canopy":botany();break;
+            default:gallery();
+        }
+        space(10);actions(false);
+        space(10);
+        if(!is("interference"))rule(10);
+        TextView more=text("One more thing    ↗",16,ink,true);more.setMinHeight(dp(52));add(more,0);
+        if(is("folio")||is("interference"))centered(more);
+        tap(more,()->read(index,2));
+    }
+    private TextView heading(int size){
+        TextView title=text(item.optString("text"),size,ink,true);
+        if(is("ink"))title.setLineSpacing(0,1.23f);
+        if(is("folio")||is("interference"))title.setLetterSpacing(-.015f);
+        if(is("gallery"))title.setLetterSpacing(-.052f);
+        title.setMinHeight(dp(48));tap(title,()->open("read"));return title;
+    }
+    private void title(int size,boolean middle){
+        TextView title=heading(size);if(middle)centered(title);add(title,10);
+    }
+    private void framed(StudyScene art,int height){
+        body.addView(art,-1,dp(large?120:height));
+        tap(art,()->open("read"));art.setContentDescription(pack.alt+" Open reading.");
+    }
+    private TextView control(String label,Runnable action){
+        TextView button=centered(text(label,15,tint,true));button.setMinHeight(dp(48));tap(button,action);return button;
+    }
+    private void archive(){
+        rule(0);space(9);
+        TextView heading=centered(small("History     ·     17 December 1903"));heading.setLetterSpacing(.1f);add(heading,0);
+        StudyScene art=scene(false);framed(art,250);
+        add(centered(text("Kitty Hawk    ✦    J. T. Daniels",14,tint,true)),0);
+        title(34,true);
+        add(control("Inspect photograph   ⊕",art::explore),6);
+    }
+    private void optics(){
+        space(12);
+        View source=new View(this);
+        source.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        body.addView(source,-1,dp(large?88:125));
+        source.setOnTouchListener((v,e)->{
+            if(e.getAction()==MotionEvent.ACTION_DOWN||e.getAction()==MotionEvent.ACTION_MOVE){
+                v.getParent().requestDisallowInterceptTouchEvent(true);
+                wave=Math.max(-1,Math.min(1,e.getX()/v.getWidth()*2-1));ground.position(wave);
             }
-            space(12);
+            return true;
+        });
+        LinearLayout calm=new LinearLayout(this);calm.setOrientation(LinearLayout.VERTICAL);
+        if(large)calm.setBackgroundColor(alpha(paper,235));
+        calm.addView(centered(code("PHYSICS   /   INTERFERENCE")),-1,-2);
+        TextView h=centered(heading(35));h.setPadding(0,dp(14),0,dp(12));calm.addView(h,-1,-2);add(calm,0);
+        space(22);
+        TextView move=control("Shift source   ⇄",()->{wave=wave>0?-.7f:.75f;ground.position(wave);ground.settle();});
+        move.setBackground(panel(alpha(paper,235),alpha(tint,90),26));
+        LinearLayout row=line();row.setGravity(Gravity.CENTER);row.addView(move,large?-1:dp(172),-2);add(row,4);
+    }
+    private void bench(){
+        space(14);
+        LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setBackground(panel(alpha(paper,232),tint,3));tile.setPadding(dp(16),dp(14),dp(16),dp(18));
+        tile.addView(code("CHEMISTRY   /   "+pack.compound.optString("formula")));
+        TextView quote=heading(38);quote.setPadding(0,dp(8),0,0);tile.addView(quote,-1,-2);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.rightMargin=dp(large?0:29);body.addView(tile,lp);
+        StudyScene art=scene(false);tap(art,()->open("read"));
+        LinearLayout rack=line(),tiles=new LinearLayout(this);tiles.setOrientation(large?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+        TextView[] keys=new TextView[2];
+        for(int i=0;i<2;i++){
+            int n=i;JSONObject atom=pack.compound.optJSONArray("elements").optJSONObject(i);
+            String sym=atom.optString("symbol");
+            android.text.SpannableString label=new android.text.SpannableString(atom.optInt("number")+"\n"+sym+"\n"+atom.optString("name"));
+            label.setSpan(new android.text.style.RelativeSizeSpan(2.3f),3,3+sym.length(),0);
+            int signal=i==0?(dark?0xffaccaff:0xff244985):tint;
+            TextView cell=text(label,13,signal,true);keys[i]=cell;cell.setLineSpacing(0,.98f);
+            cell.setPadding(dp(10),dp(6),dp(10),dp(8));cell.setBackground(panel(paper,signal,3));
+            cell.setContentDescription("Highlight "+atom.optString("name")+" ions");
+            tap(cell,()->{
+                art.select(n);
+                cell.announceForAccessibility(art.selected()<0?"All ions":atom.optString("name")+" ions highlighted");
+                for(int k=0;k<2;k++){
+                    keys[k].setSelected(k==art.selected());
+                    keys[k].setBackground(panel(k==art.selected()?ink:paper,tint,3));
+                    keys[k].setTextColor(k==art.selected()?paper:(k==0?(dark?0xffaccaff:0xff244985):tint));
+                }
+            });
+            if(i==1)tiles.addView(new View(this),dp(6),dp(6));
+            if(large)flex(tiles,cell);else tiles.addView(cell,dp(89),-2);
         }
-        StudyScene hero=scene(false);body.addView(hero,-1,dp(Math.min(detail?186:262,(width()-48)*.69f)));
-        if(!detail){tap(hero,()->open("read"));hero.setContentDescription(pack.alt+" Open reading.");}
-        if(pack.painting!=null)add(text(pack.source,13,tint,false),8);
-        if(!detail)space(12);
-        add(small(detail?when():pack.name),detail?26:6);
-        TextView heading=text(item.optString("text"),detail?31:36,ink,true);add(heading,12);
-        if(!detail)tap(heading,()->open("read"));
-        if(detail){
-            for(int i=0;i<2;i++){
-                TextView t=text(item.optJSONArray("reading").optString(i),19,ink,false);
-                t.setLineSpacing(0,1.36f);add(t,20);
+        if(large){add(tiles,10);framed(art,120);}
+        else{
+            rack.addView(tiles,-2,-2);
+            rack.addView(art,new LinearLayout.LayoutParams(0,dp(237),1));add(rack,10);
+        }
+        LinearLayout legend=line();if(large)legend.setOrientation(LinearLayout.VERTICAL);
+        TextView key=code(pack.compound.optString("name")+"  ·  NaCl");
+        if(large)legend.addView(key);else flex(legend,key);
+        TextView rotate=control("Rotate   ↻",art::explore);rotate.setMinWidth(dp(84));legend.addView(rotate);add(legend,0);
+    }
+    private void botany(){
+        space(10);
+        add(small("Biology    /    Field notes"),8);
+        View leaf=new View(this);
+        leaf.setContentDescription("Light up the veins");
+        tap(leaf,()->ground.trace());
+        body.addView(leaf,-1,dp(large?120:155));
+        TextView h=heading(34);h.setPadding(dp(20),dp(18),dp(22),dp(20));
+        GradientDrawable surface=panel(alpha(paper,234),alpha(tint,100),0);
+        surface.setCornerRadii(new float[]{dp(32),dp(32),dp(4),dp(4),dp(32),dp(32),dp(4),dp(4)});
+        h.setBackground(surface);add(h,14);
+        add(control("Trace the veins   ↗",ground::trace),8);
+    }
+    private void correspondence(){
+        space(12);LinearLayout letter=new LinearLayout(this);letter.setOrientation(LinearLayout.VERTICAL);
+        letter.setBackground(panel(dark?0xff292e37:0xfffffef9,alpha(ink,22),3));
+        letter.setPadding(dp(22),dp(25),dp(22),dp(51));letter.setElevation(dp(3));
+        letter.addView(small("Philosophy    /    A letter"));
+        TextView quote=heading(31);quote.setPadding(0,dp(26),0,dp(27));letter.addView(quote,-1,-2);
+        letter.addView(text("After Epictetus",16,tint,false));add(letter,0);
+        LinearLayout reply=new LinearLayout(this);reply.setOrientation(LinearLayout.VERTICAL);
+        reply.setPadding(dp(20),dp(20),dp(20),dp(26));
+        reply.setBackground(panel(dark?0xff1d2330:0xffeff3f9,alpha(tint,64),2));reply.setElevation(dp(5));
+        reply.addView(small("Your reply"));
+        TextView prompt=text(item.optString("close"),19,ink,false);prompt.setPadding(0,dp(9),0,dp(9));reply.addView(prompt);
+        reply.setOnTouchListener(new View.OnTouchListener(){
+            float start;
+            public boolean onTouch(View v,MotionEvent e){
+                if(e.getAction()==MotionEvent.ACTION_DOWN){start=e.getY();if(!large)v.getParent().requestDisallowInterceptTouchEvent(true);}
+                if(e.getAction()==MotionEvent.ACTION_UP&&start-e.getY()>dp(28)){v.performClick();return true;}
+                return false;
             }
-            add(text(item.optString("close"),24,tint,true),32);
-            if(pack.painting==null)add(text(pack.source,14,tint,false),26);
+        });
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=-dp(27);lp.leftMargin=dp(21);
+        body.addView(reply,lp);tap(reply,()->open("write"));reply.setContentDescription("Write a reply");
+        if(ValueAnimator.areAnimatorsEnabled()){
+            reply.setPivotY(0);reply.setRotationX(22);reply.animate().rotationX(0).setDuration(560).start();
         }
-        LinearLayout actions=line();add(actions,22);
-        String key=item.optString("id");boolean marked=saved.contains(key);
-        TextView go=pill(detail?"Back":"Read more   →",true,detail?this::back:()->open("read"));
-        if(large||width()<350){
-            body.removeView(actions);add(go,16);actions.setGravity(Gravity.CENTER);add(actions,8);
-        }else{
-            flex(actions,go);actions.addView(new View(this),dp(12),1);
+    }
+    private void gallery(){
+        space(8);StudyScene image=scene(false);
+        framed(image,Math.round(width()*.81f));
+        if(!large){
+            LinearLayout.LayoutParams border=(LinearLayout.LayoutParams)image.getLayoutParams();
+            border.setMargins(-dp(24),0,-dp(24),0);image.setLayoutParams(border);
         }
-        icon(actions,Glyph.WRITE,"Write",()->open("write"));
-        Glyph g=icon(actions,Glyph.SAVE,marked?"Remove from Saved":"Save",()->{
-            if(!saved.remove(key))saved.add(key);
+        add(control("View brushwork   ⊕",image::explore),0);
+        add(small("Art    /    The Met"),10);
+        title(37,false);add(text(pack.source,15,tint,false),12);
+    }
+    private void actions(boolean detail){
+        LinearLayout tools=line();String key=item.optString("id");boolean marked=saved.contains(key);
+        boolean letter=is("ink"),arc=is("interference");
+        TextView go=pill(detail?"Back":"Read more   →",!letter,detail?this::back:()->open("read"));
+        if(letter)go.setBackground(null);
+        if(large){add(go,8);tools.setGravity(Gravity.CENTER);add(tools,6);}
+        else {add(tools,6);flex(tools,go);}
+        if(letter){
+            TextView reply=pill("Reply",true,()->open("write"));reply.setContentDescription("Write");tools.addView(reply);
+        }else icon(tools,Glyph.WRITE,"Write",()->open("write"));
+        Glyph bookmark=icon(tools,Glyph.SAVE,marked?"Remove from Saved":"Save",()->{
+            if(!saved.remove(key)){saved.add(key);confirmSave=true;}
             int pos=((View)body.getParent()).getScrollY();
             draw();View sc=(View)body.getParent();sc.post(()->sc.scrollTo(0,pos));
         });
-        if(marked)g.p.setStyle(Paint.Style.FILL);
-        icon(actions,Glyph.SHARE,"Preview share and widgets",()->open("cards"));
-        if(!detail){
-            space(18);
-            View rule=new View(this);rule.setBackgroundColor((ink&0xffffff)|0x26000000);body.addView(rule,-1,dp(1));
-            TextView more=text("One more thing    ↗",17,ink,true);more.setMinHeight(dp(54));add(more,4);
-            tap(more,()->read(index,2));
+        bookmark.setSelected(marked);
+        if(marked)bookmark.p.setStyle(Paint.Style.FILL);
+        if(confirmSave){
+            confirmSave=false;
+            bookmark.announceForAccessibility("Saved");
+            if(ValueAnimator.areAnimatorsEnabled()){
+                Mark wing=new Mark(this,ink);
+                bookmark.post(()->{
+                    if(!bookmark.isAttachedToWindow())return;
+                    int[] at=new int[2];bookmark.getLocationInWindow(at);
+                    wing.layout(at[0]+dp(9),at[1]-dp(24),at[0]+dp(39),at[1]+dp(6));
+                    stage.getOverlay().add(wing);wing.setTranslationY(-dp(16));
+                    wing.animate().translationY(dp(15)).alpha(0).setDuration(640)
+                            .withEndAction(()->stage.getOverlay().remove(wing)).start();
+                });
+            }
+        }
+        icon(tools,Glyph.SHARE,"Preview share and widgets",()->open("cards"));
+        if(arc&&!large){
+            for(int i=1;i<=3;i++){
+                View node=tools.getChildAt(i);
+                node.setTranslationY(dp(i==2?-8:0));node.setBackground(panel(paper,alpha(tint,136),24));
+            }
         }
     }
+    private void detail(){
+        if(is("folio")){rule(6);add(centered(small("17 December 1903")),20);}
+        if(is("lattice"))add(code("11  Na⁺    /    17  Cl⁻    /    NaCl"),18);
+        if(!is("ink")&&!is("interference")&&!is("canopy")){
+            StudyScene hero=scene(false);body.addView(hero,-1,dp(large?120:is("gallery")?255:183));
+            if(pack.painting!=null){tap(hero,hero::explore);add(centered(text(pack.source,14,tint,false)),4);}
+        }
+        if(is("interference"))add(code("OPTICS   /   LIGHT WAVES"),16);
+        if(is("ink"))add(small("A letter    /    "+when()),16);
+        TextView head=text(item.optString("text"),30,ink,true);
+        if(is("folio"))centered(head);
+        add(head,18);
+        for(int i=0;i<2;i++){
+            TextView t=text(item.optJSONArray("reading").optString(i),18,ink,false);t.setLineSpacing(0,1.35f);
+            if((is("folio")&&i==1)||is("lattice")){t.setPadding(dp(13),dp(10),dp(8),dp(10));t.setBackgroundColor(alpha(light,33));}
+            add(t,18);
+        }
+        if(is("ink"))add(small("A reply"),24);
+        add(text(item.optString("close"),23,tint,true),22);
+        if(pack.painting==null)add(text(pack.source,14,tint,false),19);
+        if(is("lattice"))add(text("Salt model · PubChem",14,tint,false),6);
+        rule(19);actions(true);
+    }
+    private void shelf(){
+        add(small(is("folio")?"Archive index":is("lattice")?"Collection":is("ink")?"Correspondence":
+                is("canopy")?"Herbarium":is("gallery")?"Gallery":"Spectrum"),18);
+        if(saved.isEmpty())add(text("Your saved readings will appear here during this preview.",19,ink,false),40);
+        LinearLayout pair=null;int count=0;
+        for(String id:saved)for(int n=0;n<packs.size();n++)for(int j=0;j<3;j++){
+            Pack pk=packs.get(n);JSONObject row=pk.items[j];if(!id.equals(row.optString("id")))continue;
+            int i=n,s=j;int[] c=pk.palette[dark?1:0];count++;
+            LinearLayout book=line();
+            book.setBackground(panel(c[0],alpha(c[2],120),is("canopy")?21:2));
+            book.setPadding(dp(8),dp(12),dp(10),dp(12));
+            if(large||is("gallery")||is("lattice"))book.setOrientation(LinearLayout.VERTICAL);
+            StudyScene spot=new StudyScene(this,pk.scene,c[2],c[3],pk.painting,true);
+            if(is("interference")){
+                View color=new View(this);
+                color.setBackgroundColor(Color.HSVToColor(new float[]{(count*37+165)%360,.74f,.83f}));
+                book.addView(color,dp(6),dp(64));book.addView(new View(this),dp(10),1);
+            }else book.addView(spot,large||is("gallery")?-1:dp(94),dp(is("gallery")?160:69));
+            LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);
+            copy.addView(text(pk.name+"   ·   "+(j==0?"Morning":j==1?"Evening":"One more"),13,c[2],false));
+            if(pk.scene.equals("folio"))copy.addView(text("17 December 1903",13,c[2],true));
+            if(pk.scene.equals("lattice"))copy.addView(text("NaCl",17,c[2],true));
+            copy.addView(text(row.optString("text"),18,c[1],true));
+            if(pk.scene.equals("ink"))copy.addView(text(row.optString("close"),15,c[2],false));
+            if(pk.painting!=null)copy.addView(text(pk.source,12,c[2],false));
+            book.addView(copy,-1,-2);book.setContentDescription(row.optString("text"));tap(book,()->read(i,s));
+            if(is("lattice")&&!large){
+                if(count%2==1){pair=line();pair.setBaselineAligned(false);add(pair,14);}
+                if(count%2==0)pair.addView(new View(this),dp(6),1);
+                flex(pair,book);
+            }else add(book,14);
+        }
+        if(pair!=null&&count%2==1)flex(pair,new View(this));
+    }
     private void writing(){
-        add(text(item.optString("close"),29,ink,true),32);
+        if(is("ink"))add(text(item.optString("text"),23,ink,true),20);
+        if(is("gallery")){
+            StudyScene painting=scene(true);
+            body.addView(painting,-1,dp(112));add(centered(text(pack.source,14,tint,false)),6);
+        }
+        if(is("folio")){rule(5);add(centered(small("Notes in the margin")),22);}
+        if(is("lattice"))add(code("NaCl    /    FIELD NOTES"),14);
+        add(text(item.optString("close"),28,ink,true),22);
         add(text("Preview only. Your words disappear when you leave this screen.",15,tint,false),14);
         EditText note=new EditText(this);
         note.setHint("A few words for yourself…");note.setHintTextColor(tint);note.setTextColor(ink);
-        note.setTextSize(19);note.setBackground(null);note.setSaveEnabled(false);note.setMinLines(5);
+        note.setTextSize(19);note.setTypeface(pack.body);note.setBackground(panel(alpha(paper,205),alpha(tint,100),is("canopy")?16:2));
+        note.setPadding(dp(12),dp(12),dp(12),dp(12));note.setSaveEnabled(false);note.setMinLines(5);
         note.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         note.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         note.setGravity(Gravity.TOP);add(note,28);
+        StudyScene crystal=is("lattice")?scene(true):null;
+        if(crystal!=null)body.addView(crystal,-1,dp(88));
+        note.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(android.text.Editable s){
+                if(is("interference")&&s.length()==1)ground.settle();
+                if(is("canopy"))ground.scroll(Math.min(1,s.length()*.015f));
+                if(crystal!=null){
+                    float f=Math.min(1,.54f+.11f*note.getLineCount());crystal.setScaleX(f);crystal.setScaleY(f);
+                }
+            }
+        });
         add(pill("Clear and go back",true,this::back),16);
     }
     private void cards(){
@@ -272,19 +550,29 @@ public final class ReaderStudy extends androidx.activity.ComponentActivity {
         for(int i=0;i<sizes.length;i++){
             int n=i;formats.addView(pill(sizes[i],format==i,()->{format=n;draw();}),new ViewGroup.LayoutParams(-2,-2));
         }
-        FrameLayout mat=new FrameLayout(this);mat.setBackgroundColor((ink&0xffffff)|0x20000000);add(mat,18);
+        FrameLayout mat=new FrameLayout(this);mat.setBackgroundColor(alpha(ink,36));add(mat,18);
         int w=dp(Math.min(322,width()-72)),h=Math.round(w*new float[]{16/9f,1.25f,1f,.55f}[format]);
         LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundColor(paper);card.setPadding(dp(14),dp(12),dp(14),dp(12));
+        card.setPadding(dp(is("folio")?24:16),dp(13),dp(15),dp(13));
         FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(w,h,Gravity.CENTER);
-        lp.setMargins(0,dp(12),0,dp(12));mat.addView(card,lp);
+        lp.setMargins(0,dp(12),0,dp(12));
+        StudyPaper plate=new StudyPaper(this,style,pack.palette[dark?1:0],dark,true);
+        plate.position(wave);mat.addView(plate,lp);mat.addView(card,lp);
         card.addView(text("Statify    /    "+pack.name,12,ink,true));
-        card.addView(scene(true),new LinearLayout.LayoutParams(-1,dp(54),1));
-        card.addView(text(item.optString("text"),format==3?15:21,ink,true));
-        if(format!=3||pack.painting!=null)card.addView(text(pack.source,11,tint,false));
+        if(is("lattice"))card.addView(code("NaCl   ·   11 Na    17 Cl"));
+        TextView quote=text(item.optString("text"),format==3?16:22,ink,true);
+        quote.setPadding(0,dp(5),0,dp(6));
+        if(is("canopy"))quote.setBackgroundColor(alpha(paper,230));
+        if(is("lattice")||is("ink"))card.addView(quote);
+        if(is("canopy"))card.addView(new View(this),new LinearLayout.LayoutParams(-1,dp(40),1));
+        else if(!is("interference"))card.addView(scene(true),new LinearLayout.LayoutParams(-1,dp(68),1));
+        else {card.addView(new View(this),new LinearLayout.LayoutParams(-1,dp(18),1));quote.setBackgroundColor(alpha(paper,213));}
+        if(!is("lattice")&&!is("ink"))card.addView(quote);
+        if(is("interference"))card.addView(new View(this),new LinearLayout.LayoutParams(-1,dp(18),1));
+        card.addView(text(pack.source,12,tint,false));
         card.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
-        lp.height=Math.max(h,card.getMeasuredHeight());card.setLayoutParams(lp);
+        lp.height=Math.max(h,card.getMeasuredHeight());card.setLayoutParams(lp);plate.setLayoutParams(lp);
         add(text("Private preview only. Nothing will be shared.",14,tint,false),16);
     }
 }

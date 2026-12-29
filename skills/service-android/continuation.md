@@ -1,3 +1,7 @@
+## Second reader study · c4f290e baseline
+
+Android #83 now tests scene actions, bookmarked readings and non-exporting layouts in a separate sandbox. The writing screen discards text. Run the surfaces test before review and keep the study off the Play path.
+
 ## [Issue 82](https://github.com/theharithsa/statify-mobile-android/issues/82) · Reader study
 
 Reviewed base `6b27fafe9569f31dc2ec19e0d08a4c42be8ce64c`. The isolated layout study passed both instrumentation tests on a disposable emulator at normal and 200% font scale. Existing Space tests and unit tests passed separately. See [testing](../../docs/testing.md#reader-study). Review motion and accessibility on a physical device before integrating. No release or sign-in changes.

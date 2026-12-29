@@ -72,4 +72,37 @@ public class ReaderStudyTest {
         tap("Clear and go back");expect(field(1,0,"text"));
         tap("Saved");tap(field(0,1,"text"));tap("Remove from Saved");tap("Back");expect("Your saved readings");
     }
+    private void capture(String name)throws Exception{
+        if(!InstrumentationRegistry.getArguments().getString("captureStudy","false").equals("true"))return;
+        android.os.SystemClock.sleep(990);
+        android.app.Instrumentation runner=InstrumentationRegistry.getInstrumentation();
+        android.graphics.Bitmap bitmap=runner.getUiAutomation().takeScreenshot();
+        assertNotNull(bitmap);
+        try(OutputStream stream=runner.getTargetContext().openFileOutput(name+".jpg",0)){
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG,93,stream);
+        }finally{bitmap.recycle();}
+    }
+    @Test public void surfaces()throws Exception{
+        String[] controls={"Shift source","Rotate","Trace the veins","Inspect photograph","Reply","View brushwork"};
+        assertEquals(controls.length,rows.length());
+        for(int i=0;i<controls.length;i++){
+            int no=i+1;
+            tap("Choose subject");tap(rows.getJSONObject(i).getString("name"));
+            capture("d"+no);
+            tap("Dark appearance");capture("n"+no);
+            tap(controls[i]);
+            if(i==4){expect("Clear and go back");tap("Clear and go back");}
+            if(i==1){
+                tap("Highlight Sodium ions");tap("Highlight Chlorine ions");
+            }
+            capture("x"+no);
+            tap("Evening");capture("v"+no);
+            tap("Light appearance");capture("e"+no);
+            tap("One more thing");expect(field(i,2,"close"));capture("s"+no);
+            tap("Dark appearance");capture("r"+no);
+            tap("Back");tap("Light appearance");
+            tap("Save");tap("Saved");expect(field(i,1,"text"));tap("Back");
+            tap("Preview share and widgets");tap("Portrait");capture("p"+no);tap("Back");
+        }
+    }
 }

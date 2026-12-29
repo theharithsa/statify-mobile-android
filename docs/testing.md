@@ -264,7 +264,7 @@ continuation. Source archives can validate without Git history.
 
 ## Reader study
 
-Use a disposable emulator, no Firebase configuration, and an absolute path to the isolated two-file fixture directory. Use synthetic input. From the Android root run
+Use a disposable emulator, no Firebase configuration, and an absolute path to the isolated fixture directory with its licensed typeface and images. Use synthetic input. From the Android root run
 
 ```sh
 ./gradlew -PstatifyApplicationId=com.statify.readerlab -PreaderStudy="$FIXTURE_DIR" :app:assembleDebug :app:assembleDebugAndroidTest
@@ -274,3 +274,5 @@ adb shell am instrument -w -e class com.statify.app.ReaderStudyTest com.statify.
 ```
 
 Check navigation and back, exact bookmark restoration, disabled motion, dark appearance, 200% text and a narrow display. The study emulates cards and writing. No publishing, account, external share or cloud storage is involved. Rebuild without the study properties and check the standard APK contains neither study assets nor a study launcher. Run unit tests, release lint and SpaceModeTest on a clean non-production package. Keep the physical-device, TalkBack and performance gates open until verified.
+
+The surfaces test traverses all local layouts and their labelled alternatives. On a clean dedicated emulator only, passing `-e captureStudy true` records synthetic, non-writing states to the study package’s internal files. Keep those captures private. The test never requests them by default. Verify the filled bookmark, its reduced-motion state, card source credit and large-text reading order independently of pixel comparisons.

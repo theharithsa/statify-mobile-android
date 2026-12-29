@@ -3,141 +3,166 @@ package com.statify.app;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.*;
-import android.os.SystemClock;
-import android.view.View;
+import android.view.*;
 
-/** One bounded canvas. Time is local, drawing has no side effects. */
+/** Local direct manipulation. A tap on the labelled companion control is equivalent. */
 final class StudyScene extends View {
-    private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
-    private final Path curve=new Path();
+    private final Paint p=new Paint(3);
+    private final Path path=new Path();
     private final RectF box=new RectF();
-    private final float[] x=new float[125],y=new float[125],z=new float[125];
-    private final String preset;
-    private final int tint,highlight;
+    private final float[] x=new float[64],y=new float[64],z=new float[64];
+    private final int[] order=new int[64];
+    private final Shader[] ions=new Shader[2];
+    private final String style;
+    private final int ink,tint;
     private final Bitmap picture;
-    private final boolean still;
-    private final long born=SystemClock.uptimeMillis();
-    private static final int FRAME_MS=33, REVEAL_MS=800;
 
-    StudyScene(Context context,String style,int ink,int light,Bitmap painting,boolean freeze){
-        super(context);
-        preset=style;tint=ink;highlight=light;picture=painting;still=freeze;
-        p.setStrokeCap(Paint.Cap.ROUND);
+    private final ScaleGestureDetector pinch;
+    private final boolean still;
+    private float dx,angle=.47f,lx=0,ly=0,zoom=1,f=1,scale;
+    private boolean dragging,loupe;
+    private int focus=-1;
+    private ValueAnimator enter;
+
+    StudyScene(Context ctx,String scene,int color,int light,Bitmap image,boolean freeze){
+        super(ctx);style=scene;ink=color;tint=light;picture=image;still=freeze;
+        ions[0]=ball(0xffd7ebff,0xff5178bb,0xff132c52);
+        ions[1]=ball(0xffd2ffef,0xff22ab8d,0xff004137);
+        pinch=new ScaleGestureDetector(ctx,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
+            @Override public boolean onScale(ScaleGestureDetector d){
+                zoom=Math.min(3,Math.max(1,zoom*d.getScaleFactor()));invalidate();return true;
+            }
+        });
     }
-    private static float sin(double v){return (float)Math.sin(v);}
-    private static float cos(double v){return (float)Math.cos(v);}
-    private void pen(int color,float alpha,float width){
-        p.setColor(color);p.setAlpha(Math.round(255*Math.min(1,Math.max(0,alpha))));
+    private Shader ball(int a,int b,int d){
+        return new RadialGradient(-.3f,-.42f,1.45f,new int[]{0xffffffff,a,b,d,b},new float[]{0,.15f,.47f,.87f,1},Shader.TileMode.CLAMP);
+    }
+    @Override protected void onAttachedToWindow(){
+        super.onAttachedToWindow();
+        if(still||!ValueAnimator.areAnimatorsEnabled())return;
+        enter=ValueAnimator.ofFloat(0,1);enter.setDuration(780);
+        enter.addUpdateListener(a->{f=(float)a.getAnimatedValue();invalidate();});enter.start();
+    }
+    @Override protected void onDetachedFromWindow(){if(enter!=null)enter.cancel();super.onDetachedFromWindow();}
+    void select(int n){focus=focus==n?-1:n;invalidate();}
+    int selected(){return focus;}
+    void explore(){
+        if(style.equals("folio"))loupe=!loupe;
+        if(style.equals("gallery"))zoom=zoom>1?1:2;
+        if(style.equals("lattice"))angle+=.54f;
+        invalidate();
+    }
+    @Override public boolean onTouchEvent(MotionEvent e){
+        if(still)return false;
+        if(style.equals("gallery"))pinch.onTouchEvent(e);
+        float u=e.getX(),v=e.getY();
+        switch(e.getActionMasked()){
+            case MotionEvent.ACTION_DOWN:dx=u;dragging=false;return true;
+            case MotionEvent.ACTION_POINTER_DOWN:getParent().requestDisallowInterceptTouchEvent(true);dragging=true;return true;
+            case MotionEvent.ACTION_MOVE:
+                if(Math.abs(u-dx)>ViewConfiguration.get(getContext()).getScaledTouchSlop())dragging=true;
+                if(dragging&&e.getPointerCount()==1){
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                    angle+=(u-dx)*4/getWidth();dx=u;
+                    lx=(u-getWidth()/2f)/scale;ly=(v-getHeight()/2f)/scale;
+                    if(style.equals("folio"))loupe=true;
+                    invalidate();
+                }
+                return true;
+            case MotionEvent.ACTION_UP:if(!dragging)performClick();return true;
+            default:return true;
+        }
+    }
+    @Override public boolean performClick(){return super.performClick();}
+    private void pen(int color,float opacity,float width){
+        p.setShader(null);p.setColor(color);p.setAlpha(Math.round(opacity*255));
         p.setStyle(width==0?Paint.Style.FILL:Paint.Style.STROKE);p.setStrokeWidth(width);
     }
     @Override protected void onDraw(Canvas c){
-        boolean moving=!still && ValueAnimator.areAnimatorsEnabled() && hasWindowFocus() && isShown();
-        long age=SystemClock.uptimeMillis()-born;
-        float t=moving?age*.001f:0, enter=moving?Math.min(1,age/(float)REVEAL_MS):1;
-        float scale=Math.min(getWidth()/360f,getHeight()/240f);
+        scale=Math.min(getWidth()/360f,getHeight()/250f);
+        if(scale<=0)return;
         c.save();c.translate(getWidth()/2f,getHeight()/2f);c.scale(scale,scale);
-        switch(preset){
-            case "interference":waves(c,t);break;
-            case "lattice":points(c,t,enter);break;
-            case "canopy":leaf(c,t,enter);break;
-            case "folio":flight(c,t);break;
-            case "ink":stroke(c,t);break;
-            case "gallery":
-                if(picture!=null){
-                    float w=116f*picture.getWidth()/picture.getHeight();
-                    box.set(-w,-116,w,116);pen(tint,1-(1-enter)*(1-enter),0);
-                    c.drawBitmap(picture,null,box,p);
+        switch(style){
+            case "folio":archive(c);break;
+            case "gallery":if(picture!=null){
+                float h=123,w=h*picture.getWidth()/picture.getHeight();
+                box.set(-w,-h,w,h);pen(ink,1,0);
+                c.scale(zoom,zoom);c.translate(5*(1-f),0);c.drawBitmap(picture,null,box,p);
+            }break;
+            case "lattice":if(!still)c.scale(1.40f,1.40f);crystal(c);break;
+            case "canopy":frond(c);break;
+            case "ink":letter(c);break;
+            case "interference":if(still){
+                for(int j=-1;j<=1;j+=2)for(int k=0;k<34;k++){
+                    pen(ink,.71f*(1-k/34f),1.45f);c.drawCircle(j*64,0,4+k*5,p);
                 }
-                moving=moving && enter<1;
-                break;
-            default:moving=false;
+            }break;
         }
         c.restore();
-        if(moving)postInvalidateDelayed(FRAME_MS);
     }
-    @Override public void onWindowFocusChanged(boolean focus){
-        super.onWindowFocusChanged(focus);if(focus)invalidate();
-    }
-    private void waves(Canvas c,float t){
-        for(int i=-36;i<=36;i++){
-            float f=i/36f;
-            curve.reset();
-            for(int j=0;j<=144;j++){
-                float u=j/72f-1,env=1-u*u;
-                float a=sin(4.9*u+f*2.1+t*.42),b=sin(8*u-f*1.6-t*.37);
-                float h=(a*58+b*26+f*26)*env+f*12;
-                if(j==0)curve.moveTo(u*181,h);else curve.lineTo(u*181,h);
-            }
-            pen(i<0?tint:highlight,.26f+.43f*(1-f*f),i==0?1.45f:.65f);
-            c.drawPath(curve,p);
+    private void archive(Canvas c){
+        if(picture==null)return;
+        c.rotate(-2.4f);
+        pen(ink,.28f,0);c.drawRect(-148,-107,161,116,p);
+        pen(0xfff8e7c7,1,0);c.drawRect(-152,-110,158,112,p);
+        pen(0xff5b3b17,.8f,.7f);c.drawRect(-149,-107,155,109,p);
+        box.set(-143,-101,149,103);
+        pen(0xff743e1a,1,0);
+        p.setColorFilter(new ColorMatrixColorFilter(new float[]{
+            1.02f,0,0,0,-10, 0,.9f,0,0,-12, 0,0,.69f,0,-12, 0,0,0,1,0}));
+        c.drawBitmap(picture,null,box,p);
+        lx=Math.max(-110,Math.min(113,lx));ly=Math.max(-73,Math.min(73,ly));
+        if(loupe){
+            c.save();path.reset();path.addCircle(lx,ly,48,Path.Direction.CW);c.clipPath(path);
+            c.scale(2.15f,2.15f,lx,ly);c.drawBitmap(picture,null,box,p);c.restore();
         }
-    }
-    private void points(Canvas c,float t,float enter){
-        float a=.59f+t*.105f,b=.43f+.08f*sin(t*.32);
-        for(int i=0;i<125;i++){
-            float u=(i%5-2)*31,v=(i/5%5-2)*31,w=(i/25-2)*31;
-            float q=w*cos(a)-u*sin(a);
-            x[i]=u*cos(a)+w*sin(a);y[i]=v*cos(b)-q*sin(b);z[i]=(q*cos(b)+v*sin(b)+110)/220;
-            pen(tint,(.09f+z[i]*.4f)*enter,.86f);
-            if(i%5!=0)c.drawLine(x[i-1],y[i-1],x[i],y[i],p);
-            if(i/5%5!=0)c.drawLine(x[i-5],y[i-5],x[i],y[i],p);
-            if(i>=25)c.drawLine(x[i-25],y[i-25],x[i],y[i],p);
+        p.setColorFilter(null);
+        if(loupe){
+            pen(0xff3f2412,1,6);c.drawCircle(lx,ly,49,p);
+            pen(0xffefc885,1,2.6f);c.drawCircle(lx,ly,49,p);
         }
-        for(int i=0;i<125;i++){
-            float r=1+z[i]*3.2f;
-            pen(highlight,z[i]*.11f,0);c.drawCircle(x[i],y[i],r*2,p);
-            pen(i%2==0?tint:highlight,.26f+.74f*z[i],0);c.drawCircle(x[i],y[i],r,p);
-            pen(Color.WHITE,z[i]*.84f,0);c.drawCircle(x[i]-r*.28f,y[i]-r*.28f,r*.28f,p);
+        if(f<1){pen(0xfff6e6bf,.8f*(1-f),0);c.drawRect(-149,-106,155-304*f,109,p);}
+        for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2){
+            c.save();c.translate(3,1);c.scale(a,b);pen(0xff51321e,1,0);
+            path.reset();path.moveTo(156,84);path.lineTo(156,112);path.lineTo(128,112);path.close();c.drawPath(path,p);c.restore();
         }
     }
-    private void leaf(Canvas c,float t,float enter){
-        c.rotate(36+2*sin(t*.6));
-        for(int s=-1;s<=1;s+=2){
-            for(int i=0;i<74;i++){
-                float u=i/74f,h=99-u*210;
-                float r=(float)Math.pow(sin(Math.PI*u),.84)*66;
-                float outer=s*r*(1+.03f*sin(4*u+t*.46))*(1-.35f*(1-enter)*(1-enter));
-                float v=81-190*u;
-                pen(s<0?tint:highlight,.38f+.57f*sin(Math.PI*u),i%6==0?1.22f:.64f);
-                curve.reset();curve.moveTo(0,v);
-                curve.cubicTo(outer*.24f,v-18,outer*.82f,h-8,outer,h-16);
-                c.drawPath(curve,p);
-            }
+    private void crystal(Canvas c){
+        float a=angle+(1-f)*.37f,b=.39f;
+        float sa=(float)Math.sin(a),ca=(float)Math.cos(a);
+        for(int i=0;i<64;i++){
+            float k=39+(1-f)*8,u=(i%4-1.5f)*k,v=(i/4%4-1.5f)*k,w=(i/16-1.5f)*k;
+            float q=w*ca-u*sa;
+            x[i]=u*ca+w*sa;y[i]=v*.92f-q*b;z[i]=(q*.92f+v*b+110)/220;
+            int n=i;while(n>0&&z[order[n-1]]>z[i]){order[n]=order[n-1];n--;}order[n]=i;
         }
-        pen(tint,.96f,1.4f);c.drawLine(0,-110,0,99,p);curve.reset();curve.moveTo(0,99);
-        curve.quadTo(0,119,-9,127);c.drawPath(curve,p);
+        pen(0xff103b3c,.1f,0);c.drawOval(-82,95,85,109,p);
+        for(int i:order){
+            int s=(i%4+i/4%4+i/16)%2;
+            boolean dim=focus!=-1&&focus!=s;
+            pen(ink,.34f,1.4f);
+            if(i%4!=0)c.drawLine(x[i-1],y[i-1],x[i],y[i],p);
+            if(i/4%4!=0)c.drawLine(x[i-4],y[i-4],x[i],y[i],p);
+            if(i>=16)c.drawLine(x[i-16],y[i-16],x[i],y[i],p);
+            float r=(s==0?11:17)*(.86f+.21f*z[i]);
+            c.save();c.translate(x[i],y[i]);c.scale(r,r);
+            pen(ink,dim?.16f:1,0);p.setShader(ions[s]);c.drawCircle(0,0,1,p);
+            pen(Color.WHITE,dim?.1f:.83f,0);c.drawOval(-.52f,-.61f,-.24f,-.46f,p);c.restore();
+        }
     }
-    private void flight(Canvas c,float t){
-        for(int k=3;k>=0;k--){
-            c.save();c.rotate(-5*k+sin(t*.45)*k,0,74);
-            pen(highlight,.05f,0);c.drawRoundRect(-111,-78,111,82,3,3,p);
-            pen(tint,.48f-k*.07f,.7f);c.drawRoundRect(-111,-78,111,82,3,3,p);
-            c.restore();
+    private void frond(Canvas c){
+        c.rotate(26+(1-f)*8);
+        for(int i=0;i<23;i++)for(int s=-1;s<=1;s+=2){
+            float y=98-i*9,span=(.76f+.24f*f)*s*(float)Math.sin((i+2)*.124)*101;
+            path.reset();path.moveTo(0,y);path.quadTo(span*.22f,y-24,span,y-31);
+            path.quadTo(span*.74f,y-17,0,y);pen(i%3==0?ink:tint,.8f,0);c.drawPath(path,p);
         }
-        for(int i=-6;i<=6;i++){
-            pen(tint,.18f,.6f);c.drawLine(i*15,-55,i*15,56,p);
-            pen(tint,.8f,1);c.drawLine(i*15,52,i*15,i%3==0?61:56,p);
-        }
-        for(int i=-3;i<=3;i++){pen(tint,.2f,.6f);c.drawLine(-90,i*15,90,i*15,p);}
-        pen(tint,.82f,1.6f);curve.reset();curve.moveTo(-90,39);curve.cubicTo(-15,39,5,-35,90,-35);
-        c.drawPath(curve,p);
-        float f=.48f+.38f*sin(t*.64);
-        float xx=-90+225*f-165*f*f+120*f*f*f,yy=39-74*f*f*(3-2*f);
-        pen(tint,.15f,0);c.drawCircle(xx,yy,12,p);pen(tint,1,0);c.drawCircle(xx,yy,4,p);
+        pen(ink,.86f,1.4f);c.drawLine(0,116,0,-115,p);
     }
-    private void stroke(Canvas c,float t){
-        c.rotate(1.6f*sin(t*.29));
-        for(int i=0;i<104;i++){
-            float f=i/104f-.5f;
-            curve.reset();
-            for(int j=0;j<=116;j++){
-                float u=j/116f,a=-.72f+5.56f*u+f*.26f+.08f*sin(i*31.4);
-                float r=88+f*(6+21*sin(Math.PI*u))+2*sin(a*3+f)+.55f*sin(i+j*1.3);
-                float xx=r*cos(a),yy=r*sin(a);
-                if(j==0)curve.moveTo(xx,yy);else curve.lineTo(xx,yy);
-            }
-            pen(tint,.18f+.18f*cos(i*4.1),.94f);c.drawPath(curve,p);
-        }
-        pen(highlight,1,0);c.drawCircle(68,-82,4,p);
+    private void letter(Canvas c){
+        pen(tint,.14f,0);c.drawRect(-149,-85,149,95,p);pen(ink,.8f,1.6f);
+        c.drawRect(-149,-85,149,95,p);c.drawLine(-149,-85,0,21,p);c.drawLine(149,-85,0,21,p);
+        c.drawLine(-149,95,-29,1,p);c.drawLine(149,95,29,1,p);
+        pen(0xffaf4a38,1,0);c.drawCircle(0,18,17,p);
     }
 }

@@ -7,6 +7,8 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 ## Reader study
 
+Use the subject’s own composition and surface material. Preserve the shared action order and the bookmark across layouts. Give every gesture a labelled alternative. Check frame stability with Android animations disabled and confirm that writing stays off all card and capture paths.
+
 See [isolated layout checks](../../docs/testing.md#reader-study). Keep the study source set opt-in, debug only and independent of normal accounts. Use a separate application ID, synthetic text and local approved fixture files. A standard debug or release APK must contain no study data. Keep the category size cycle safe for a longer list.
 
 ## Android 0.17.1 · build 30
