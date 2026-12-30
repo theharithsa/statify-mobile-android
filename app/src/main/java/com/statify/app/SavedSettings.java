@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 /** An independent choice for saved public reading IDs, including wisdom selections. */
 final class SavedSettings {
     private static final String TITLE = "Sync saved readings";
+    static final String LOCAL_WARNING = "Some bookmarks are only on this phone. Signing out will remove them.";
 
     static void show(MainActivity a) {
         SavedSync sync = a.live.client.saved;
@@ -53,7 +54,8 @@ final class SavedSettings {
             a.label("Couldn’t sync saved readings. Changes on this phone will retry when you reopen Statify.",14,a.MUTED,12);
             a.button("Retry syncing readings",false,12,sync::refresh);
         } else if (sync.pending()) a.label("Syncing changes from this phone…",14,a.MUTED,12);
-        if (sync.incomplete())
-            a.label("Some readings couldn’t sync. An item may be unavailable or the cloud list may be full.",14,a.MUTED,12);
+        if (sync.hasLocalOnly()) a.label(LOCAL_WARNING,14,a.MUTED,12);
+        if (sync.missingCloudItems())
+            a.label("Some synced readings aren’t available on this phone.",14,a.MUTED,12);
     }
 }

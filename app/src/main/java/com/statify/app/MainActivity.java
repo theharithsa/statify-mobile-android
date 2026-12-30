@@ -1278,7 +1278,8 @@ public class MainActivity extends Surface {
                 .setTitle(delete?"Delete your Statify account?":"Sign out of Statify?");
         boolean pendingRemoval=!delete&&live.client.saved.removing()&&DeviceSync.blocked(prefs);
         if(delete)builder.setMessage("Choose the same Google account again to confirm. Your Statify data, preferences and history will be removed. This cannot be undone.");
-        else warnBeforeErase(builder,"This clears local copies, visits and editions. Synced items return with the same account. Anything kept only on this phone will be lost. If your session expired, reminders may still arrive."+
+        else warnBeforeErase(builder,(live.client.saved.hasLocalOnly()?SavedSettings.LOCAL_WARNING+"\n\n":"")+
+                "This clears local copies, visits and editions. Synced items return with the same account. Anything kept only on this phone will be lost. If your session expired, reminders may still arrive."+
                 (pendingRemoval?"\n\nCouldn’t finish cloud removal. Synced readings may still be available on a linked phone. Signing out cancels the pending removal request.":""),
                 DeviceSync.active(prefs,DeviceSync.WRITING)&&live.client.writingBackup.keyAvailable());
         return builder.setNegativeButton("Cancel",null)

@@ -6,7 +6,9 @@ Apply bundled holds before loading the cache, widgets, bookmarks or explanations
 
 ## [Return to Saved](https://github.com/theharithsa/statify-mobile-android/issues/84)
 
-Based on 6b27faf. Check the fix on the candidate containing the latest reader screens too. Coordinate [the guide and policy](https://github.com/theharithsa/statify/pull/89) before distribution. Existing sign-outs have no automatic key recovery if the old installation has already erased the key. Confirm the real-device handoff and latest cloud snapshot with synthetic data before release. Do not inspect reader content or log recovery material.
+[PR 85](https://github.com/theharithsa/statify-mobile-android/pull/85) merged at `1ce6662`. The new regression reproduced the sign-out block there. The follow-up on `2e61507` separates server skips from queued writes, warns before clearing local bookmarks and preserves Cancel. The first local run after the fix passed 45 API 37 OfflineRunner tests and 67 JVM tests. The debug build, unsigned release bundle and release lint completed. The [website guide](https://github.com/theharithsa/statify/pull/89) is live at `204eee8`. Recheck the actual distribution candidate and signed two-phone recovery before release.
+
+Existing sign-outs have no automatic key recovery if the old installation has already erased the key. Confirm the real-device handoff and latest cloud snapshot with synthetic data before release. Do not inspect reader content or log recovery material.
 
 ## Android 0.17.1 · build 30
 

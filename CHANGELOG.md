@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Synced writing can reopen on the same linked phone after sign-out. Saved shows when sync needs attention. Pending changes keep you signed in while they retry.
+- If a bookmark can only stay on this phone, you can now cancel to keep it or sign out and remove it. Uploads still in progress stay protected.
 - Earlier sign-outs may still require a recovery key or a linked phone that has it.
 
 ## Android 0.17.1 · build 30
