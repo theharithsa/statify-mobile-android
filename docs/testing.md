@@ -1,5 +1,13 @@
 # Foundation checks
 
+## Saved after sign-out · issue #84
+
+Run DeviceLinkTest, SavedSyncTest, WritingBackupTest and AgreementFlowTest with OfflineRunner on a disposable installation. Use synthetic data only. Verify a bookmark and a note on the same reading after a QR handoff, then after ordinary sign-out and return. The signed-out reader must be empty. Check interrupted reads, another Google identity, missing device approval, sync declined, remote deletion, lost acknowledgements and pending local edits. Only the successful account can reopen the backup. No note or recovery key may appear in plaintext in installation storage.
+
+Run `SavedSyncTest.refusedSaveAllowsConfirmedSignOutAfterQueuedChangesFinish` with OfflineRunner. The fake server skips a verse and accepts a second bookmark after an offline failure. Sign-out must wait for the queued write. Once it completes, check the local-only warning, Cancel, the Saved screen without a pointless retry, and confirmed sign-out. The reader must be empty and the server must retain the accepted bookmark.
+
+Before distribution, repeat with two signed, approved phones on the same test account. Keep one note and save one reading. Wait for sync. Sign out on the first phone and back in. Confirm the note opens and the bookmark remains. Link the second phone, remove the bookmark there, then sign in again on the first phone and check that only the writing remains. Keep the test key out of reports.
+
 ## Android 0.17.1 · build 30
 
 Run `testDebugUnitTest`. On a device, open a Space reading and export Story, portrait and square images. Each shows “Written by AI, using NASA material” (or ISRO) without overlapping the label beside it, and the reader's credit still opens the source page.

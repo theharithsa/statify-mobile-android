@@ -38,13 +38,20 @@ public final class DeviceLinkTest {
             signedIn=account;
             return Tasks.forResult(EMPTY);
         }
+        @Override Task<Map<String,Object>> endSession(Map<String,Object> reply){
+            clearReader();
+            signedIn="";
+            return Tasks.forResult(reply);
+        }
         @Override void leaveUnapproved(){signedIn="";}
 
         @Override Task<Map<String,Object>> call(StatifyEndpoint endpoint,Map<String,Object> body){
             if(!DeviceSync.device(app,uid()).equals(body.get("device")))
                 return failure("Missing installation.");
             Map<String,Object> result=new HashMap<>();
-            if(endpoint==StatifyEndpoint.GET_PROFILE){
+            if(endpoint==StatifyEndpoint.UNREGISTER_DEVICE){
+                calls.add("unregister");
+            }else if(endpoint==StatifyEndpoint.GET_PROFILE){
                 calls.add("profile");
                 if(active()||Agreement.existing(prefs)||body.size()!=3||
                         !Boolean.TRUE.equals(body.get("admission"))||!Integer.valueOf(1).equals(body.get("linkVersion")))
@@ -62,6 +69,14 @@ public final class DeviceLinkTest {
                     return failure("Expected only a single-use claim.");
                 result.put("box",box);
                 box=null;
+            }else if(endpoint==StatifyEndpoint.PAUSE_HISTORY&&"savedEnable".equals(body.get("op"))){
+                if(!active()||!Boolean.TRUE.equals(body.get("automatic")))return failure("Expected admitted reader.");
+                calls.add("bookmarks");
+                Map<String,Object> bookmark=SavedBookmark.thought(NOTE.thoughtId,NOTE.edition,true,false).wire();
+                bookmark.remove("saved");
+                result.put("enabled",true);
+                result.put("grant",UUID.randomUUID().toString());
+                result.put("items",Collections.singletonList(bookmark));
             }else if(endpoint==StatifyEndpoint.PAUSE_HISTORY&&"backupRead".equals(body.get("op"))){
                 calls.add("read");
                 if(outages-->0)return failure("Interrupted read.");
@@ -82,7 +97,10 @@ public final class DeviceLinkTest {
         assertTrue(Agreement.accept(client.prefs));
     }
 
-    @After public void close(){client.clearReader();}
+    @After public void close(){
+        new WritingReturn(client.app,READER).forget();
+        client.clearReader();
+    }
 
     private Map<String,Object> finish(Task<Map<String,Object>> login)throws Exception{
         try{return Tasks.await(login,15,TimeUnit.SECONDS);}
@@ -100,6 +118,111 @@ public final class DeviceLinkTest {
     private void rejects(Task<Map<String,Object>> login)throws Exception{
         try{finish(login);fail("Unexpected admission.");}
         catch(ExecutionException expected){noAccess();}
+    }
+
+    private String linkedThenSignedOut()throws Exception{
+        String key;
+        try(LinkEnvelope receiver=LinkEnvelope.create()){
+            key=approve(receiver);
+            finish(client.login(null,receiver));
+        }
+        assertTrue(client.writingBackup.keyAvailable());
+        client.ending=true;
+        finish(client.signOut());
+        client.ending=false;
+        noAccess();
+        assertTrue(client.prefs.getAll().isEmpty());
+        String disk=client.app.getSharedPreferences("statify-installation",0).getAll().toString();
+        assertFalse(disk.contains(key));
+        assertFalse(disk.contains(NOTE.line));
+        Relay fresh=new Relay(ApplicationProvider.getApplicationContext());
+        fresh.frame=WritingKeys.seal(WritingKeys.recovery(key),WritingBackup.aad(READER,fresh.revision),
+                WritingBackup.payload(Collections.singletonList(NOTE)));
+        client=fresh;
+        assertTrue(Agreement.accept(client.prefs));
+        return key;
+    }
+
+    @Test public void returningAccountRestoresLatestWritingWithoutAnotherScan()throws Exception{
+        String key=linkedThenSignedOut();
+        finish(client.signIn(null));
+        assertEquals(Arrays.asList("profile","read"),client.calls);
+        assertTrue(key.equals(client.writingBackup.key()));
+        assertEquals(NOTE.line,new PauseBook(client.prefs).items().get(0).line);
+        assertTrue(new WritingReturn(client.app,READER).read().isEmpty());
+        assertFalse(client.prefs.getAll().toString().contains(key));
+    }
+
+    @Test public void returnCannotResurrectWritingDeletedOnAnotherPhone()throws Exception{
+        String key=linkedThenSignedOut();
+        client.frame=WritingKeys.seal(WritingKeys.recovery(key),WritingBackup.aad(READER,client.revision),
+                WritingBackup.payload(Collections.emptyList()));
+        finish(client.signIn(null));
+        assertTrue(client.writingBackup.keyAvailable());
+        assertTrue(new PauseBook(client.prefs).items().isEmpty());
+    }
+
+    @Test public void returnRequiresSameAccountAdmissionAndSyncChoice()throws Exception{
+        linkedThenSignedOut();
+        client.account="other-reader";
+        client.admission="admitted";
+        finish(client.signIn(null));
+        assertFalse(client.writingBackup.keyAvailable());
+        assertTrue(new PauseBook(client.prefs).items().isEmpty());
+        client.clearReader();
+        client.account=READER;
+        assertTrue(Agreement.accept(client.prefs,false));
+        finish(client.signIn(null));
+        assertFalse(client.writingBackup.keyAvailable());
+        assertTrue(new PauseBook(client.prefs).items().isEmpty());
+        assertTrue(new WritingReturn(client.app,READER).available());
+        client.clearReader();
+        assertTrue(Agreement.accept(client.prefs));
+        client.admission="link-required";
+        finish(client.signIn(null));
+        noAccess();
+        assertFalse(new WritingReturn(client.app,READER).available());
+        assertEquals(Arrays.asList("profile","profile","profile"),client.calls);
+    }
+
+    private void checkCombinedShelf()throws Exception{
+        java.util.concurrent.CountDownLatch loaded=new java.util.concurrent.CountDownLatch(1);
+        client.saved.listener=()->{if(!client.saved.loading())loaded.countDown();};
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(client.saved::connect);
+        assertTrue(loaded.await(10,TimeUnit.SECONDS));
+        assertTrue(client.saved.enabled());
+        List<PauseBook.Item> items=new PauseBook(client.prefs).items();
+        assertEquals(1,items.size());
+        assertTrue(items.get(0).saved);
+        assertEquals(NOTE.line,items.get(0).line);
+    }
+
+    @Test public void linkedAndReturningPhonesGetBookmarkAndNoteTogether()throws Exception{
+        try(LinkEnvelope receiver=LinkEnvelope.create()){
+            approve(receiver);
+            finish(client.login(null,receiver));
+        }
+        checkCombinedShelf();
+        finish(client.signOut());
+        assertTrue(Agreement.accept(client.prefs));
+        finish(client.signIn(null));
+        checkCombinedShelf();
+        assertEquals(Arrays.asList("claim","profile","read","bookmarks","unregister",
+                "profile","read","bookmarks"),client.calls);
+    }
+
+    @Test public void interruptedReturnCanRetryWithoutLosingTheKey()throws Exception{
+        linkedThenSignedOut();
+        client.outages=2;
+        assertEquals(Boolean.TRUE,finish(client.signIn(null)).get("writingRecovery"));
+        assertFalse(client.writingBackup.keyAvailable());
+        client.prefs.edit().putBoolean(DeviceSync.TRUSTED,true).apply();
+        java.util.concurrent.CountDownLatch done=new java.util.concurrent.CountDownLatch(1);
+        client.writingBackup.listener=done::countDown;
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(client.writingBackup::refresh);
+        assertTrue(done.await(10,TimeUnit.SECONDS));
+        assertTrue(client.writingBackup.keyAvailable());
+        assertEquals(NOTE.line,new PauseBook(client.prefs).items().get(0).line);
     }
 
     @Test public void firstPhoneSignsInAfterAdmissionWithoutScanning()throws Exception{

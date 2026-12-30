@@ -17,6 +17,18 @@ Use the subject’s own composition and surface material. Preserve the shared ac
 
 See [isolated layout checks](../../docs/testing.md#reader-study). Keep the study source set opt-in, debug only and independent of normal accounts. Use a separate application ID, synthetic text and local approved fixture files. A standard debug or release APK must contain no study data. Keep the category size cycle safe for a longer list.
 
+## Offline withdrawals
+
+Apply bundled holds before loading the cache, widgets, bookmarks or explanations. Preserve the exact seed IDs across fetch failures. The three evening fallbacks are already published readings. Use them only for missing traditions and honor holds on each fallback ID. Verify nine distinct traditions across nine dates.
+
+## Account return and pending saves
+
+Treat a validated skipped bookmark as local-only. Keep it visible until removal or confirmed sign-out and warn in Saved and the confirmation dialog. Only retry failed transfers and missing remote items. Keep queued changes, enrollment and writing backup checks intact. Reproduce the mixed offline and refused case with SavedSyncTest before changing this boundary.
+
+Check [issue #84](https://github.com/theharithsa/statify-mobile-android/issues/84) and the [return checks](../../docs/testing.md). Keep the reader store empty on sign-out. Preserve only the backup key wrapped by WritingReturn for that account and installation. Require current agreement, approved device, writing sync and authenticated cloud restore before accepting a key. Invalidate the handoff after restoration or removal. Do not carry notes, public saves, released text or server grants through sign-out. Keep link approval mandatory on a new phone.
+
+Check queues before setting LiveClient.ending. After an interrupted enrollment check local marks and newly kept notes as well as active outboxes. Keep deletion and revoked-device sign-out accessible. Exercise the combined bookmark and writing case and session turnover with DeviceLinkTest, SavedSyncTest and WritingBackupTest.
+
 ## Android 0.17.1 · build 30
 
 Credit a Space reading through `SpaceFacts.credit`, in the reader, on share images and in content descriptions. The text is AI-written: never label it as a statement by NASA or ISRO, and never imply that either reviewed it. Keep the link to the source page.
@@ -218,3 +230,5 @@ Use [the reader contract](../../docs/statify.md#one-good-thing) and [disclosure 
 GoodThing validates the bounded public file independently. Accept only the reviewed NASA Earth Observatory article path there. Never import editorial seed permissions into the Internet parser. Preserve attribution and the NASA disclaimer only on NASA items. Check the [device journeys](../../docs/testing.md#daily-card-checks). Never include a line, tradition, URL, card preference, or private response in analytics, cloud history or reminders.
 
 For analytics regression checks, inject the offline event sink through AppFlows. Tap the real reader controls to distinguish opening from collapsing or saving, and cover both No and withdrawal. Before exercising the share editor, wait for its resumed activity and visible control. Main thread idle alone cannot prove a new activity is ready.
+
+In AppFlows, keep the history-only case separate from backup availability. With enrollment unavailable, assert that sign-out retains the edit. Enable the synthetic backup, await its receipt and verify sign-out clears the reader.

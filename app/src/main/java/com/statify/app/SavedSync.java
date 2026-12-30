@@ -31,7 +31,16 @@ final class SavedSync {
     boolean enabled() { return current() && DeviceSync.active(prefs,DeviceSync.SAVES) && !grant().isEmpty() && !removing(); }
     boolean removing() { return !removal().isEmpty(); }
     boolean pending() { return hasKeys(QUEUE); }
-    boolean incomplete() { return partial || hasKeys(LOCAL); }
+    boolean loading(){return sending||enrolling;}
+
+    // Before enrollment the marks themselves are the outbox. An acknowledged
+    // skip is local-only. Refresh cannot upload it once it has left QUEUE.
+    boolean needsUpload(){
+        if(!DeviceSync.active(prefs,DeviceSync.SAVES)||removing())return false;
+        return pending()||(!enabled()&&!new SavedShelf(client).existing().isEmpty());
+    }
+    boolean hasLocalOnly() { return hasKeys(LOCAL); }
+    boolean missingCloudItems() { return partial; }
     private boolean hasKeys(String prefix) {
         for (String key : prefs.getAll().keySet()) if (key.startsWith(prefix)) return true;
         return false;

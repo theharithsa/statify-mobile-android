@@ -112,7 +112,8 @@ public final class LibraryRefreshTest {
         flow.tap("Back");verify();
     }
 
-    @Test public void settingsRefreshDoesNotExposeOtherReadingsOrChangeToday(){
+    @Test public void settingsRefreshDoesNotExposeOtherReadingsOrChangeToday() throws Exception {
+        org.json.JSONObject originals=Reflection.asset(flow.app,"reflections.json");
         assertEquals(6,OnlineLibrary.version());
         PublishedReflections notes=OnlineLibrary.reflections();
         assertNotNull(notes);
@@ -124,7 +125,11 @@ public final class LibraryRefreshTest {
         flow.screen.onActivity(a->{
             assertNull(flow.find(a.content,"Reading library"));
             assertNull(flow.find(a.content,"From books"));
-            for(String id:notes.ids())assertNull(flow.find(a.content,ThoughtLibrary.text(a,id)));
+            for(String id:notes.ids()){
+                String original=originals.optJSONObject(id).optString("thought");
+                assertFalse(original.isEmpty());
+                assertNull(flow.find(a.content,original));
+            }
         });
         flow.tap("Back");flow.see(title);
         assertEquals(days,Visits.count(flow.client.prefs));

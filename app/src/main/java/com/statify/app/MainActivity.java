@@ -1220,11 +1220,16 @@ public class MainActivity extends Surface {
         if(item.tracksEdition())live.client.remember(item.edition,kept?"wrote":item.line.isEmpty()?"pause":"eraseLine");
     }
     private AlertDialog.Builder warnBeforeErase(AlertDialog.Builder builder,String explanation){
+        return warnBeforeErase(builder,explanation,false);
+    }
+    private AlertDialog.Builder warnBeforeErase(AlertDialog.Builder builder,String explanation,boolean remember){
         WritingBackup backup=live.client.writingBackup;
         if(backup.waiting()||live.client.saved.pending())
-            explanation+="\n\nUnsynced changes can be lost. Cancel and wait for sync to finish.";
+            explanation+="\n\nWait for sync to finish before leaving.";
         if(WritingBackup.enabled(prefs)){
-            explanation+="\n\nThis removes your local key. Without a copy or another linked phone with the key, you will permanently lose access to your encrypted writing.";
+            explanation+=remember
+                    ?"\n\nThis phone keeps your key protected for your next sign-in. Save a copy too. If you lose this phone or clear its storage without another linked phone, you could permanently lose access to your writing."
+                    :"\n\nThis removes your local key. Without a copy or another linked phone with the key, you will permanently lose access to your encrypted writing.";
             if(backup.keyAvailable()){
                 String reader=live.client.uid();
                 builder.setNeutralButton("Show key",(dialog,index)->{
@@ -1251,9 +1256,9 @@ public class MainActivity extends Surface {
     }
     void openSaved(){
         savedPage.reset();
+        syncSaves();
         open(SAVED);
         if(live.client.history.enabled())live.refreshBookmarks();
-        syncSaves();
     }
     void profile(){
         if(subjects.immersive())subjects.profile();else if(universe.inside())universe.profile();
@@ -1275,7 +1280,7 @@ public class MainActivity extends Surface {
                 live.cityIssue==null?"Automatic":"Check location",()->open(CITY));
         option(CUSTOM,"",()->open(CUSTOM));
         button("Sign out",false,24,()->confirmAccount(false));
-        center("Signing out erases device saves, private writing, local history and days visited. Reminders stop on this device.",14,MUTED,16);
+        center("Synced saves and writing return when you sign in to the same account. Sign-out clears local history and stops reminders.",14,MUTED,16);
         option("Delete account","",()->confirmAccount(true));
     }
     AlertDialog confirmAccount(boolean delete){
@@ -1283,8 +1288,10 @@ public class MainActivity extends Surface {
                 .setTitle(delete?"Delete your Statify account?":"Sign out of Statify?");
         boolean pendingRemoval=!delete&&live.client.saved.removing()&&DeviceSync.blocked(prefs);
         if(delete)builder.setMessage("Choose the same Google account again to confirm. Your Statify data, preferences and history will be removed. This cannot be undone.");
-        else warnBeforeErase(builder,"This erases writing, saves, visits and editions on this phone. Synced copies stay in the cloud. If your session expired, reminders may still arrive."+
-                (pendingRemoval?"\n\nCouldn’t finish cloud removal. Synced readings may still be available on a linked phone. Signing out cancels the pending removal request.":""));
+        else warnBeforeErase(builder,(live.client.saved.hasLocalOnly()?SavedSettings.LOCAL_WARNING+"\n\n":"")+
+                "This clears local copies, visits and editions. Synced items return with the same account. Anything kept only on this phone will be lost. If your session expired, reminders may still arrive."+
+                (pendingRemoval?"\n\nCouldn’t finish cloud removal. Synced readings may still be available on a linked phone. Signing out cancels the pending removal request.":""),
+                DeviceSync.active(prefs,DeviceSync.WRITING)&&live.client.writingBackup.keyAvailable());
         return builder.setNegativeButton("Cancel",null)
                 .setPositiveButton(delete?"Verify and delete":"Sign out",(dialog,index)->live.end(this,delete,pendingRemoval)).show();
     }
@@ -1364,6 +1371,7 @@ public class MainActivity extends Surface {
         divider(20);
         option("Delete device saves","",()->confirmRemoval("Delete device saves?",
                 "This permanently removes bookmarks, saved stories, wisdom and private writing on this phone. Cloud history and synced readings can restore bookmarks on your next visit.",true,()->{
+                    new WritingReturn(this,live.client.uid()).forget();
                     pauses.clear();live.goods.clearSaved();liveChanged();toast("Device saves deleted");
                 }));
         label("Deleting device saves removes your local key. Cloud backup stays until you delete it. Keep a copy of your key.",14,MUTED,10);

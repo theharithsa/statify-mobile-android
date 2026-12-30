@@ -17,6 +17,16 @@ Take a minute to notice what’s on your mind. Statify offers one reading each m
 - **Home screen widgets** lets you preview today’s reading, days here, a writing shortcut and all three together. Tap **Choose a widget** when you’re ready. Anyone looking at your home screen can see the reading or day count. Your notes stay out of the widget.
 - **Your butterfly** shows how the wings change. Your first visit each day adds a line. After the wings fill, the lines turn gold. Missing days costs nothing. Neither the previews nor looking at a widget adds visits. Tap **Start my day** to go home.
 
+## Returning to Saved
+
+Use the same Google account. Open **Profile → Saved** online, then check **Settings → Saved & sync** if anything is missing. Reading bookmarks and encrypted writing have separate settings. Cloud history can stay off.
+
+If the sign-out message says the phone keeps your key protected, your linked phone can unlock the latest synced writing when you return. Sign-out clears the local notes and saves. The protected key stays on that phone until restore succeeds. If the app says changes are pending, stay signed in, reconnect and check sync before trying again. Device-only items cannot be downloaded.
+
+If **Saved** says some bookmarks are only on this phone, the account couldn’t store them. Choose **Cancel** at sign-out to keep them here. If you sign out, those bookmarks will be removed. Your synced bookmarks will still be available when you sign back in.
+
+Build 30 and earlier remove the local key on sign-out. If you see **Unlock your writing**, use **Writing & backup → Restore with a key**. Another linked phone that still shows the notes can show **Recovery key**. Keep it private. On a new phone use **Link device** before signing in, as described below. Keep your first phone signed in until you can open your notes on the new one.
+
 ## Build 25
 
 [Issue #66](https://github.com/theharithsa/statify-mobile-android/issues/66) · Android 0.13.0

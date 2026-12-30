@@ -14,6 +14,18 @@ Android #83 now tests scene actions, bookmarked readings and non-exporting layou
 
 Reviewed base `6b27fafe9569f31dc2ec19e0d08a4c42be8ce64c`. The isolated layout study passed both instrumentation tests on a disposable emulator at normal and 200% font scale. Existing Space tests and unit tests passed separately. See [testing](../../docs/testing.md#reader-study). Review motion and accessibility on a physical device before integrating. No release or sign-in changes.
 
+## Offline withdrawals
+
+[Issue 80](https://github.com/theharithsa/statify-mobile-android/issues/80) follows 6b27faf. The debug APK, JVM tests, release lint and 68 repository checks passed locally. On the API 37 emulator 25 tests covered cold and cached withdrawals, title refresh, saved readings, the nine-group cycle and all 153 available explanations. Recheck on a physical phone before release.
+
+Apply bundled holds before loading the cache, widgets, bookmarks or explanations. Preserve the exact seed IDs across fetch failures. The three evening fallbacks are already published readings. Use them only for missing traditions and honor holds on each fallback ID. Verify nine distinct traditions across nine dates.
+
+## [Return to Saved](https://github.com/theharithsa/statify-mobile-android/issues/84)
+
+[PR 85](https://github.com/theharithsa/statify-mobile-android/pull/85) merged at `1ce6662`. The new regression reproduced the sign-out block there. The follow-up on `2e61507` separates server skips from queued writes, warns before clearing local bookmarks and preserves Cancel. The first local run after the fix passed 45 API 37 OfflineRunner tests and 67 JVM tests. The debug build, unsigned release bundle and release lint completed. The [website guide](https://github.com/theharithsa/statify/pull/89) is live at `204eee8`. Recheck the actual distribution candidate and signed two-phone recovery before release.
+
+Existing sign-outs have no automatic key recovery if the old installation has already erased the key. Confirm the real-device handoff and latest cloud snapshot with synthetic data before release. Do not inspect reader content or log recovery material.
+
 ## Android 0.17.1 · build 30
 
 Reworded the Space source credit in the reader, share image and content description. SpaceSceneTest covers the wording. Device rendering, a signed bundle and any Play submission are not done. Next: check a Space reading and its three share formats on a device before release.
@@ -277,3 +289,5 @@ The candidate changes only active flags for [eleven noon-only IDs](../../docs/no
 ### Integrated test follow-up
 
 An animation-disabled API 37 run caught an early share-editor assertion. The editor was displayed only after the test queried the activity lifecycle. With a bounded wait for the live button, that journey and two new offline event tests passed. The tests exercise all three opens, withdrawal, story collapse, bookmarking and private editor entry. None uses a configured sender. Rerun the entire suite and inspect the checks on the final PR head.
+
+For #84, repeat AppFlows.optionalCloudHistoryDoesNotUploadWordsOrRequireLearning with the device-link and writing tests. Confirm pending sign-out protection even when the history service has already acknowledged the writing flag.

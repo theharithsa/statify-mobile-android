@@ -234,6 +234,7 @@ class LiveClient {
                 return profileFor(user).onSuccessTask(reply->{
                     if(!user.equals(uid())||ending||!Agreement.current(prefs))return failure("Session changed.");
                     if("link-required".equals(reply.get("admission"))){
+                        new WritingReturn(app,user).forget();
                         leaveUnapproved();
                         return Tasks.forResult(reply);
                     }
@@ -241,10 +242,23 @@ class LiveClient {
                             !Boolean.TRUE.equals(reply.get("linked"))||!Boolean.TRUE.equals(reply.get("deviceAllowed"))))
                         return failure("Check the device link.");
                     return completeGoogleSignIn().onSuccessTask(done2->{
-                        if(link==null||key.isEmpty()||!"enabled".equals(reply.get("writing"))
-                                ||!prefs.getBoolean(DeviceSync.WRITING,false))return Tasks.forResult(reply);
+                        if(!user.equals(uid())||!active()||ending||!Agreement.current(prefs))return failure("Session changed.");
+                        if(!"admitted".equals(reply.get("admission")))return Tasks.forResult(reply);
                         DeviceSync.status(prefs,reply);
-                        return restoreLink(user,key,reply,true);
+                        if(DeviceSync.blocked(prefs))return failure("Check the device link.");
+                        WritingReturn returning=new WritingReturn(app,user);
+                        if(!"enabled".equals(reply.get("writing"))||!DeviceSync.active(prefs,DeviceSync.WRITING)){
+                            if("disabled".equals(reply.get("writing"))||"new".equals(reply.get("writing")))returning.forget();
+                            return Tasks.forResult(reply);
+                        }
+                        if(WritingBackup.enabled(prefs))return Tasks.forResult(reply);
+                        String recovery=link==null?returning.read():key;
+                        if(recovery.isEmpty())return Tasks.forResult(reply);
+                        // Keep a completed link recoverable even if the first download is interrupted.
+                        if(link!=null){
+                            try{returning.save(recovery);}catch(Exception unavailable){ /* still try the live handoff */ }
+                        }
+                        return restoreLink(user,recovery,reply,true);
                     });
                 });
             });
@@ -305,6 +319,8 @@ class LiveClient {
     void signOutLocally() {
         // Only reached after explicit sign-out confirmation when no matching
         // account can authorize unregisterDevice. Never claim remote deletion.
+        String local=prefs.getString("uid","");
+        if(!local.isEmpty())new WritingReturn(app,local).forget();
         clearReader();
         if (auth != null) auth.signOut();
     }
@@ -593,11 +609,24 @@ class LiveClient {
         return FirebaseMessaging.getInstance().deleteToken().continueWith(ignored -> result);
     }
 
+    boolean unsynced(){
+        return active()&&Agreement.current(prefs)&&(saved.needsUpload()||writingBackup.needsUpload());
+    }
+
     Task<Map<String,Object>> signOut() {
+        if(unsynced())return failure("Wait for Saved to finish syncing.");
         String reader=uid();
         return submit(() -> call(StatifyEndpoint.UNREGISTER_DEVICE, DeviceSync.request(app,uid(),EMPTY))
                 .addOnFailureListener(error->{if(reader.equals(uid())&&active())DeviceSync.failure(prefs,error);})
-                .onSuccessTask(this::endSession));
+                .onSuccessTask(response->{
+                    if(!active()||!reader.equals(uid()))return failure("Session changed.");
+                    if(unsynced())return failure("Wait for Saved to finish syncing.");
+                    if(DeviceSync.active(prefs,DeviceSync.WRITING)&&writingBackup.keyAvailable()){
+                        try{new WritingReturn(app,reader).save(writingBackup.recoveryKey());}
+                        catch(Exception unavailable){return failure("Couldn’t protect your writing key. Please try again.");}
+                    }
+                    return endSession(response);
+                }));
     }
 
     Task<Map<String,Object>> deleteAccount(Activity activity) {
@@ -608,8 +637,11 @@ class LiveClient {
             return signedIn.reauthenticate(credential)
                     .onSuccessTask(done -> signedIn.getIdToken(true))
                     .onSuccessTask(token -> call(StatifyEndpoint.DELETE_ACCOUNT, EMPTY))
-                    .onSuccessTask(reply -> Boolean.TRUE.equals(reply.get("pending"))
-                            ? endSession(reply) : failure("Account deletion was not confirmed."));
+                    .onSuccessTask(reply -> {
+                        if(!Boolean.TRUE.equals(reply.get("pending")))return failure("Account deletion was not confirmed.");
+                        new WritingReturn(app,user).forget();
+                        return endSession(reply);
+                    });
         }));
     }
 
@@ -625,6 +657,7 @@ class LiveClient {
     private synchronized void clearReader(SharedPreferences.Editor boundary) {
         avatar.clear();
         saved.reset();
+        writingBackup.reset();
         forgetWriting();
         registrationPending = false;
         // Finish the account boundary before showing sign-in, even on immediate process exit.
