@@ -144,7 +144,7 @@ public final class LiveState extends ViewModel {
         if("link-required".equals(reply.get("admission"))){
             prefs.edit().remove(DeviceSync.TRUSTED).apply();
             client.leaveUnapproved();
-            message="This account already has a phone. Choose Link device, then scan the code with your linked phone.";
+            message="Choose Restore from backup if you prepared a move. To add a phone, choose Link device and scan its code with a linked phone.";
             finish(null);return false;
         }
         if("full".equals(reply.get("admission"))){message=FULL;finish(null);return false;}
@@ -161,7 +161,9 @@ public final class LiveState extends ViewModel {
     }
 
     void signIn(Activity activity) { signIn(activity,null); }
-    void signIn(Activity activity,LinkEnvelope link) {
+    void signIn(Activity activity,LinkEnvelope link) { signIn(activity,link,false); }
+    void restorePhone(Activity activity){signIn(activity,null,true);}
+    private void signIn(Activity activity,LinkEnvelope link,boolean moving) {
         if (!Agreement.current(prefs) || busy) { if(link!=null)link.close(); return; }
         if (!client.configured()) {
             if(link!=null)link.close();
@@ -171,8 +173,12 @@ public final class LiveState extends ViewModel {
         }
         begin();
         admitted=null;acceptedFor=null;
-        Task<Map<String,Object>> access=link==null?client.signIn(activity):client.login(activity,link);
+        Task<Map<String,Object>> access=moving?client.restorePhone(activity):link==null?client.signIn(activity):client.login(activity,link);
         access.onSuccessTask(reply->reply.containsKey("admission")?Tasks.forResult(reply):client.getProfile()).addOnCompleteListener(task -> {
+            if(moving&&!task.isSuccessful()){
+                message="Couldn’t restore. Check the account and saved transfer credential. If the connection dropped, try signing in normally. Otherwise prepare a new move on your old phone.";
+                finish(null);return;
+            }
             if(link!=null&&!task.isSuccessful()){
                 message="Couldn’t link this phone. Scan a fresh code, approve it, then use the same Google account.";
                 finish(null);return;
@@ -392,6 +398,10 @@ public final class LiveState extends ViewModel {
     }
 
     void end(Activity activity,boolean delete,boolean acknowledgedRemoteRemoval){
+        end(activity,delete,acknowledgedRemoteRemoval,false);
+    }
+    void moveOut(Activity activity){end(activity,false,false,true);}
+    private void end(Activity activity,boolean delete,boolean acknowledgedRemoteRemoval,boolean moving){
         if (busy) return;
         // Starting teardown invalidates ordinary sync callbacks. Leave this session
         // intact until every pending mutation has an acknowledged cloud copy.
@@ -402,9 +412,14 @@ public final class LiveState extends ViewModel {
             changed();
             return;
         }
+        if(moving&&(!client.restoreAccount()||!client.moveReady())){
+            message="You’re still signed in. Check Saved & sync and finish uploading before moving.";
+            changed();return;
+        }
         boolean leaveCloud=acknowledgedRemoteRemoval&&client.saved.removing()&&DeviceSync.blocked(prefs);
         usage.stop();
         if ((!delete&&prefs.getBoolean(DeviceSync.REMOVED,false))||!client.restoreAccount()) {
+            if(moving){message="Sign in again before moving.";changed();return;}
             if (delete) {
                 // Signing in with a new credential could create an account before agreement.
                 message = "Your session has expired. Nothing was deleted. Verify deletion by email using your original Google account.";
@@ -425,10 +440,15 @@ public final class LiveState extends ViewModel {
         cleanup.onSuccessTask(done -> !delete && !client.history.removal().isEmpty()
                         ? client.history(client.history.removal()) : Tasks.forResult(done))
                 .onSuccessTask(done -> delete||leaveCloud ? Tasks.forResult(done) : client.saved.beforeSignOut())
-                .onSuccessTask(done -> delete ? client.deleteAccount(activity) : client.signOut())
+                .onSuccessTask(done -> delete ? client.deleteAccount(activity) : moving ? client.moveOut(activity) : client.signOut())
                 .addOnCompleteListener(task -> {
                     client.ending = ending = false;
                     StatifyWidgets.refresh(client.app);
+                    if(moving&&!task.isSuccessful()){
+                        message="Move not confirmed. Check Saved & sync, then save a new transfer credential and try again.";
+                        finish(null);return;
+                    }
+                    if(moving){finishExit("On your new phone, choose Restore from backup. Signing back in here cancels the transfer.");return;}
                     if(!task.isSuccessful()&&!delete&&prefs.getBoolean(DeviceSync.REMOVED,false)){
                         message="This phone can’t sync. Sign out again to clear only this phone.";finish(null);return;
                     }

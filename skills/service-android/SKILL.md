@@ -5,6 +5,11 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Replace a phone · issue #93
+
+Follow [replacement checks](../../docs/testing.md). Keep ordinary return and additional phone QR approval independent. The move requires explicit consent, fresh identity, a password manager credential and a clean sync state. Never log credential values or put writing keys in request fields.
+
+
 ## Android 0.17.3 · build 32
 
 Test a refused bookmark alongside a queued change before sign-out. Verify the local-only warning, Cancel and confirmed exit after uploads complete. Exercise withdrawn readings from Saved and launcher links on a clean install and during a failed refresh. Keep unapproved calendars unavailable.

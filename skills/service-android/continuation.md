@@ -1,3 +1,7 @@
+## Replace a phone · issue #93
+
+Reviewed base `aa8db455d5bfb998c86433d0a4ac626f3c8e4628`. OfflineRunner simulates the identity, provider and network. Verify actual Google Password Manager sync and Play Integrity on two signed phones before rollout. A credential cannot retroactively recover an old sign-out. Coordinate the backend and privacy guide first.
+
 ## Build 32 · issues #80 and #84
 
 The combined reader includes the fixes from #81 and #87. Compare the signed 0.17.3 bundle against build 31 on upgrade and clean installation. Track physical linked-phone recovery separately from simulated checks.

@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.*;
 import static org.junit.Assert.*;
 
-/** Only Google identity and the server are simulated. Login, QR, key wrapping and restore are real. */
+/** Google identity, the credential provider and server are simulated. Login, QR, key wrapping and restore are real. */
 public final class DeviceLinkTest {
     private static final String READER="synthetic-reader";
     private static final PauseBook.Item NOTE=new PauseBook.Item(
@@ -30,6 +30,24 @@ public final class DeviceLinkTest {
         String account=READER, signedIn="", admission="admitted", challenge, box, frame;
         boolean linked=true;
         int outages;
+        String manager;
+        Map<?,?> move;
+        boolean cancelSave,loseReceipt;
+        @Override Task<Map<String,Object>> verifiedChange(Activity unused,String user,Operation op){
+            return user.equals(uid())?op.run():failure("Wrong user.");
+        }
+        @Override Task<Void> saveTransfer(Activity unused,String user,String secret){
+            if(cancelSave)return Tasks.forException(new IllegalStateException());
+            manager=secret;
+            return Tasks.forResult(null);
+        }
+        @Override Task<String> chooseTransfer(Activity unused,String user){
+            return Tasks.forResult(manager);
+        }
+        private boolean matches(Object raw,String expected){
+            try{return raw instanceof String&&move.get(expected).equals(LinkEnvelope.digest((String)raw));}
+            catch(Exception failed){return false;}
+        }
 
         Relay(StatifyApp app){super(app);}
         @Override boolean configured(){return true;}
@@ -51,6 +69,21 @@ public final class DeviceLinkTest {
             Map<String,Object> result=new HashMap<>();
             if(endpoint==StatifyEndpoint.UNREGISTER_DEVICE){
                 calls.add("unregister");
+                if(body.containsKey("move")){
+                    move=(Map<?,?>)body.get("move");
+                    result.put("moveReady",true);
+                }
+            }else if("moveRead".equals(body.get("op"))||"moveClaim".equals(body.get("op"))){
+                calls.add((String)body.get("op"));
+                if(move==null||!matches(body.get("proof"),"locator")||active())return failure("Move denied.");
+                if("moveRead".equals(body.get("op"))){
+                    result.put("box",move.get("box"));
+                    result.put("revision",move.get("revision"));
+                }else{
+                    if(!matches(body.get("challenge"),"commitment"))return failure("Bad challenge.");
+                    result.put("replaced",true);move=null;linked=true;
+                    if(loseReceipt)return failure("Interrupted.");
+                }
             }else if(endpoint==StatifyEndpoint.GET_PROFILE){
                 calls.add("profile");
                 if(active()||Agreement.existing(prefs)||body.size()!=3||
@@ -195,6 +228,90 @@ public final class DeviceLinkTest {
         assertEquals(1,items.size());
         assertTrue(items.get(0).saved);
         assertEquals(NOTE.line,items.get(0).line);
+    }
+
+    private String prepareMove()throws Exception{
+        String key;
+        try(LinkEnvelope receiver=LinkEnvelope.create()){
+            key=approve(receiver);
+            finish(client.login(null,receiver));
+        }
+        client.ending=true;
+        finish(client.moveOut(null));
+        client.ending=false;
+        noAccess();
+        assertNotNull(client.manager);
+        assertNotNull(client.move);
+        assertEquals(148,((String)client.move.get("box")).length());
+        for(String privateValue:Arrays.asList(client.manager,key,NOTE.line))
+            assertFalse(client.move.toString().contains(privateValue));
+        // Simulate a clean installation without access to the source Keystore slot.
+        new WritingReturn(client.app,READER).forget();
+        String source=DeviceSync.device(client.app,READER);
+        assertTrue(client.app.getSharedPreferences("statify-installation",0).edit().clear().commit());
+        assertNotEquals(source,DeviceSync.device(client.app,READER));
+        assertTrue(Agreement.accept(client.prefs));
+        client.linked=false;
+        return key;
+    }
+
+    @Test public void signedOutSourceRestoresNoteAndBookmarkOnCleanInstallation()throws Exception{
+        String key=prepareMove();
+        finish(client.restorePhone(null));
+        checkCombinedShelf();
+        assertTrue(key.equals(client.writingBackup.key()));
+        assertFalse(client.prefs.getAll().toString().contains(client.manager));
+        assertEquals(Arrays.asList("claim","profile","read","unregister","moveRead","moveClaim",
+                "profile","read","bookmarks"),client.calls);
+        assertNull(client.move);
+    }
+
+    @Test public void cancelledCredentialSaveKeepsReaderSignedIn()throws Exception{
+        try(LinkEnvelope receiver=LinkEnvelope.create()){
+            approve(receiver);finish(client.login(null,receiver));
+        }
+        client.cancelSave=true;
+        try{finish(client.moveOut(null));fail("Unexpected sign-out.");}
+        catch(ExecutionException expected){assertTrue(client.active());}
+        assertTrue(client.writingBackup.keyAvailable());
+        assertFalse(client.calls.contains("unregister"));
+        assertEquals(NOTE.line,new PauseBook(client.prefs).items().get(0).line);
+        client.prefs.edit().putBoolean(WritingBackup.DIRTY,true).commit();
+        assertFalse(client.moveReady());
+    }
+
+    @Test public void invalidTransferOrWrongGoogleAccountCannotClaim()throws Exception{
+        prepareMove();
+        String right=client.manager;
+        client.manager=WritingKeys.newRecoveryKey();
+        rejects(client.restorePhone(null));
+        client.manager=right;client.account="another-reader";
+        rejects(client.restorePhone(null));
+        client.account=READER;
+        Map<String,Object> corrupt=new HashMap<>();
+        client.move.forEach((k,v)->corrupt.put((String)k,v));
+        corrupt.put("revision",UUID.randomUUID().toString());
+        client.move=corrupt;
+        rejects(client.restorePhone(null));
+        assertFalse(client.calls.contains("moveClaim"));
+    }
+
+    @Test public void droppedClaimReplyCanResumeThroughNormalGoogleLogin()throws Exception{
+        prepareMove();
+        client.loseReceipt=true;
+        rejects(client.restorePhone(null));
+        finish(client.signIn(null));
+        checkCombinedShelf();
+    }
+
+    @Test public void bookmarksOnlyMoveDoesNotCreateWritingKey()throws Exception{
+        finish(client.signIn(null));
+        finish(client.moveOut(null));
+        assertTrue(Agreement.accept(client.prefs));
+        finish(client.restorePhone(null));
+        assertFalse(client.writingBackup.keyAvailable());
+        assertTrue(client.active());
+        assertFalse(client.calls.contains("read"));
     }
 
     @Test public void linkedAndReturningPhonesGetBookmarkAndNoteTogether()throws Exception{
