@@ -20,6 +20,20 @@ final class OnlineLibrary {
     static final int MAX_BYTES=1048576;
     private static final ExecutorService worker=Executors.newSingleThreadExecutor();
     private static volatile OnlineLibrary live;
+    // Available before first fetch and across cache resets. A seed key only
+    // withdraws that card. Later reviewed passages have separate IDs.
+    private static final Set<String> BUNDLED_HOLDS=Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "thought:emotions-052",
+            "thought:emotions-014",
+            "thought:emotions-037",
+            "thought:emotions-098",
+            "thought:love-045",
+            "thought:love-051",
+            "thought:love-065",
+            "wisdom:wisdom-door",
+            "wisdom:wisdom-moon",
+            "wisdom:wisdom-pool",
+            "wisdom:wisdom-web")));
     private static volatile Set<String> holds=Collections.emptySet();
     final int version,weekly;
     final String additions;
@@ -111,7 +125,7 @@ final class OnlineLibrary {
     static boolean hidden(String kind,String id) {
         String key=kind+":"+id;
         PublishedReflections notes=liveNotes;
-        return holds.contains(key)||live!=null&&live.hidden.contains(key)||
+        return BUNDLED_HOLDS.contains(key)||holds.contains(key)||live!=null&&live.hidden.contains(key)||
                 ("reflection".equals(kind)&&(hidden("thought",id)||notes!=null&&notes.removed(id)));
     }
     // The open reader may still be finishing an older copy. Never republish a held line.

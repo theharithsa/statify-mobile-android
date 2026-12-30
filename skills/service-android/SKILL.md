@@ -5,6 +5,10 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Android 0.17.3 · build 32
+
+Test a refused bookmark alongside a queued change before sign-out. Verify the local-only warning, Cancel and confirmed exit after uploads complete. Exercise withdrawn readings from Saved and launcher links on a clean install and during a failed refresh. Keep unapproved calendars unavailable.
+
 ## Android 0.17.2 · build 31
 
 [Return to Saved](https://github.com/theharithsa/statify-mobile-android/issues/84) combines the build 30 reader with the account return fix. Keep the existing content gates. Verify an upgrade from 30 and a clean install. Use the same signed bundle for internal testing and closed Alpha. Check both Play track states separately and retain the mapping privately.
@@ -14,6 +18,7 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 Check [issue #84](https://github.com/theharithsa/statify-mobile-android/issues/84) and the [return checks](../../docs/testing.md). Keep the reader store empty on sign-out. Preserve only the backup key wrapped by WritingReturn for that account and installation. Require current agreement, approved device, writing sync and authenticated cloud restore before accepting a key. Invalidate the handoff after restoration or removal. Do not carry notes, public saves, released text or server grants through sign-out. Keep link approval mandatory on a new phone.
 
 Check queues before setting LiveClient.ending. After an interrupted enrollment check local marks and newly kept notes as well as active outboxes. Keep deletion and revoked-device sign-out accessible. Exercise the combined bookmark and writing case and session turnover with DeviceLinkTest, SavedSyncTest and WritingBackupTest.
+
 
 ## Integrated reader
 
@@ -26,6 +31,19 @@ Use only StudyWidget in the isolated manifest. Test all four launcher providers 
 Use the subject’s own composition and surface material. Preserve the shared action order and the bookmark across layouts. Give every gesture a labelled alternative. Check frame stability with Android animations disabled and confirm that writing stays off all card and capture paths.
 
 See [isolated layout checks](../../docs/testing.md#reader-study). Keep the study source set opt-in, debug only and independent of normal accounts. Use a separate application ID, synthetic text and local approved fixture files. A standard debug or release APK must contain no study data. Keep the category size cycle safe for a longer list.
+
+
+## Offline withdrawals
+
+Apply bundled holds before loading the cache, widgets, bookmarks or explanations. Preserve the exact seed IDs across fetch failures. The three evening fallbacks are already published readings. Use them only for missing traditions and honor holds on each fallback ID. Verify nine distinct traditions across nine dates.
+
+## Account return and pending saves
+
+Treat a validated skipped bookmark as local-only. Keep it visible until removal or confirmed sign-out and warn in Saved and the confirmation dialog. Only retry failed transfers and missing remote items. Keep queued changes, enrollment and writing backup checks intact. Reproduce the mixed offline and refused case with SavedSyncTest before changing this boundary.
+
+Check [issue #84](https://github.com/theharithsa/statify-mobile-android/issues/84) and the [return checks](../../docs/testing.md). Keep the reader store empty on sign-out. Preserve only the backup key wrapped by WritingReturn for that account and installation. Require current agreement, approved device, writing sync and authenticated cloud restore before accepting a key. Invalidate the handoff after restoration or removal. Do not carry notes, public saves, released text or server grants through sign-out. Keep link approval mandatory on a new phone.
+
+Check queues before setting LiveClient.ending. After an interrupted enrollment check local marks and newly kept notes as well as active outboxes. Keep deletion and revoked-device sign-out accessible. Exercise the combined bookmark and writing case and session turnover with DeviceLinkTest, SavedSyncTest and WritingBackupTest.
 
 ## Android 0.17.1 · build 30
 

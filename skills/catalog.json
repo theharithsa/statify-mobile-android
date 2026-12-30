@@ -179,6 +179,7 @@
         "app/src/main/java/com/statify/app/KeyTransfer.java",
         "app/src/main/java/com/statify/app/WritingMerge.java",
         "app/src/main/java/com/statify/app/WritingBackup.java",
+        "app/src/main/java/com/statify/app/WritingReturn.java",
         "app/src/main/java/com/statify/app/WritingKeys.java",
         "app/src/main/java/com/statify/app/WritingSettings.java",
         "app/src/main/java/com/statify/app/ReleasedWriting.java",
@@ -247,7 +248,7 @@
         "./gradlew testDebugUnitTest lintRelease connectedDebugAndroidTest assembleDebug bundleRelease"
       ],
       "continuation": "skills/service-android/continuation.md",
-      "lastReviewedRevision": "6b27fafe9569f31dc2ec19e0d08a4c42be8ce64c"
+      "lastReviewedRevision": "3b85ce7b2261420e164cdf174de44c4fae106ec0"
     },
     {
       "id": "functions",

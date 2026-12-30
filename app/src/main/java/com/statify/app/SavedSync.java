@@ -33,13 +33,14 @@ final class SavedSync {
     boolean pending() { return hasKeys(QUEUE); }
     boolean loading(){return sending||enrolling;}
 
-    // Before enrollment the marks themselves are the outbox. After enrollment,
-    // skipped rows have no cloud copy even though their request succeeded.
+    // Before enrollment the marks themselves are the outbox. An acknowledged
+    // skip is local-only. Refresh cannot upload it once it has left QUEUE.
     boolean needsUpload(){
         if(!DeviceSync.active(prefs,DeviceSync.SAVES)||removing())return false;
-        return pending()||hasKeys(LOCAL)||(!enabled()&&!new SavedShelf(client).existing().isEmpty());
+        return pending()||(!enabled()&&!new SavedShelf(client).existing().isEmpty());
     }
-    boolean incomplete() { return partial || hasKeys(LOCAL); }
+    boolean hasLocalOnly() { return hasKeys(LOCAL); }
+    boolean missingCloudItems() { return partial; }
     private boolean hasKeys(String prefix) {
         for (String key : prefs.getAll().keySet()) if (key.startsWith(prefix)) return true;
         return false;

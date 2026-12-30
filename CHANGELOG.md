@@ -1,5 +1,10 @@
 # Changelog
 
+## Android 0.17.3 · build 32
+
+- If a bookmark can only stay on this phone, you can now cancel to keep it or sign out and remove it. Uploads still in progress stay protected.
+- Withdrawn readings stay hidden on a fresh install and offline, including Saved and widget links. The evening rotation uses previously published replacements.
+
 ## Android 0.17.2 · build 31
 
 - Synced writing can reopen on the same linked phone after sign-out. Saved shows when sync needs attention. Pending changes keep you signed in while they retry.
