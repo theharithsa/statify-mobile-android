@@ -9,6 +9,10 @@ description: Maintain template validators, service registration and opt-in rules
 
 Use the pinned ReactiveCircus runner only for the emulator matrix entry. Preserve KVM acceleration and check the API 35 journey XML before accepting the receipt.
 
+## Android Java setup 6.3.0
+
+Keep Temurin 17 in the Android matrix. Verify debug assembly, shrinking, lint, JVM and emulator jobs on the same revision after a setup-java update.
+
 Owner: theharithsa. Scope: Python standard-library repository tooling; no application runtime/cloud deployment. Read [catalog](../catalog.json), [continuation](continuation.md) and the [service contract](../../.agents/skills/app-launchpad/references/services.md).
 
 | Entry/module | Contract and extension point |

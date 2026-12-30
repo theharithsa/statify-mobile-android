@@ -2,6 +2,10 @@
 
 Reviewed 3b85ce7b for PR #88. Use the pinned ReactiveCircus runner only for the emulator matrix entry. Preserve KVM acceleration and check the API 35 journey XML before accepting the receipt.
 
+## [Android Java setup 6.3.0](https://github.com/theharithsa/statify-mobile-android/issues/90)
+
+Reviewed 3b85ce7b for PR #89. Keep Temurin 17 in the Android matrix. Verify debug assembly, shrinking, lint, JVM and emulator jobs on the same revision after a setup-java update.
+
 # Foundation tooling continuation
 
 Inherited template tooling is ready for a local foundation check. The new repository's owner, CI results, ruleset and Project settings need their own evidence.
