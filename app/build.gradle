@@ -35,8 +35,8 @@ android {
         minSdk 26
         targetSdk 36
         buildConfigField 'boolean', 'SPACE_PREVIEW', providers.gradleProperty('spacePreview').orElse('false').get().toBoolean().toString()
-        versionCode 32
-        versionName '0.17.3'
+        versionCode 33
+        versionName '0.18.0'
         testInstrumentationRunner 'com.statify.app.OfflineRunner'
     }
     buildTypes { release {

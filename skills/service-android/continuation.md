@@ -1,6 +1,6 @@
-## Replace a phone · issue #93
+## Android 0.18.0 · build 33 · issue #93
 
-Reviewed base `aa8db455d5bfb998c86433d0a4ac626f3c8e4628`. OfflineRunner simulates the identity, provider and network. Verify actual Google Password Manager sync and Play Integrity on two signed phones before rollout. A credential cannot retroactively recover an old sign-out. Coordinate the backend and privacy guide first.
+Reviewed base `aa8db455d5bfb998c86433d0a4ac626f3c8e4628`. OfflineRunner simulates the identity, provider and network. Verify actual Google Password Manager sync and Play Integrity on two signed phones before rollout. A credential cannot retroactively recover an old sign-out. Coordinate the backend and privacy guide first. Verify version code 33, package, upload certificate and mapping against the release bundle. This candidate targets closed Alpha only.
 
 ## Build 32 · issues #80 and #84
 

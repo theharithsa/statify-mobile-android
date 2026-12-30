@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Android 0.18.0 · build 33
+
 - Prepare a phone replacement before signing out. Save a transfer credential in your password manager, then restore your synced readings and encrypted writing on a new phone with the same Google account. Additional phones still use QR approval.
 
 ## Android 0.17.3 · build 32
