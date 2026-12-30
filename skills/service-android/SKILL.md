@@ -7,7 +7,7 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 ## Replace a phone · issue #93
 
-Follow [replacement checks](../../docs/testing.md). Keep ordinary return and additional phone QR approval independent. The move requires explicit consent, fresh identity, a password manager credential and a clean sync state. Never log credential values or put writing keys in request fields.
+Follow [replacement checks](../../docs/testing.md). Keep ordinary return and additional phone QR approval independent. The move requires explicit consent, fresh identity, a password manager credential and a clean sync state. Keep the statify.today asset statements free of password-sharing delegates. Never log credential values or put writing keys in request fields.
 
 
 ## Android 0.17.3 · build 32
