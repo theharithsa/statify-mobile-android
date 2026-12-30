@@ -1,3 +1,7 @@
+## [Emulator runner 2.38.0](https://github.com/theharithsa/statify-mobile-android/issues/90)
+
+Reviewed 3b85ce7b for PR #88. Use the pinned ReactiveCircus runner only for the emulator matrix entry. Preserve KVM acceleration and check the API 35 journey XML before accepting the receipt.
+
 # Foundation tooling continuation
 
 Inherited template tooling is ready for a local foundation check. The new repository's owner, CI results, ruleset and Project settings need their own evidence.

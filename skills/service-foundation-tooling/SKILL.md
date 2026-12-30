@@ -5,6 +5,10 @@ description: Maintain template validators, service registration and opt-in rules
 
 # Foundation tooling
 
+## Emulator runner 2.38.0
+
+Use the pinned ReactiveCircus runner only for the emulator matrix entry. Preserve KVM acceleration and check the API 35 journey XML before accepting the receipt.
+
 Owner: theharithsa. Scope: Python standard-library repository tooling; no application runtime/cloud deployment. Read [catalog](../catalog.json), [continuation](continuation.md) and the [service contract](../../.agents/skills/app-launchpad/references/services.md).
 
 | Entry/module | Contract and extension point |
