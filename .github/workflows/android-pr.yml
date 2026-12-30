@@ -49,6 +49,10 @@ jobs:
         with:
           api-level: ${{ steps.config.outputs.emulatorApi }}
           arch: x86_64
+          ram-size: 4096M
+          heap-size: 512M
+          cores: 2
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: python3 scripts/android_pr.py run "emulator flows"
       - name: Retain check and tested revision

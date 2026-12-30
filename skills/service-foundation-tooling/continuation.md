@@ -1,3 +1,7 @@
+## Android #91 · runner stability
+
+The hosted emulator disconnected in the six-layout share test on the default configuration. Keep the full suite, original assertions and device checks. Verify renderer configuration in the emulator logs. Repeat on the default device separately when testing device compatibility.
+
 ## [Emulator runner 2.38.0](https://github.com/theharithsa/statify-mobile-android/issues/90)
 
 Reviewed 3b85ce7b for PR #88. Use the pinned ReactiveCircus runner only for the emulator matrix entry. Preserve KVM acceleration and check the API 35 journey XML before accepting the receipt.
