@@ -1,6 +1,6 @@
 ## Android #91 · runner stability
 
-The hosted emulator disconnected in the six-layout share test on the default configuration. Keep the full suite, original assertions and device checks. Verify renderer configuration in the emulator logs. Repeat on the default device separately when testing device compatibility.
+The hosted emulator disconnected in the six-layout share test on both the default and Vulkan-disabled legacy renderers. Check ANGLE selection and the runner kernel memory diagnostics on a repeat failure. Keep the full suite, original assertions and device checks. Verify renderer configuration in the emulator logs. Repeat on the default device separately when testing device compatibility.
 
 ## [Emulator runner 2.38.0](https://github.com/theharithsa/statify-mobile-android/issues/90)
 

@@ -5,7 +5,7 @@ description: Maintain template validators, service registration and opt-in rules
 
 # Foundation tooling
 
-Use two cores, 4096 MB RAM and a 512 MB heap for API 35 CI. Keep SwiftShader with Vulkan disabled for headless share rendering. A lost ADB connection invalidates the run. Require the complete emulator receipt even when individual journeys passed.
+Use two cores, 4096 MB RAM and a 512 MB heap for API 35 CI. Use ANGLE over SwiftShader (swangle) for headless share rendering. A lost ADB connection invalidates the run. Require the complete emulator receipt even when individual journeys passed.
 
 ## Emulator runner 2.38.0
 

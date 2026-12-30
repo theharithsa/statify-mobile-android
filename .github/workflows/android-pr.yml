@@ -52,9 +52,14 @@ jobs:
           ram-size: 4096M
           heap-size: 512M
           cores: 2
-          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: python3 scripts/android_pr.py run "emulator flows"
+      - name: Inspect runner memory after emulator failure
+        if: failure() && matrix.check == 'emulator flows'
+        run: |
+          free -h
+          sudo dmesg | grep -Ei 'out of memory|killed process|qemu.*segfault' | tail -20 || true
       - name: Retain check and tested revision
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
