@@ -31,6 +31,7 @@ public class MainActivity extends Surface {
     LiveState live;
     Usage usage;
     SpaceMode universe;
+    final ReaderMode subjects=new ReaderMode(this);
     boolean syncChoice=true;
     EditionBook book;
     PauseBook pauses;
@@ -87,6 +88,7 @@ public class MainActivity extends Surface {
         else if(saved!=null && active && live.client.uid().equals(saved.getString("owner"))){
             ArrayList<String> pages=saved.getStringArrayList("pages");
             if(pages!=null)stack.addAll(pages);
+            if(stack.contains(ReaderMode.PAGE))subjects.restore(saved);
             if(stack.contains(ReaderGuide.TITLE))guide.restore(saved);
             if(live.reportTarget==null)stack.remove(REPORT);
             if(stack.contains(LINE))live.client.takeWriting(saved.getString("writingKey"),live);
@@ -154,6 +156,7 @@ public class MainActivity extends Surface {
         }
         out.putStringArrayList("pages",new ArrayList<>(stack));
         if(stack.contains(ReaderGuide.TITLE))guide.save(out);
+        if(stack.contains(ReaderMode.PAGE))subjects.save(out);
         out.putInt("offset",HOME.equals(page)?scroll.getScrollY():homeOffset);
         out.putInt("history",historyIndex);
         if(stack.contains(SAVED))savedPage.save(out);
@@ -236,6 +239,7 @@ public class MainActivity extends Surface {
     }
     private void checkLibrary(boolean cold,boolean manual){
         if(!started||live.ending||!live.client.active()||!Agreement.current(prefs)||!usage.answered())return;
+        if(manual)subjects.fetch(true);
         String user=live.client.uid();
         long window=currentWindow();
         if(!manual&&checkedAt>=0&&user.equals(checkedReader)&&window==checkedWindow
@@ -431,7 +435,8 @@ public class MainActivity extends Surface {
         sharedCount=null;
         begin();
         try { universe.prepare(); } catch(RuntimeException | OutOfMemoryError unavailable) { universe.fallback(); }
-        if(SAVED.equals(page))HomeEdition.sky(this);
+        subjects.prepare();
+        if(SAVED.equals(page)&&!subjects.immersive())HomeEdition.sky(this);
         if(!HOME.equals(page)&&!WELCOME.equals(page)&&!Agreement.screen(page)&&!ReaderGuide.TITLE.equals(page)){
             LinearLayout bar=pinHeader(PROFILE.equals(page)&&universe.inside()?"Your sky":page,stack.size()>1?this::requestBack:null);
             if(SAVED.equals(page))savedPage.header(bar);
@@ -454,6 +459,7 @@ public class MainActivity extends Surface {
             case TOPICS:pickCategories();break;
             case INTRO:intro();break;
             case HOME:home();break;
+            case ReaderMode.PAGE:subjects.reading();break;
             case SpaceMode.FACT:case SpaceMode.FAR:universe.reading();break;
             case REPORT:report();break;
             case PROFILE:profile();break;
@@ -662,6 +668,7 @@ public class MainActivity extends Surface {
         if(universe.chip()){
             options.add(5,SpaceFacts.TOPIC);names.add(5,"Space");available.add(SpaceFacts.TOPIC);
         }
+        subjects.addChoices(options,names,available);
         selection.retainAll(available);
         List<String> optIn=new ArrayList<>();
         for(int i=0;i<categories.length;i++)
@@ -688,7 +695,7 @@ public class MainActivity extends Surface {
             String item=options.get(j);
             if(!available.contains(item))continue;
             int normal=j-(spaceChip[0]==null?0:1);
-            TextView chip=type(names.get(j),sizes[normal],INK,true);
+            TextView chip=type(names.get(j),sizes[normal % sizes.length],INK,true);
             if(SpaceFacts.TOPIC.equals(item))spaceChip[0]=chip;
             chip.setGravity(Gravity.CENTER);chip.setMinHeight(dp(49));chip.setPadding(dp(16),dp(9),dp(16),dp(9));
             Runnable style=()->{
@@ -729,7 +736,7 @@ public class MainActivity extends Surface {
         City confirmed=City.restore(prefs);
         if(confirmed==null)return;
         try {
-            if(universe.home()){
+            if(subjects.home()||universe.home()){
                 if(Agreement.current(prefs)&&live.client.active()&&usage.answered())live.visit(shownWindow);
                 body=root;
                 if(started)live.countOpening(shownWindow,false);
@@ -866,8 +873,8 @@ public class MainActivity extends Surface {
         PauseBook.Item updated;
         try{updated=new SavedShelf(live.client).bookmark(item,save);}
         catch(IllegalStateException locked){toast("Couldn’t change this bookmark. Try again.");return null;}
-        if (save) live.goods.paused(item.edition,false);
-        if(item.issued()||(!save&&item.publicId(this).equals(live.syncedSaves.get(item.edition)))){
+        if(save&&!ReaderCatalog.id(item.thoughtId))live.goods.paused(item.edition,false);
+        if(item.tracksEdition()||(!save&&item.publicId(this).equals(live.syncedSaves.get(item.edition)))){
             if(!save)live.syncedSaves.remove(item.edition);
             live.client.remember(item.edition,save?"save":"unsave");
         }
@@ -877,6 +884,7 @@ public class MainActivity extends Surface {
     void saveControl(LinearLayout row,PauseBook.Item item,HomeEdition bound){
         boolean marked=live.client.saved.marked(item);
         Glyph mark=icon(row,marked?"Remove saved thought":"Save thought",Glyph.SAVE,()->{
+            if(ReaderCatalog.id(item.thoughtId)&&ReaderCatalog.find(this,item.thoughtId)==null){reset(HOME);return;}
             if(bound!=null&&!bound.current()){reset(HOME);return;}
             if(!live.client.active()||live.ending)return;
             boolean save=!marked;
@@ -988,7 +996,7 @@ public class MainActivity extends Surface {
     }
     void intro(){
         if(live.chosen==null){button("Choose a city",true,20,this::back);return;}
-        if(universe.inside())universe.profile();else artwork(2,120,true);
+        if(subjects.immersive())subjects.profile();else if(universe.inside())universe.profile();else artwork(2,120,true);
         label("Your day in "+live.chosen.city,31,INK,10);
         label("6 am and 6 pm. Each edition follows "+live.chosen.zone.replace('_',' ')+" time.",16,MUTED,14);
         divider(20);
@@ -1100,12 +1108,13 @@ public class MainActivity extends Surface {
         String title=item.title(this);
         if(readingWriting&&!item.line.isEmpty()){readKeptWriting(item,title);return;}
         label(title==null?"Private writing":title,23,INK,20);
+        subjects.writing(item);
         label(universe.inside()?"Keep as a star saves your words in Saved. Let it drift gives you 24 hours to recover them on this phone in Writing & backup.":"Keep it saves your words in Saved. Let it go keeps an encrypted copy only on this phone for 24 hours. Recover or erase it in Settings → Saved & sync → Writing & backup.",14,MUTED,14);
         if(DeviceSync.active(prefs,DeviceSync.WRITING)){
             label(live.client.writingBackup.needsKey()?"Restore your key in Saved & sync to unlock encrypted writing.":
                     "Kept writing syncs with end-to-end encryption. Save your key in Saved & sync before signing out.",14,MUTED,10);
         }
-        if(live.client.history.enabled()&&item.issued())
+        if(live.client.history.enabled()&&item.tracksEdition())
             label("Only Keep it marks writing in cloud history. Let it go keeps the pause and clears that mark.",14,MUTED,8);
         EditText line=(EditText)getLayoutInflater().inflate(R.layout.private_writing,body,false);
         line.setTextColor(INK);line.setHintTextColor(MUTED);
@@ -1176,6 +1185,7 @@ public class MainActivity extends Surface {
             boolean ready=!line.getText().toString().trim().isEmpty();
             save.setEnabled(ready);save.setAlpha(ready?1f:.4f);
             release.setEnabled(ready);release.setAlpha(ready?1f:.4f);
+            subjects.writingProgress(line.length());
             count.setVisibility(line.length()<PauseBook.MAX_LENGTH-500?View.GONE:View.VISIBLE);
             count.setText(getString(R.string.line_count,line.length(),PauseBook.MAX_LENGTH));
         };
@@ -1190,7 +1200,7 @@ public class MainActivity extends Surface {
         if(!item.line.isEmpty())option("Delete writing","",()->confirmRemoval("Delete your writing?",
                 "Your bookmark stays on this phone.",()->{
                     if(!storeWriting(writingTarget(item).write(""),warning))return;
-                    if(item.issued())live.client.remember(item.edition,"eraseLine");
+                    if(item.tracksEdition())live.client.remember(item.edition,"eraseLine");
                     back();
                 }));
     }
@@ -1205,9 +1215,9 @@ public class MainActivity extends Surface {
         return false;
     }
     void recordPause(PauseBook.Item item,boolean kept){
-        live.goods.paused(item.edition,!kept);
+        if(!ReaderCatalog.id(item.thoughtId))live.goods.paused(item.edition,!kept);
         live.pausedDate=item.edition.substring(0,10);
-        if(item.issued())live.client.remember(item.edition,kept?"wrote":item.line.isEmpty()?"pause":"eraseLine");
+        if(item.tracksEdition())live.client.remember(item.edition,kept?"wrote":item.line.isEmpty()?"pause":"eraseLine");
     }
     private AlertDialog.Builder warnBeforeErase(AlertDialog.Builder builder,String explanation){
         return warnBeforeErase(builder,explanation,false);
@@ -1251,7 +1261,7 @@ public class MainActivity extends Surface {
         if(live.client.history.enabled())live.refreshBookmarks();
     }
     void profile(){
-        if(universe.inside())universe.profile();
+        if(subjects.immersive())subjects.profile();else if(universe.inside())universe.profile();
         LinearLayout.LayoutParams portrait=new LinearLayout.LayoutParams(dp(80),dp(80));
         portrait.gravity=Gravity.CENTER_HORIZONTAL;
         portrait.topMargin=dp(20);

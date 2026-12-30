@@ -52,6 +52,7 @@ final class SpaceMode {
         return pictures;
     }
     void fetch(){
+        a.subjects.fetch(false);
         if(SpaceFacts.preview(a.prefs)||!Agreement.current(a.prefs)||!a.live.client.active()||
                 !a.live.client.networkLibrary()||!a.usage.answered())return;
         long ticket=++calendarRequest;

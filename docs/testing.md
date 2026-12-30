@@ -269,3 +269,30 @@ not required. Symlink tests skip only when the platform denies or lacks symlink
 creation; path, collision and lock tests still run. Missing review commits produce
 a warning when Git history is available; fetch history or review and refresh the
 continuation. Source archives can validate without Git history.
+
+## Reader study
+
+Use a disposable emulator, no Firebase configuration, and an absolute path to the isolated fixture directory with its licensed typeface and images. Use synthetic input. From the Android root run
+
+```sh
+./gradlew -PstatifyApplicationId=com.statify.readerlab -PreaderStudy="$FIXTURE_DIR" :app:assembleDebug :app:assembleDebugAndroidTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -e class com.statify.app.ReaderStudyTest com.statify.readerlab.test/com.statify.app.OfflineRunner
+```
+
+Check navigation and back, exact bookmark restoration, disabled motion, dark appearance, 200% text and a narrow display. The study renders real image previews, registers its own launcher providers and uses a scratch editor. No publishing, account, external share or cloud storage is involved. Rebuild without the study properties and check the standard APK contains neither draft readings nor a study launcher. Run unit tests, release lint and SpaceModeTest on a clean non-production package. Keep the physical-device, TalkBack and performance gates open until verified.
+
+The surfaces test traverses all local layouts and their labelled alternatives. On a clean dedicated emulator only, passing `-e captureStudy true` records synthetic, non-writing states to the study package’s internal files. Keep those captures private. The test never requests them by default.
+
+Run the same instrumentation with `-e exportStudy true -e class com.statify.app.ReaderStudyTest#exportMatrix` only on the disposable study device to keep the morning renders in internal storage. The matrix also measures every slot and both appearances at default and minimum widget sizes. Check Story at 1080 × 1920, Portrait at 1080 × 1350 and Square at 1080 × 1080. Inspect the credits, artwork and text bounds. The interactive previews and launcher widgets share a renderer.
+
+From Preferences open Widgets, then pin Thought, Days, Write and All together. Confirm the launcher prompt on the emulator. Check all three combined targets. Open an older bound thought after switching editions. Remove its fixture in a test copy to check the current selection fallback, or use the unknown-ID instrumentation case. Check secure writing remains in front if a widget is tapped while editing. No visits or reminders are scheduled. Verify the filled bookmark, its reduced-motion state, card source credit and large-text reading order independently of pixel comparisons.
+
+## Integrated reader checks
+
+Use the ordinary source sets on an isolated test installation. Run `ReaderIntegrationTest` through OfflineRunner. It supplies a synthetic account and calendar. Exercise the native guide, account navigation, home, detail and extra reading, writing, bookmark, four launcher views, and Story, Portrait and Square. Repeat at 320 dp with font scale 2 and animations disabled. Check exact edition identity after recreation, a withdrawn ID, calendar expiry and a changed source. Widget drawing must leave the visit count unchanged.
+
+For a contract check, copy an emulator-only version 1 response to the disposable test package’s internal `files/emulator.json` and add `-e readerBridge true`. Use three synthetic entries per approved design and confirm all 18 entries parse. This exercises the callable response format separately from transport and authentication. No fixture loader is built into the regular app. With `-e captureReader true`, only capture synthetic screens and cards in internal storage.
+
+The regular build carries trusted display assets in `assets/reader`, including the font licence and credited public collection images. Verify the release APK or bundle excludes study.json, ReaderStudy and StudyWidget. Inspect the first launch with delivery disabled. Before release, repeat on a signed device with real authentication, sync, launcher resizing, TalkBack, external share targets and server withdrawals. Keep private writing outside screenshots, widget content, requests and share images.

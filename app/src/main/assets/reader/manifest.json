@@ -1,0 +1,151 @@
+[
+  {
+    "category": "physics",
+    "name": "Physics",
+    "scene": "interference",
+    "light": [
+      "E9F6FF",
+      "081D39",
+      "085587",
+      "127BCC"
+    ],
+    "dark": [
+      "051024",
+      "E6F9FF",
+      "76E6FF",
+      "34B9FE"
+    ],
+    "source": "NIST · Interference fringes",
+    "url": "https://www.nist.gov/glossary-term/39016",
+    "alt": "Two points emit moving circular waves. Drag sideways to shift one wave."
+  },
+  {
+    "category": "chemistry",
+    "name": "Chemistry",
+    "scene": "lattice",
+    "light": [
+      "EDF7F5",
+      "062F32",
+      "065F5B",
+      "339A89"
+    ],
+    "dark": [
+      "071F24",
+      "E6FFFF",
+      "7AE4CB",
+      "46B3A5"
+    ],
+    "source": "NIST · Crystal lattice",
+    "url": "https://www.nist.gov/glossary-term/37821",
+    "alt": "A rotating model of a salt crystal with alternating sodium and chloride ions.",
+    "compound": {
+      "formula": "NaCl",
+      "name": "Sodium chloride",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/compound/Sodium-chloride",
+      "elements": [
+        {
+          "symbol": "Na",
+          "name": "Sodium",
+          "number": 11,
+          "ion": "Na⁺"
+        },
+        {
+          "symbol": "Cl",
+          "name": "Chlorine",
+          "number": 17,
+          "ion": "Cl⁻"
+        }
+      ]
+    }
+  },
+  {
+    "category": "biology",
+    "name": "Biology",
+    "scene": "canopy",
+    "light": [
+      "F2F4E2",
+      "193919",
+      "315E37",
+      "71A175"
+    ],
+    "dark": [
+      "081D17",
+      "F2F9DD",
+      "B8D68E",
+      "75B688"
+    ],
+    "source": "USGS · Transpiration",
+    "url": "https://www.usgs.gov/water-science-school/science/evapotranspiration-and-water-cycle",
+    "alt": "A drop rests on a green leaf above its branching veins."
+  },
+  {
+    "category": "history",
+    "name": "History",
+    "scene": "folio",
+    "light": [
+      "F4E4C4",
+      "392313",
+      "793916",
+      "B98142"
+    ],
+    "dark": [
+      "24160E",
+      "F8E4BB",
+      "E6B774",
+      "B07F4D"
+    ],
+    "source": "Library of Congress · John T. Daniels, 1903",
+    "url": "https://www.loc.gov/pictures/item/00652085/",
+    "alt": "Wilbur runs beside Orville in John T. Daniels’ 1903 photograph of the first flight.",
+    "plate": {
+      "file": "flight.jpg",
+      "id": "LC-DIG-ppprs-00626",
+      "image": "https://tile.loc.gov/storage-services/service/pnp/ppprs/00600/00626v.jpg"
+    }
+  },
+  {
+    "category": "philosophy",
+    "name": "Philosophy",
+    "scene": "ink",
+    "light": [
+      "F5F2E8",
+      "282626",
+      "874033",
+      "A8523A"
+    ],
+    "dark": [
+      "191A1C",
+      "FBEBDC",
+      "F1B09A",
+      "C3674C"
+    ],
+    "source": "Statify’s reading · Epictetus, Enchiridion §1 · Elizabeth Carter",
+    "url": "https://classics.mit.edu/Epictetus/epicench.html",
+    "alt": "A folded envelope rests on a sheet of stationery."
+  },
+  {
+    "category": "art",
+    "name": "Art",
+    "scene": "gallery",
+    "light": [
+      "F7F4ED",
+      "22201D",
+      "705331",
+      "A88655"
+    ],
+    "dark": [
+      "171717",
+      "FBF7ED",
+      "E8C891",
+      "C79656"
+    ],
+    "source": "Vincent van Gogh · Wheat Field with Cypresses · 1889 · The Met",
+    "url": "https://www.metmuseum.org/art/collection/search/436535",
+    "alt": "Dark cypresses rise at the right of a gold field under curling pale blue clouds.",
+    "art": {
+      "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-42549-001.jpg",
+      "licence": "Public Domain",
+      "file": "field.jpg"
+    }
+  }
+]
