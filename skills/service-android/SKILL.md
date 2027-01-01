@@ -5,6 +5,11 @@ description: Maintain Statify Android sign-in, home screen widgets, local visit 
 
 # Android
 
+## Android 0.18.0 · build 33 · issue #93
+
+Check an upgrade from build 32 and a clean installation. Verify the closed Alpha track separately. Follow [replacement checks](../../docs/testing.md). Keep ordinary return and additional phone QR approval independent. The move requires explicit consent, fresh identity, a password manager credential and a clean sync state. Keep the statify.today asset statements free of password-sharing delegates. Never log credential values or put writing keys in request fields.
+
+
 ## Android 0.17.3 · build 32
 
 Test a refused bookmark alongside a queued change before sign-out. Verify the local-only warning, Cancel and confirmed exit after uploads complete. Exercise withdrawn readings from Saved and launcher links on a clean install and during a failed refresh. Keep unapproved calendars unavailable.

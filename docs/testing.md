@@ -1,5 +1,11 @@
 # Foundation checks
 
+## Replace a phone · issue #93
+
+Run DeviceLinkTest and AgreementFlowTest on an isolated emulator. Simulate the account, password manager and cloud boundaries. Start with a note and a matching saved reading. Prepare a move, finish sign-out, discard installation state in the test sandbox, then restore. Exercise credential cancellation, a wrong account, a changed envelope, a missing claim response, unsynced writing and a transfer with no writing.
+
+Before release, deploy the compatible account endpoints and verify with two Play-signed phones and a synthetic account. Save the transfer with Google Password Manager on the first phone, wait for provider sync and sign out through the move action. On the second phone choose Restore from backup. Verify one replacement in Manage devices and check the bookmark and note together. Check replay, old phone denial, cancelled transfer, normal same-phone return, opt-out and QR addition separately. Do not record credentials, QR data, user IDs, writing or device identifiers. Credential Manager routes to the user’s chosen provider. Local save confirmation cannot prove cross-device availability.
+
 ## Saved after sign-out · issue #84
 
 Run DeviceLinkTest, SavedSyncTest, WritingBackupTest and AgreementFlowTest with OfflineRunner on a disposable installation. Use synthetic data only. Verify a bookmark and a note on the same reading after a QR handoff, then after ordinary sign-out and return. The signed-out reader must be empty. Check interrupted reads, another Google identity, missing device approval, sync declined, remote deletion, lost acknowledgements and pending local edits. Only the successful account can reopen the backup. No note or recovery key may appear in plaintext in installation storage.

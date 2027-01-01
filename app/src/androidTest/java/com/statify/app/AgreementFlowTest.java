@@ -74,6 +74,14 @@ public final class AgreementFlowTest {
         assertEquals(0,flow.client.editionRequests);
     }
 
+    @Test public void welcomeSeparatesAdditionalPhoneFromReplacingOne(){
+        flow.tap("Agree and continue");
+        flow.see("Link device");
+        flow.see("Restore from backup");
+        assertFalse(flow.client.active());
+        assertEquals(0,flow.client.editionRequests);
+    }
+
     @Test public void installationHandlesStayPrivateToOneAccount(){
         String first=DeviceSync.device(flow.app,"test-reader-one");
         assertEquals(4,java.util.UUID.fromString(first).version());

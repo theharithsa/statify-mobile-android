@@ -10,6 +10,8 @@
   <!-- Initialize Firebase only during authentication or for an existing account. -->
   <provider android:name="com.google.firebase.provider.FirebaseInitProvider"
      android:authorities="${applicationId}.firebaseinitprovider" tools:node="remove"/>
+  <!-- App-only transfer credentials have no web or cross-app sign-in delegates. -->
+  <meta-data android:name="asset_statements" android:resource="@string/asset_statements"/>
   <meta-data android:name="firebase_data_collection_default_enabled" android:value="false"/>
   <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false"/>
   <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="false"/>

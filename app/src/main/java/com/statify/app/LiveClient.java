@@ -214,13 +214,24 @@ class LiveClient {
         return login(activity,null);
     }
     Task<Map<String,Object>> login(Activity activity,LinkEnvelope link) {
+        return login(activity,link,false);
+    }
+    Task<String> chooseTransfer(Activity activity,String user){return PhoneMove.choose(activity,user);}
+    Task<Void> saveTransfer(Activity activity,String user,String secret){return PhoneMove.save(activity,user,secret);}
+    Task<Map<String,Object>> restorePhone(Activity activity){
+        if(Agreement.existing(prefs)||!prefs.getBoolean(DeviceSync.SAVES,false)||!prefs.getBoolean(DeviceSync.WRITING,false))
+            return failure("Enable sync before restoring.");
+        return login(activity,null,true);
+    }
+    private Task<Map<String,Object>> login(Activity activity,LinkEnvelope link,boolean moving) {
         if(!Agreement.current(prefs)||ending||!configured())return failure("Sign in unavailable.");
         Task<Map<String,Object>> flow=authenticate(activity).onSuccessTask(done->{
             final String user=uid();
             if(!Agreement.current(prefs)||ending||user.isEmpty()||(Agreement.existing(prefs)&&!active()))
                 return failure("Sign in again.");
             Task<String> handoff;
-            if(link==null)handoff=Tasks.forResult("");
+            if(moving)handoff=chooseTransfer(activity,user).onSuccessTask(secret->PhoneMove.restore(this,user,secret));
+            else if(link==null)handoff=Tasks.forResult("");
             else {
                 if(link.expired())return failure("Expired link.");
                 Map<String,Object> body=new HashMap<>();
@@ -252,7 +263,7 @@ class LiveClient {
                             return Tasks.forResult(reply);
                         }
                         if(WritingBackup.enabled(prefs))return Tasks.forResult(reply);
-                        String recovery=link==null?returning.read():key;
+                        String recovery=link==null&&!moving?returning.read():key;
                         if(recovery.isEmpty())return Tasks.forResult(reply);
                         // Keep a completed link recoverable even if the first download is interrupted.
                         if(link!=null){
@@ -325,7 +336,7 @@ class LiveClient {
         if (auth != null) auth.signOut();
     }
 
-    private interface Operation { Task<Map<String,Object>> run(); }
+    interface Operation { Task<Map<String,Object>> run(); }
 
     // Serialize account changes and writes. Validate the account again when
     // work starts, so a queued event can never follow a user across sign-out.
@@ -412,7 +423,7 @@ class LiveClient {
             return call(StatifyEndpoint.PAUSE_HISTORY,DeviceSync.request(app,user,request));
         });
     }
-    private Task<Map<String,Object>> verifiedChange(Activity activity,String user,Operation operation){
+    Task<Map<String,Object>> verifiedChange(Activity activity,String user,Operation operation){
         return GoogleLogin.choose(activity).onSuccessTask(credential -> submit(() -> {
             FirebaseUser signedIn=auth.getCurrentUser();
             if(signedIn==null||!user.equals(uid()))return failure("Sign in again.");
@@ -611,6 +622,41 @@ class LiveClient {
 
     boolean unsynced(){
         return active()&&Agreement.current(prefs)&&(saved.needsUpload()||writingBackup.needsUpload());
+    }
+
+    boolean moveReady(){
+        return active()&&Agreement.current(prefs)&&!DeviceSync.blocked(prefs)&&!unsynced()
+                &&!saved.loading()&&!saved.removing()&&!saved.hasLocalOnly()
+                &&(saved.enabled()||new SavedShelf(this).existing().isEmpty())
+                &&!writingBackup.waiting()&&!writingBackup.needsKey()
+                &&(DeviceSync.active(prefs,DeviceSync.WRITING)&&writingBackup.keyAvailable()
+                   ||!WritingBackup.enabled(prefs)&&!new PauseBook(prefs).hasWriting());
+    }
+    Task<Map<String,Object>> moveOut(Activity activity){
+        if(!moveReady())return failure("Finish syncing first.");
+        String reader=uid();
+        return verifiedChange(activity,reader,()->{
+            if(!reader.equals(uid())||!moveReady())return failure("Session changed.");
+            final PhoneMove.Offer offer;
+            try{
+                boolean writing=writingBackup.keyAvailable();
+                offer=new PhoneMove.Offer(reader,writing?prefs.getString(WritingBackup.REV,""):"",
+                    writing?writingBackup.recoveryKey():"");
+            }catch(Exception failed){return failure("Can’t prepare the backup.");}
+            return saveTransfer(activity,reader,offer.secret).onSuccessTask(done->{
+                if(!reader.equals(uid())||!moveReady()||
+                        !offer.revision.equals(writingBackup.keyAvailable()?prefs.getString(WritingBackup.REV,""):""))
+                    return failure("Backup changed.");
+                // Keep the ordinary same-phone recovery path until the move succeeds.
+                if(writingBackup.keyAvailable())new WritingReturn(app,reader).save(writingBackup.recoveryKey());
+                return call(StatifyEndpoint.UNREGISTER_DEVICE,DeviceSync.request(app,reader,
+                    Collections.singletonMap("move",offer.wire)));
+            }).onSuccessTask(reply->{
+                if(!Boolean.TRUE.equals(reply.get("moveReady"))||!reader.equals(uid())||!moveReady())
+                    return failure("Move not confirmed.");
+                return endSession(reply);
+            });
+        });
     }
 
     Task<Map<String,Object>> signOut() {

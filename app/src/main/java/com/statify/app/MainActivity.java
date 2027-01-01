@@ -508,6 +508,7 @@ public class MainActivity extends Surface {
             lp.setMargins(dp(24),dp(13),dp(24),0);body.addView(google,lp);
             click(google,()->live.signIn(this));
             button("Link device",false,10,()->PhoneLink.show(this));
+            if(!Agreement.existing(prefs))button("Restore from backup",false,8,()->confirmMove(true));
             if(Agreement.existing(prefs)){
                 label("Sign in with the same Google account to unlock your writing and saves.",16,MUTED,18);
                 button("Sign out",false,12,()->confirmAccount(false));
@@ -1279,9 +1280,33 @@ public class MainActivity extends Surface {
         option(CITY,!prefs.getBoolean("automatic",false)?"Manual":
                 live.cityIssue==null?"Automatic":"Check location",()->open(CITY));
         option(CUSTOM,"",()->open(CUSTOM));
+        option("Move to a new phone","",()->confirmMove(false));
         button("Sign out",false,24,()->confirmAccount(false));
-        center("Synced saves and writing return when you sign in to the same account. Sign-out clears local history and stops reminders.",14,MUTED,16);
+        center("Switching phones? Prepare a move before signing out.",14,MUTED,16);
         option("Delete account","",()->confirmAccount(true));
+    }
+    private void confirmMove(boolean restoring){
+        if(live.busy||live.ending)return;
+        AlertDialog.Builder dialog=new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT);
+        boolean enable=restoring&&(!prefs.getBoolean(DeviceSync.WRITING,false)||!prefs.getBoolean(DeviceSync.SAVES,false));
+        if(!restoring&&!live.client.moveReady()){
+            dialog.setMessage("Check Saved & sync first. Finish uploads and restore your writing key if needed. Anything saved only on this phone can’t move.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Saved & sync",(d,i)->open(DeviceSync.PAGE)).show();return;
+        }
+        dialog.setTitle(restoring?"Restore on this phone?":"Move to a new phone?")
+            .setMessage(restoring?
+                (enable?"This turns on sync for saved readings and encrypted writing.\n\n":"")+
+                "Use the same Google account and choose your Statify transfer credential in Google Password Manager. This replaces your old phone and restores synced saves and encrypted writing. To keep both phones, use Link device instead.":
+                "Confirm your Google account, then save a transfer credential in Google Password Manager. Choose the same account on both phones. Your selected password manager holds the secret that unlocks your encrypted backup.\n\nYou’ll sign out here. Within 30 days choose Restore from backup on the new phone. It replaces this phone. Signing back in here cancels the move. Local history and Let it go entries won’t transfer.")
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton(enable?"Enable sync and restore":restoring?"Continue":"Save and sign out",(d,i)->{
+                if(live.busy||live.ending||!Agreement.current(prefs))return;
+                if(restoring){
+                    if(Agreement.existing(prefs))return;
+                    if(enable)prefs.edit().putBoolean(DeviceSync.SAVES,true).putBoolean(DeviceSync.WRITING,true).apply();
+                    live.restorePhone(this);
+                }else live.moveOut(this);
+            }).show();
     }
     AlertDialog confirmAccount(boolean delete){
         AlertDialog.Builder builder=new AlertDialog.Builder(this,dark?AlertDialog.THEME_DEVICE_DEFAULT_DARK:AlertDialog.THEME_DEVICE_DEFAULT_LIGHT)
@@ -1289,7 +1314,7 @@ public class MainActivity extends Surface {
         boolean pendingRemoval=!delete&&live.client.saved.removing()&&DeviceSync.blocked(prefs);
         if(delete)builder.setMessage("Choose the same Google account again to confirm. Your Statify data, preferences and history will be removed. This cannot be undone.");
         else warnBeforeErase(builder,(live.client.saved.hasLocalOnly()?SavedSettings.LOCAL_WARNING+"\n\n":"")+
-                "This clears local copies, visits and editions. Synced items return with the same account. Anything kept only on this phone will be lost. If your session expired, reminders may still arrive."+
+                "This clears local copies, visits and editions. Synced items return on this phone. To switch phones, cancel and choose Move to a new phone. Anything kept only on this phone will be lost. If your session expired, reminders may still arrive."+
                 (pendingRemoval?"\n\nCouldn’t finish cloud removal. Synced readings may still be available on a linked phone. Signing out cancels the pending removal request.":""),
                 DeviceSync.active(prefs,DeviceSync.WRITING)&&live.client.writingBackup.keyAvailable());
         return builder.setNegativeButton("Cancel",null)
@@ -1349,6 +1374,7 @@ public class MainActivity extends Surface {
         if(!DeviceSync.blocked(prefs))SavedSettings.show(this);
         option(WritingBackup.PAGE,live.client.writingBackup.label(),()->open(WritingBackup.PAGE));
         option(DeviceSync.DEVICES,"",()->open(DeviceSync.DEVICES));
+        option("Move to a new phone","",()->confirmMove(false));
     }
     void privacy(){
         group("History");
